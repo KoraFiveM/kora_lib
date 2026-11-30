@@ -426,9 +426,9 @@ runtime files.
 From the kora_lib resource root:
 
 ```sh
-node tools/lookup/generate.mjs
-node tools/lookup/generate.mjs --check
-node --test tools/lookup/generate.test.mjs
+node .workspace/tools/lookup/generate.mjs
+node .workspace/tools/lookup/generate.mjs --check
+node --test .workspace/tools/lookup/generate.test.mjs
 ```
 
 The generator downloads only the pinned upstream revision, validates every

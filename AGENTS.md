@@ -55,7 +55,7 @@ The standalone `qb-menu`, `qb-input` and `qb-minigames` resources are deprecated
 
 ## Bridge
 
-`modules/bridge/bridge_init.lua` loads each configured provider folder from `Config.Bridge` and loads only its `shared.lua` plus the current realm file from `modules/bridge/modules/<area>/<provider>/`. Each adapter file assigns public methods directly to `Kora.bridge.<method>`; bridge_init loads the configured provider files during initialization. Use the area key and provider folder name from `Config.Bridge`; no provider catalog is needed. Keep export calls in these adapter files; consumers use `Kora.bridge`. Update config descriptors in both realms, types, docs, and `.standards/resource.json` when adding an area or provider. Provider functions are declared and exported from the selected module files.
+`modules/bridge/bridge_init.lua` loads each configured provider folder from `Config.Bridge` and loads only its `shared.lua` plus the current realm file from `modules/bridge/modules/<area>/<provider>/`. Each adapter file assigns public methods directly to `Kora.bridge.<method>`; bridge_init loads the configured provider files during initialization. Use the area key and provider folder name from `Config.Bridge`; no provider catalog is needed. Keep export calls in these adapter files; consumers use `Kora.bridge`. Update config descriptors in both realms, types, docs, and `.workspace/standards/resource.json` when adding an area or provider. Provider functions are declared and exported from the selected module files.
 
 ## Naming guidance
 - Module names should be nouns or domain names such as `stream`, `inventory`, `player`, `vehicle`.
@@ -69,11 +69,11 @@ The standalone `qb-menu`, `qb-input` and `qb-minigames` resources are deprecated
 - Do not introduce hidden global state unless it is clearly intended and documented.
 
 ## Testing
-- `test/smoke/` has one plain-Lua smoke test file per module (`test/smoke/<module>.lua`), covering its public `Kora.<module>` API against mocked FiveM natives. `test/mocks.lua` holds natives shared across modules (CreateThread/Wait, RegisterNetEvent/TriggerServerEvent/TriggerClientEvent, promise, joaat, ...); natives specific to one module (e.g. `CreatePed`, `glm.vec3`) are mocked directly in that module's own smoke test file. `test/harness.lua` is the tiny assert/report framework they share.
-- Run the full suite with `test/run.sh` (needs `lua` on PATH; set `LUA=lua5.4` etc. to pick a specific interpreter). Each file is also runnable on its own, e.g. `lua test/smoke/zones.lua`.
-- When adding a new module, add a matching `test/smoke/<module>.lua` alongside it. When changing a module's public API, update its smoke test in the same change — don't let it silently fall out of sync with the code or its docs.md.
+- `.workspace/test/smoke/` has one plain-Lua smoke test file per module (`.workspace/test/smoke/<module>.lua`), covering its public `Kora.<module>` API against mocked FiveM natives. `.workspace/test/mocks.lua` holds natives shared across modules (CreateThread/Wait, RegisterNetEvent/TriggerServerEvent/TriggerClientEvent, promise, joaat, ...); natives specific to one module (e.g. `CreatePed`, `glm.vec3`) are mocked directly in that module's own smoke test file. `.workspace/test/harness.lua` is the tiny assert/report framework they share.
+- Run the full suite with `.workspace/test/run.sh` (needs `lua` on PATH; set `LUA=lua5.4` etc. to pick a specific interpreter). Each file is also runnable on its own, e.g. `lua .workspace/test/smoke/zones.lua`.
+- When adding a new module, add a matching `.workspace/test/smoke/<module>.lua` alongside it. When changing a module's public API, update its smoke test in the same change — don't let it silently fall out of sync with the code or its docs.md.
 - `mocks.install()` returns a handle with helpers worth knowing before hand-rolling your own: `fire(name, ...)` dispatches a lifecycle event (`playerDropped`, `onClientResourceStop`), `lastEntry(entries, name)` pulls the most recent recorded event of a given name out of `triggeredServerEvents`/`triggeredClientEvents`, and `step()` resumes every still-suspended `CreateThread` coroutine once. `step()` is what makes tick-driven behavior testable at all — the mock `CreateThread` resumes each thread exactly once, so anything a `while true ... Wait() end` loop does on later iterations (zone enter/exit tracking, the cache refresh) only happens if a test asks for it.
-- Two client/server files that both define the *same* `Kora.<module>.<fn>` name (e.g. `Kora.notify.send`, `Kora.callback.register`) will collide if loaded into one mocked process, since the second file's definition wins that table slot. Existing smoke tests (`test/smoke/notify.lua`, `test/smoke/callback.lua`) work around this by capturing a direct reference to each realm's function right after its file loads, before the other realm's file overwrites it — follow that pattern rather than assuming `Kora.<module>.<fn>` is stable across both dofiles.
+- Two client/server files that both define the *same* `Kora.<module>.<fn>` name (e.g. `Kora.notify.send`, `Kora.callback.register`) will collide if loaded into one mocked process, since the second file's definition wins that table slot. Existing smoke tests (`.workspace/test/smoke/notify.lua`, `.workspace/test/smoke/callback.lua`) work around this by capturing a direct reference to each realm's function right after its file loads, before the other realm's file overwrites it — follow that pattern rather than assuming `Kora.<module>.<fn>` is stable across both dofiles.
 
 ## Documentation
 
@@ -89,13 +89,13 @@ Docs layout (update the matching page when behaviour changes):
 
 Feature and behaviour changes must update the matching docs in the same change. When you add, change, or remove a feature, config option, command, export, event, item, permission, or database table/column, update the matching page in `docs/` in the same change. Keep docs accurate to the code; do not document behaviour that does not exist.
 
-Each module's guide exists twice: `modules/<name>/docs.md` or `local/<name>/docs.md` (required by `test/smoke/api_contract.lua`) and its published page `docs/api/<name>.md`, which is what the documentation site imports. Change both in the same commit and keep their content in step. `docs/reference.md` must keep listing `/reference/<name>/` for every module (the smoke test reads it).
+Each module's guide exists twice: `modules/<name>/docs.md` or `local/<name>/docs.md` (required by `.workspace/test/smoke/api_contract.lua`) and its published page `docs/api/<name>.md`, which is what the documentation site imports. Change both in the same commit and keep their content in step. `docs/reference.md` must keep listing `/reference/<name>/` for every module (the smoke test reads it).
 
 Docs rules: plain Markdown with `title`/`sidebar_position` front matter (no `id`/`slug`), relative links only between docs pages, assets inside `docs/`, fenced code blocks with a language, and no raw `<`, `>`, `{`, `}` outside code (pages are parsed as MDX). The release version comes from `fxmanifest.lua`'s `version` field.
 
 ## Shared contribution standards
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before editing. Humans and agents follow
+Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) before editing. Humans and agents follow
 the same Kora standards and self-contained local Lua checks. Preserve the domain
 constraints above and in module guides; record policy conflicts explicitly.
 

@@ -15,4 +15,4 @@ Answers "what's near me" against the live entity pool -- `GetGamePool("CPed"/"CV
 - Client-only, no `shared.lua`/`server.lua` -- pool queries only make sense against the calling client's own streamed-in world, same shape as `modules/raycast`/`modules/stream`/`modules/zones`.
 
 ## Testing
-`test/smoke/world.lua` mocks `GetGamePool`, `GetActivePlayers`, `GetPlayerPed`, `GetEntityCoords`, `GetEntityModel`, `IsEntityVisible`, `DoesEntityExist`, and reuses `mocks.lua`'s `joaat`. Covers: distance sorting, the model filter (string vs numeric), own-ped exclusion (default and `includeOwnPed`), the exclude list, `includeInvisible`, the predicate running last, and an empty pool returning an empty list (not nil).
+`.workspace/test/smoke/world.lua` mocks `GetGamePool`, `GetActivePlayers`, `GetPlayerPed`, `GetEntityCoords`, `GetEntityModel`, `IsEntityVisible`, `DoesEntityExist`, and reuses `mocks.lua`'s `joaat`. Covers: distance sorting, the model filter (string vs numeric), own-ped exclusion (default and `includeOwnPed`), the exclude list, `includeInvisible`, the predicate running last, and an empty pool returning an empty list (not nil).

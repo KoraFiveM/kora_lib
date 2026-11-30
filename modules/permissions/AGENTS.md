@@ -26,7 +26,7 @@ kora_core's permission vocabulary (`'user'`/`'mod'`/`'admin'`/`'god'`) and its a
 - **Server-only** -- `IsPlayerAceAllowed` only exists server-side; there's nothing for a client realm to do here.
 
 ## Testing
-`test/smoke/permissions.lua` mocks `IsPlayerAceAllowed` and
+`.workspace/test/smoke/permissions.lua` mocks `IsPlayerAceAllowed` and
 `Kora.discord.hasAnyRole`. It covers ACE precedence (including `group.admin`),
 Discord mapping/cascading/fail-closed behavior, optional prefixes, and exact
 `command.<permission>` checks.

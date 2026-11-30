@@ -21,4 +21,4 @@ This module rolls one or more items out of a reward pool (loot tables, job/quest
 - Only pass `allowNone = true` when an empty result is a meaningful, expected outcome for the caller (e.g. "you found nothing this time") — otherwise leave the default guarantee in place.
 
 ## Testing
-- `test/smoke/rewards.lua` covers both modes, the default-chance split, `rolls`, and the `allowNone` guarantee.
+- `.workspace/test/smoke/rewards.lua` covers both modes, the default-chance split, `rolls`, and the `allowNone` guarantee.

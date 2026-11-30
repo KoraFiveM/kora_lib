@@ -5,4 +5,4 @@
 - Preserve the UI contract in `web/src/components/interact/InteractSelect.tsx`: `openInteract`, `scroll`, `select`, `hideInteract`, plus `selectOption` and `closeInteract` NUI callbacks. The selector receives labels only; do not expose action/event data to the NUI.
 - Zone creation delegates to `Kora.zones`; do not revive legacy `RegisterZone` or `exportChange` helpers. Keep target option filtering and dispatch server-authoritative where appropriate.
 - `Config.ui.interact` is the feature switch. All controls come from `Config.interact` and are disabled only while a selector is active.
-- Keep `docs.md` and `test/smoke/interact.lua` in sync with all public API or contract changes.
+- Keep `docs.md` and `.workspace/test/smoke/interact.lua` in sync with all public API or contract changes.

@@ -5,7 +5,7 @@ sidebar_position: 16
 
 # API module map
 
-Every public kora_lib namespace has a reference page under `docs/api/` (see the [API reference](./api/index.md) for namespaces and realms). Each page combines the function reference with the guide kept beside the implementation (`modules/<name>/docs.md` or `local/<name>/docs.md`); see [Documentation upkeep](./contributing.md). The "Published path" column is the path the pages had on the former Jekyll site, kept so the repository smoke test (`test/smoke/api_contract.lua`) can still verify that every module is indexed.
+Every public kora_lib namespace has a reference page under `docs/api/` (see the [API reference](./api/index.md) for namespaces and realms). Each page combines the function reference with the guide kept beside the implementation (`modules/<name>/docs.md` or `local/<name>/docs.md`); see [Documentation upkeep](./contributing.md). The "Published path" column is the path the pages had on the former Jekyll site, kept so the repository smoke test (`.workspace/test/smoke/api_contract.lua`) can still verify that every module is indexed.
 
 ## Core
 

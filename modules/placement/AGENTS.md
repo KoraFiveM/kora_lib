@@ -27,6 +27,6 @@ freecam, returns/copies its transform, and deletes the preview on every exit.
 
 ## Tests
 
-`test/smoke/placement.lua` mocks entity, camera, keybind, lifecycle, and NUI
+`.workspace/test/smoke/placement.lua` mocks entity, camera, keybind, lifecycle, and NUI
 behavior. Update it with every control or result-shape change. Rebuild `web/`
 after changing the placement HUD, dialog, or message payloads.

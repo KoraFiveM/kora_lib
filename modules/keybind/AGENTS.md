@@ -23,6 +23,6 @@ Re-adding the same name activates those wrappers with the new callbacks. A
 secondary mapping is registered once with the `~!+name` alternate form.
 
 ## Testing
-`test/smoke/keybind.lua` covers press/release, disabled state, current binding,
+`.workspace/test/smoke/keybind.lua` covers press/release, disabled state, current binding,
 secondary mappings, callback isolation, replacement, manual removal, command
 mapping synchronization, and resource-owner cleanup.

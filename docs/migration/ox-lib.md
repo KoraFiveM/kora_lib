@@ -47,7 +47,7 @@ kora_lib never provides `ox_lib`: no `provide 'ox_lib'` in `fxmanifest.lua`, no
 that identity; a second registration would run handlers twice and let
 `dependency 'ox_lib'` resolve without the shim started. The shim reaches kora_lib
 through the allowed `exports.kora_lib:ox_*` forwarding exports.
-`test/smoke/ox_identity_guard.lua` enforces this.
+`.workspace/test/smoke/ox_identity_guard.lua` enforces this.
 
 ## Architecture
 

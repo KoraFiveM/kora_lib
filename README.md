@@ -63,7 +63,7 @@ kora_lib `provide`s `qb-menu`, `qb-input`, `progressbar`, `qb-radialmenu`, `qb-m
 ## Development
 
 ```sh
-test/run.sh
+.workspace/test/run.sh
 ```
 
 ## Licence

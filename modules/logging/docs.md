@@ -199,7 +199,7 @@ are limited to this transport adapter. No focus or UI is created.
 
 ## Validation and migration boundaries
 
-Run `test/run.sh` for Lua coverage and `node --test test/logging_adapters.test.cjs`
+Run `.workspace/test/run.sh` for Lua coverage and `node --test .workspace/test/logging_adapters.test.cjs`
 for browser/server adapter tests. Mocked checks cover format/filtering, redaction,
 legacy contracts, authorization, forged identities, expiry, queue limits and
 restart cleanup. Verify console/F8 styling, NUI transport and extraction from real

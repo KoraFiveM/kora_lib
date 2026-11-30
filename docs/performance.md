@@ -134,7 +134,7 @@ explicit owner registries for custom cleanup.
 
 The configuration editor includes a lightweight Lua benchmark for its largest
 expected catalog shape (60 resources × 500 settings). Run it from the kora_lib
-root with `lua test/bench_config_editor.lua`. It reports timings rather than
+root with `lua .workspace/test/bench_config_editor.lua`. It reports timings rather than
 enforcing a machine-dependent threshold, and asserts the important invariant:
 toggling the advanced view populates only the selected resource's rows.
 
