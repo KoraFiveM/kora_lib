@@ -287,14 +287,23 @@ _G.DeleteEntity = function(entity)
     nativeRemovedPreview = entity
     previewExists = false
 end
-_G.DrawMarker = function() markerCalls = markerCalls + 1 end
+local heightInputs, heightSample, markerHeights = {}, 0, {}
+local movedPreviewZ
+_G.DrawMarker = function(_, _, _, z)
+    markerCalls = markerCalls + 1
+    markerHeights[markerCalls] = z
+end
 _G.SetEntityCollision = function() end
 _G.SetEntityAlpha = function() end
-_G.SetEntityCoordsNoOffset = function() end
+_G.SetEntityCoordsNoOffset = function(_, _, _, z) movedPreviewZ = z end
 _G.SetEntityHeading = function() end
 _G.GetFrameTime = function() return 0.1 end
 _G.IsDisabledControlPressed = function(_, control)
     return rotateLeft and control == 174
+end
+_G.IsDisabledControlJustPressed = function(_, control)
+    if control == 172 then heightSample = heightSample + 1 end
+    return heightInputs[heightSample] == control
 end
 _G.IsDisabledControlJustReleased = function(_, control)
     if control == 38 then
@@ -306,6 +315,8 @@ end
 
 local function resetGrabberMocks()
     markerCalls = 0
+    heightInputs, heightSample, markerHeights = {}, 0, {}
+    movedPreviewZ = nil
     createdPreview = nil
     removedPreview = nil
     previewExists = false
@@ -356,9 +367,34 @@ harness.test("getCoords rejects non-finite preview model hashes before starting"
     harness.assertEqual(acquiredLeases, leases, "invalid model hashes must not acquire controls or create a preview")
 end)
 
-harness.test("getCoords uses a heading-only object preview and ignores it on later rays", function()
+harness.test("getCoords accumulates centimeter taps through pending rays in orb mode", function()
     resetGrabberMocks()
     confirmAfterPolls = 2
+    pendingReads = 1
+    heightInputs = { 172, 172, 173 }
+    nextResult = {
+        hit = 1,
+        coords = { x = 1, y = 2, z = 30 },
+        surfaceNormal = { x = 0, y = 0, z = 1 },
+        entityHit = 0,
+    }
+
+    local result = Kora.raycast.getCoords()
+
+    harness.assertEqual(tonumber(("%.2f"):format(markerHeights[1])), 30.02, "both Up taps move the orb")
+    harness.assertEqual(tonumber(("%.2f"):format(markerHeights[2])), 30.01, "Down lowers the orb by one centimeter")
+    harness.assertEqual(result.coords.z, 30.01, "confirmation returns the offset shown by the orb")
+    harness.assertEqual(result.coords.x, 1, "height adjustment leaves X alone")
+    harness.assertEqual(result.coords.y, 2, "height adjustment leaves Y alone")
+
+    resetGrabberMocks()
+    harness.assertEqual(Kora.raycast.getCoords().coords.z, 30, "a new grabber starts with no height offset")
+end)
+
+harness.test("getCoords rotates and lowers an object preview and ignores it on later rays", function()
+    resetGrabberMocks()
+    confirmAfterPolls = 2
+    heightInputs = { false, 173 }
     rotateLeft = true
     nextResult = {
         hit = 1,
@@ -371,7 +407,9 @@ harness.test("getCoords uses a heading-only object preview and ignores it on lat
 
     harness.assertEqual(createdPreview.model, "prop_bin_08", "the requested preview model should be created")
     harness.assertEqual(lastRayArgs[8], 99, "later rays should ignore the preview instead of hitting it")
-    harness.assertEqual(result.coords.w, 168, "only heading should change while rotate-left is held")
+    harness.assertEqual(result.coords.w, 168, "rotate-left still adjusts heading")
+    harness.assertEqual(tonumber(("%.2f"):format(movedPreviewZ)), 29.99, "the object preview moves down by one centimeter")
+    harness.assertEqual(result.coords.z, 29.99, "the object result uses the preview height")
     harness.assertEqual(result.object, "prop_bin_08", "the result should identify the preview model")
     harness.assertEqual(removedPreview, 99, "confirm should remove the temporary preview")
     harness.assertFalse(previewExists, "confirm must not leave a preview entity alive")

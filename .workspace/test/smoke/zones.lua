@@ -94,9 +94,11 @@ _G.exports = { kora_theme = { getPrimaryColor = function() return "#95FF00" end 
 dofile(repoRoot .. "modules/theme/shared.lua")
 dofile(repoRoot .. "modules/zones/client.lua")
 
-local nextNuiResponse = nil
+local nextNuiResponse, lastZoneHud
 Kora.nui = {
-    send = function() end,
+    send = function(event, payload)
+        if event == "zoneCreator:hud" then lastZoneHud = payload end
+    end,
     request = function()
         local p = promise.new()
         if nextNuiResponse ~= nil then p:resolve(nextNuiResponse) end
@@ -848,6 +850,9 @@ harness.test("startCreator raises synchronously on malformed seed opts", functio
     harness.assertThrows(function()
         Kora.zones.startCreator("box", { rotation = math.huge })
     end, "a non-finite seeded rotation should raise before the creator starts")
+    harness.assertThrows(function()
+        Kora.zones.startCreator("box", { size = { x = 2, y = 0, z = 3 } })
+    end, "a non-positive seeded width should raise before the creator starts")
 
     local p = Kora.zones.startCreator("box")
     harness.assertEqual(p.state, "pending", "a fresh creator should start cleanly after failed seeds")
@@ -867,10 +872,59 @@ harness.test("startCreator preserves a zero-based explicit poly height band", fu
     harness.assertEqual(p.value.opts.thickness, 4, "the seed height band should retain its full thickness")
 end)
 
+harness.test("box creator tabs from placement into length, width, height, rotation and height offset", function()
+    local cycle = registeredCommands["kora_lib_zonecreator_cycle"]
+    local place = registeredCommands["kora_lib_zonecreator_place"]
+    local scrollPending = false
+    local originalScroll = IsControlJustPressed
+    _G.IsControlJustPressed = function(_, control)
+        if control == 14 and scrollPending then
+            scrollPending = false
+            return true
+        end
+        return false
+    end
+
+    rayHit, rayCoords = 1, { x = 1, y = 2, z = 3 }
+    local p = Kora.zones.startCreator("box")
+    cycle()
+    place()
+    net.step()
+    local beforeTab = lastZoneHud.activeParam
+    local params = {}
+    local widthAfterLength
+    for i = 1, 5 do
+        cycle()
+        scrollPending = i <= 4
+        net.step()
+        params[i] = lastZoneHud.activeParam
+        if i == 1 then widthAfterLength = lastZoneHud.width end
+        if i == 2 then
+            scrollPending = true
+            net.step()
+        end
+    end
+
+    nextNuiResponse = { confirmed = true }
+    registeredCommands["kora_lib_zonecreator_confirm"]()
+    nextNuiResponse = nil
+    _G.IsControlJustPressed = originalScroll
+    rayHit = 0
+
+    local config = Config.zones.creator
+    harness.assertEqual(beforeTab, nil, "the first Tab selection happens after placing the center")
+    harness.assertEqual(table.concat(params, ","), "length,width,height,rotation,zOffset", "Tab order")
+    harness.assertEqual(p.value.opts.size.x, config.defaultBoxSize + config.sizeStep, "scroll changes length")
+    harness.assertEqual(widthAfterLength, config.defaultBoxSize, "changing length does not change width")
+    harness.assertEqual(p.value.opts.size.y, config.defaultBoxSize + 2 * config.sizeStep, "width scroll only changes Y")
+    harness.assertEqual(p.value.opts.size.z, config.defaultBoxHeight + config.sizeStep, "height is independent")
+    harness.assertEqual(p.value.opts.rotation, config.rotationStep, "rotation uses its own step")
+end)
+
 harness.test("startCreator(type, existingOpts) seeds the creator from an existing zone", function()
     local existing = {
         coords = { x = 10, y = 20, z = 30 },
-        size = { x = 6, y = 6, z = 4 },
+        size = { x = 6, y = 2, z = 4 },
         rotation = 90,
     }
 
@@ -884,7 +938,8 @@ harness.test("startCreator(type, existingOpts) seeds the creator from an existin
     harness.assertEqual(p.state, "resolved", "confirming a seeded creator should resolve like a normal one")
     harness.assertEqual(p.value.type, "box", "the resolved type should match")
     harness.assertEqual(p.value.opts.coords.x, 10, "the seeded coords should carry through")
-    harness.assertEqual(p.value.opts.size.x, 6, "the seeded size.x should become the creator's uniform size")
+    harness.assertEqual(p.value.opts.size.x, 6, "the seed keeps its length")
+    harness.assertEqual(p.value.opts.size.y, 2, "the seed keeps its width")
     harness.assertEqual(p.value.opts.size.z, 4, "the seeded size.z should become the creator's height")
     harness.assertEqual(p.value.opts.rotation, 90, "the seeded rotation should carry through")
 end)

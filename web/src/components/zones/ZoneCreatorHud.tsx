@@ -62,7 +62,7 @@ export function ZoneCreatorHud() {
             {snapshot && (
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     <ActiveParam snapshot={snapshot} labels={labels} />
-                    {snapshot.isShiftHeld && (
+                    {snapshot.isShiftHeld && snapshot.stepSize > 0 && (
                         <span className="rounded-sm border border-warning/40 bg-warning/10 px-2 py-1 text-xs font-semibold text-warning">
                             {labels.shiftFast}
                         </span>
@@ -101,7 +101,10 @@ function ShapeStatus({ type, snapshot, labels }: { type: ZoneType; snapshot: Zon
 }
 
 function ActiveParam({ snapshot, labels }: { snapshot: ZoneCreatorHudSnapshot; labels: typeof defaultZoneCreatorLabels }) {
-    if (snapshot.activeParam === "editPoint") {
+    const { activeParam } = snapshot
+    if (!activeParam) return null
+
+    if (activeParam === "editPoint") {
         return (
             <span className="rounded-sm border border-brand-border border-l-[3px] border-l-primary bg-brand-soft px-2 py-1 text-xs">
                 {snapshot.editIndex > 0 ? (
@@ -117,15 +120,15 @@ function ActiveParam({ snapshot, labels }: { snapshot: ZoneCreatorHudSnapshot; l
         )
     }
 
-    const value = snapshot[snapshot.activeParam]
+    const value = snapshot[activeParam]
     if (typeof value !== "number") return null
 
     return (
         <span className="rounded-sm border border-brand-border border-l-[3px] border-l-primary bg-brand-soft px-2 py-1 text-xs">
-            <span className="capitalize">{labels.params[snapshot.activeParam] ?? snapshot.activeParam}</span>:{" "}
-            <span className="font-mono tabular-nums">{formatParamValue(snapshot.activeParam, value)}</span>
+            <span className="capitalize">{labels.params[activeParam] ?? activeParam}</span>:{" "}
+            <span className="font-mono tabular-nums">{formatParamValue(activeParam, value)}</span>
             <span className="ml-1 text-muted-foreground">
-                {formatZoneCreatorLabel(labels.stepScroll, formatStepValue(snapshot.activeParam, snapshot.stepSize))}
+                {formatZoneCreatorLabel(labels.stepScroll, formatStepValue(activeParam, snapshot.stepSize))}
             </span>
         </span>
     )

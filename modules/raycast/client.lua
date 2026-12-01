@@ -21,18 +21,22 @@ local function rotationToDirection(rot)
 end
 
 local SHAPE_TEST_TIMEOUT_MS = 1000
-local COORD_GRABBER_CONTROLS = { 38, 174, 175, 177 }
+local COORD_GRABBER_UP = 172
+local COORD_GRABBER_DOWN = 173
+local COORD_GRABBER_CONTROLS = { 38, COORD_GRABBER_UP, COORD_GRABBER_DOWN, 174, 175, 177 }
+local COORD_GRABBER_HEIGHT_STEP = 0.01
 local COORD_GRABBER_DISTANCE = 50.0
 local COORD_GRABBER_ROTATION_SPEED = 60.0
 local COORD_GRABBER_PREVIEW_ALPHA = 100
 
 local activeCoordGrabber
 
-local function awaitShapeTest(rayHandle)
+local function awaitShapeTest(rayHandle, onPendingFrame)
     local deadline = GetGameTimer() + SHAPE_TEST_TIMEOUT_MS
     local status, hit, hitCoords, surfaceNormal, entityHit = GetShapeTestResult(rayHandle)
 
     while status == 1 and GetGameTimer() < deadline do
+        if onPendingFrame then onPendingFrame() end
         Wait(0)
         status, hit, hitCoords, surfaceNormal, entityHit = GetShapeTestResult(rayHandle)
     end
@@ -203,16 +207,27 @@ end
 
 local function runCoordGrabber(state)
     state.controlLease = Kora.compat.acquireControls(COORD_GRABBER_CONTROLS, nil, state.owner)
-    state.textui = Kora.textui.show(state.model
-        and KoraLang('Modules.Raycast.rotate_confirm_cancel')
-        or KoraLang('Modules.Raycast.confirm_cancel'), {
+    local prompt = state.model and KoraLang('Modules.Raycast.rotate_confirm_cancel')
+        or KoraLang('Modules.Raycast.confirm_cancel')
+    state.textui = Kora.textui.show(KoraLang('Modules.Raycast.height_hint') .. '  ·  ' .. prompt, {
         icon = state.model and "Box" or "Crosshair",
     }, state.owner)
+
+    local heightSteps = 0
+    local function readHeightInput()
+        if IsDisabledControlJustPressed(0, COORD_GRABBER_UP) then heightSteps = heightSteps + 1 end
+        if IsDisabledControlJustPressed(0, COORD_GRABBER_DOWN) then heightSteps = heightSteps - 1 end
+    end
+
     while activeCoordGrabber == state do
-        local hit, coords = Kora.raycast.fromCamera(state.maxDistance, state.flags,
-            state.entity or state.playerPed)
+        local ray = Kora.raycast.startFromCamera(state.maxDistance, state.flags, state.entity or state.playerPed)
+        -- A ray can take several frames to settle. Read tap input on those frames too.
+        local hit, coords = awaitShapeTest(ray, readHeightInput)
+        if activeCoordGrabber ~= state then return nil end
+        readHeightInput()
 
         if hit and coords then
+            coords.z = coords.z + heightSteps * COORD_GRABBER_HEIGHT_STEP
             if state.model then
                 if not state.entity then
                     local ent, createErr = Kora.entities.create(state.model, coords, {
@@ -252,7 +267,8 @@ local function runCoordGrabber(state)
 end
 
 ---Captures coordinates under the gameplay-camera crosshair, marked by an orb. With `{ type = "object", object = model }`
----a temporary heading-only prop preview is shown instead; it is always removed and only the coordinates are returned.
+---a temporary prop preview supports heading adjustment and is removed on exit.
+---Up/Down move either preview and the selected Z in 0.01 m steps.
 ---@param data? { type?: 'object', object?: string|number, heading?: number, maxDistance?: number, flags?: number }
 ---@return { coords: { x: number, y: number, z: number, w?: number }, object: string|number|false }? result
 function Kora.raycast.getCoords(data)

@@ -133,12 +133,14 @@ no options it draws a white orb at the current ray hit. Press E to return the
 coordinates or Backspace to cancel. `data` must be a table when supplied;
 only an omitted (`nil`) value selects the defaults.
 
+Press **Up** or **Down** to raise or lower the preview and the returned Z by 0.01 m per tap. The offset follows the current ray hit until the picker closes and starts at zero when opened again.
+
 ```lua
 local result = Kora.raycast.getCoords()
 if result then print(result.coords.x, result.coords.y, result.coords.z) end
 ```
 
-Pass an object model name or finite integer hash for a temporary prop preview. Left and Right adjust only
+Pass an object model name or finite integer hash for a temporary prop preview. Left and Right adjust
 its heading; the preview is deleted when the grabber finishes and is never the
 persisted object itself.
 

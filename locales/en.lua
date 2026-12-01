@@ -50,6 +50,7 @@ return {
             preview_failed = 'Failed to create coordinate preview.',
             rotate_confirm_cancel = '**Left / Right:** rotate  ·  **E:** confirm  ·  **Backspace:** cancel',
             confirm_cancel = '**E:** confirm  ·  **Backspace:** cancel',
+            height_hint = '**Up / Down:** adjust height by 0.01 m',
         },
         Require = {
             validation_current_resource_name_not_found = [=[Current resource name not found]=],
@@ -320,6 +321,9 @@ return {
                 editing_points_empty = [=[Editing points — place some first]=],
                 editing_points_aim = [=[Editing points — aim near one to grab it]=],
                 param_size = [=[size]=],
+                param_length = [=[length]=],
+                param_width = [=[width]=],
+                select_length = [=[Select length]=],
                 param_height = [=[height]=],
                 param_rotation = [=[rotation]=],
                 param_radius = [=[radius]=],

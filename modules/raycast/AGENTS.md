@@ -15,7 +15,8 @@ This module fires world-geometry raycasts and reports what they hit -- coordinat
   - Same return shape as `fromCoords`.
 - `Kora.raycast.getCoords(data?)`
   - Runs an interactive gameplay-camera coordinate picker. No options draws an
-    orb; `{ type = "object", object = model }` creates a heading-only preview.
+    orb; `{ type = "object", object = model }` creates a preview with heading controls.
+    Up and Down adjust the preview and output Z by 0.01 m per tap in both modes.
   - Returns rounded `{ coords, object }` data on E or `nil` on Backspace, and
     always removes its temporary UI, controls lease, and preview.
 - `Kora.raycast.start(startCoords, endCoords, flags, ignoreEntity)` / `Kora.raycast.startFromCamera(maxDistance, flags, ignoreEntity)`

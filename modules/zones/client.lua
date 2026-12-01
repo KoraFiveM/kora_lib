@@ -818,7 +818,7 @@ local initFnByType = { box = initBox, sphere = initSphere, poly = initPoly }
 local ZONE_TYPES = { box = true, sphere = true, poly = true }
 
 local creatorParamCycles = {
-    box = { "size", "height", "rotation", "zOffset" },
+    box = { "length", "width", "height", "rotation", "zOffset" },
     sphere = { "radius", "zOffset" },
     poly = { "thickness", "zOffset", "editPoint" },
 }
@@ -917,13 +917,14 @@ local function newCreatorState(zoneType, resource)
         lastInstructionKey = nil,
         radarManaged = false,
         radarWasHidden = radarIsHidden(),
-        size = creator.defaultBoxSize,
+        length = creator.defaultBoxSize,
+        width = creator.defaultBoxSize,
         height = creator.defaultBoxHeight,
         rotation = 0.0,
         radius = creator.defaultRadius,
         thickness = creator.defaultThickness,
         zOffset = 0.0,
-        activeParam = 1,
+        activeParam = zoneType == "box" and 0 or 1,
         editIndex = nil,
         grabbing = false,
         promise = promise.new(),
@@ -943,8 +944,9 @@ local function seedCreatorState(state, opts)
         if opts.coords then state.center = toVec3(opts.coords) end
         if opts.size then
             local size = toVec3(opts.size)
-            assert(size.x > 0 and size.z > 0, "Seeded box size must be positive on every axis.")
-            state.size = size.x
+            assert(size.x > 0 and size.y > 0 and size.z > 0, "Seeded box size must be positive on every axis.")
+            state.length = size.x
+            state.width = size.y
             state.height = size.z
         end
         if opts.rotation ~= nil then
@@ -999,7 +1001,7 @@ local function creatorOpts(state)
     if state.type == "box" then
         return {
             coords = raise(state.center, state.zOffset),
-            size = { x = state.size, y = state.size, z = state.height },
+            size = { x = state.length, y = state.width, z = state.height },
             rotation = state.rotation,
         }
     end
@@ -1069,20 +1071,19 @@ local function shiftHeld()
 end
 
 local function activeParamBaseStep(state)
-    local param = creatorParamCycles[state.type][state.activeParam]
-    if param == "editPoint" then return 0 end
+    local param = activeParamName(state)
+    if not param or param == "editPoint" then return 0 end
     if param == "rotation" then return Config.zones.creator.rotationStep end
     return Config.zones.creator.sizeStep
 end
 
 local function adjustActiveParam(state, direction)
-    local param = creatorParamCycles[state.type][state.activeParam]
+    local param = activeParamName(state)
+    if not param or param == "editPoint" then return end
+
     local step = Config.zones.creator
     local multiplier = shiftHeld() and step.shiftMultiplier or 1
-
-    if param == "editPoint" then
-        return
-    elseif param == "rotation" then
+    if param == "rotation" then
         state.rotation = (state.rotation + direction * step.rotationStep * multiplier) % 360
     elseif param == "zOffset" then
         state.zOffset = state.zOffset + direction * step.sizeStep * multiplier
@@ -1100,8 +1101,9 @@ local function creatorHudSnapshot(state, aiming)
         type = state.type,
         pointCount = #state.points,
         hasCenter = state.center ~= nil,
-        activeParam = creatorParamCycles[state.type][state.activeParam],
-        size = state.size,
+        activeParam = activeParamName(state),
+        length = state.length,
+        width = state.width,
         height = state.height,
         rotation = state.rotation,
         radius = state.radius,
@@ -1123,7 +1125,8 @@ local function hudSnapshotsEqual(a, b)
         and a.pointCount == b.pointCount
         and a.hasCenter == b.hasCenter
         and a.activeParam == b.activeParam
-        and a.size == b.size
+        and a.length == b.length
+        and a.width == b.width
         and a.height == b.height
         and a.rotation == b.rotation
         and a.radius == b.radius
@@ -1150,7 +1153,8 @@ local function creatorLabels()
         editingPoint = KoraLang('Modules.Zones.ui.editing_point'),
         editingPointsEmpty = KoraLang('Modules.Zones.ui.editing_points_empty'), editingPointsAim = KoraLang('Modules.Zones.ui.editing_points_aim'),
         params = {
-            size = KoraLang('Modules.Zones.ui.param_size'), height = KoraLang('Modules.Zones.ui.param_height'),
+            length = KoraLang('Modules.Zones.ui.param_length'), width = KoraLang('Modules.Zones.ui.param_width'),
+            height = KoraLang('Modules.Zones.ui.param_height'),
             rotation = KoraLang('Modules.Zones.ui.param_rotation'), radius = KoraLang('Modules.Zones.ui.param_radius'),
             thickness = KoraLang('Modules.Zones.ui.param_thickness'), zOffset = KoraLang('Modules.Zones.ui.param_z_offset'),
             editPoint = KoraLang('Modules.Zones.ui.param_edit_point'),
@@ -1250,16 +1254,23 @@ local function creatorUndo(state)
         end
     else
         state.center = nil
+        if state.type == "box" then state.activeParam = 0 end
     end
 
     state.dirty = true
 end
 
 local function creatorCycleParam(state)
+    if state.type == "box" and not state.center then return end
+
     local cycle = creatorParamCycles[state.type]
     local step = shiftHeld() and -1 or 1
 
-    state.activeParam = ((state.activeParam - 1 + step + #cycle) % #cycle) + 1
+    if state.activeParam == 0 then
+        state.activeParam = step == 1 and 1 or #cycle
+    else
+        state.activeParam = ((state.activeParam - 1 + step + #cycle) % #cycle) + 1
+    end
 end
 
 ---Registers an owner-tracked zone-creator keybind that only calls `handler(creatorState)` while a creator session is active.
@@ -1299,16 +1310,17 @@ registerCreatorKeybind("kora_lib_zonecreator_cancel", KoraLang('Modules.Zones.ui
 local function updateCreatorInstructions(state)
     if not state.instructions then return end
     local param = activeParamName(state)
-    local paramLabel = KoraLang("Modules.Zones.ui.param_" .. (param == "zOffset" and "z_offset" or param == "editPoint" and "edit_point" or param))
+    local labelKey = param == "zOffset" and "z_offset" or param == "editPoint" and "edit_point" or param or "length"
+    local paramLabel = KoraLang("Modules.Zones.ui.param_" .. labelKey)
     local movementLabel = KoraLang(state.movementMode == "camera" and "Modules.Zones.ui.camera" or "Modules.Zones.ui.grid")
     local placeLabel = KoraLang("Modules.Zones.ui.place_point")
     if param == "editPoint" then
         placeLabel = KoraLang(state.grabbing and "Modules.Zones.ui.drop_point" or "Modules.Zones.ui.grab_point")
     end
-    local key = table.concat({ state.movementMode, param, placeLabel, tostring(creatorCanConfirm(state)) }, ":")
+    local key = table.concat({ state.movementMode, param or "", placeLabel, tostring(creatorCanConfirm(state)) }, ":")
     if state.lastInstructionKey == key then return end
     state.lastInstructionKey = key
-    state.instructions.setButtons({
+    local buttons = {
         { control = 32, label = KoraLang("Modules.Zones.ui.move_forward"), group = KoraLang("Modules.Zones.ui.movement_group") },
         { control = 33, label = KoraLang("Modules.Zones.ui.move_backward"), group = KoraLang("Modules.Zones.ui.movement_group") },
         { control = 34, label = KoraLang("Modules.Zones.ui.move_left"), group = KoraLang("Modules.Zones.ui.movement_group") },
@@ -1318,10 +1330,14 @@ local function updateCreatorInstructions(state)
         { keybind = creatorBindings.kora_lib_zonecreator_place_click, label = placeLabel },
         { keybind = creatorBindings.kora_lib_zonecreator_undo, label = KoraLang("Modules.Zones.ui.undo") },
         { keybind = creatorBindings.kora_lib_zonecreator_undo_click, label = KoraLang("Modules.Zones.ui.undo") },
-        { keybind = creatorBindings.kora_lib_zonecreator_cycle, label = KoraLang("Modules.Zones.ui.adjust", paramLabel) },
-        { keybind = creatorBindings.kora_lib_zonecreator_confirm, label = KoraLang("Modules.Zones.ui.confirm") },
-        { keybind = creatorBindings.kora_lib_zonecreator_cancel, label = KoraLang("Modules.Zones.ui.cancel") },
-    })
+    }
+    if param or state.center then
+        local action = param and "Modules.Zones.ui.adjust" or "Modules.Zones.ui.select_length"
+        buttons[#buttons + 1] = { keybind = creatorBindings.kora_lib_zonecreator_cycle, label = KoraLang(action, paramLabel) }
+    end
+    buttons[#buttons + 1] = { keybind = creatorBindings.kora_lib_zonecreator_confirm, label = KoraLang("Modules.Zones.ui.confirm") }
+    buttons[#buttons + 1] = { keybind = creatorBindings.kora_lib_zonecreator_cancel, label = KoraLang("Modules.Zones.ui.cancel") }
+    state.instructions.setButtons(buttons)
 end
 
 registerCreatorKeybind("kora_lib_zonecreator_movement", KoraLang('Modules.Zones.ui.key_movement'), "G", function(state)

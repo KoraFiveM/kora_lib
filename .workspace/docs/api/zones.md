@@ -511,6 +511,8 @@ The creator is a coordinate/configuration builder only. Confirming removes its p
 The creator starts `Kora.freecam` without a distance limit rather than using your normal view, so you can survey a build site from angles walking wouldn't reach. It blends in smoothly from wherever the gameplay camera already was, and blends back out the same way when the creator ends (cancel or confirm) — both eased over `Config.zones.creator.cameraTransitionMs`.
 
 ##### Default controls
+For a box, place the start point with E or left click. Press Tab to select **Length**, then again for **Width**, **Height**, and **Rotation**. Scroll to adjust the selected value. The next Tab selects **Height offset**, and Shift+Tab cycles backward. Length and width are independent and use the box's local X and Y axes respectively. Both dimensions are preserved when editing an existing rectangular box.
+
 | Key | Action |
 |---|---|
 | Mouse | Look around through the shared freecam |

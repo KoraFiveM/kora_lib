@@ -701,14 +701,16 @@ export interface ZoneCreatorStartPayload {
     labels?: ZoneCreatorLabels
 }
 
-export type ZoneCreatorParam = "size" | "height" | "rotation" | "radius" | "thickness" | "zOffset" | "editPoint"
+export type ZoneCreatorParam = "length" | "width" | "height" | "rotation" | "radius" | "thickness" | "zOffset" | "editPoint"
 
 export interface ZoneCreatorHudSnapshot {
     type: ZoneType
     pointCount: number
     hasCenter: boolean
-    activeParam: ZoneCreatorParam
-    size: number
+    /** Absent before the first Tab selection in a box creator. */
+    activeParam?: ZoneCreatorParam
+    length: number
+    width: number
     height: number
     rotation: number
     radius: number
@@ -721,7 +723,7 @@ export interface ZoneCreatorHudSnapshot {
     aiming: boolean
     /** Whether Shift is currently held (speeds up scroll-adjustment; see shiftHeld() in client.lua). */
     isShiftHeld: boolean
-    /** What one scroll tick currently moves the active param by, already shiftMultiplier-scaled. 0 for "editPoint" (no step). */
+    /** What one scroll tick currently moves the active param by, already shiftMultiplier-scaled. 0 when scroll has no active adjustment. */
     stepSize: number
 }
 

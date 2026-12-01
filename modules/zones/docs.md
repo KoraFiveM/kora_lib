@@ -121,6 +121,8 @@ The creator starts `Kora.freecam` without a distance limit rather than using you
 - `zoneType: "box" | "sphere" | "poly"`
 - `existingOpts?: table` — Seeds the creator from an existing zone's opts (same shape `Kora.zones.<type>()` takes), so you can reposition/resize an already-built zone instead of starting empty: `Kora.zones.startCreator("box", myZoneOpts)`. Any field it doesn't provide falls back to the usual default. Seed values are validated like the real constructors (finite coordinates/numbers, positive sizes/radius, paired poly height bounds, point cap) and raise synchronously when malformed.
 
+For a box, place the start point with E or left click. Press Tab to select **Length**, then again for **Width**, **Height**, and **Rotation**. Scroll to adjust the selected value. The next Tab selects **Height offset**, and Shift+Tab cycles backward. Length and width are independent and use the box's local X and Y axes respectively. Both dimensions are preserved when editing an existing rectangular box.
+
 #### Default controls
 | Key | Action |
 |---|---|
