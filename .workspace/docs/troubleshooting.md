@@ -16,7 +16,8 @@ sidebar_position: 17
 | Discord bot helpers return false without a request | `kora_lib_discord_bot_token` is unset or empty. See [Configuration](./configuration.md). |
 | Discord role data is not persisted | `kora_sql` is not started or not ready; a warning is printed. See [Database](./database.md). |
 | A legacy resource cannot import `@ox_lib/...`, `@qb-core/shared/...` or `@PolyZone/...` | `provide` cannot satisfy file imports; kora_lib's boot patcher rewrites them. Start kora_lib first, and check the console for `kora_lib:ox_patcher` lines. Do not install an `ox_lib` resource. See [Legacy compatibility](./legacy-compat.md). |
-| The patcher logs `failed to patch` for a resource | The server denied the manifest write. Add the logged `add_filesystem_permission kora_lib write <resource>` line to `server.cfg`. |
+| The patcher logs `failed to patch` and `needs a write grant` | kora_lib has recorded the grant in its `grants.cfg`. Restart the server once and the resource is patched automatically. |
+| The patcher logs `is granted in grants.cfg but the write was still refused` | `server.cfg` does not run kora_lib's `grants.cfg`. Add the logged `exec resources/.../kora_lib/grants.cfg` line above the `ensure` lines and restart. |
 | The patcher logs `no kora_lib equivalent for @qb-core/...` or `@PolyZone/...`, or `no kora_sql equivalent for @oxmysql/...` | That include has no Kora copy and was left untouched. It still needs the real resource, or the manifest must change. |
 | ox_inventory prints `requires version '2.7.3' of 'oxmysql'` | kora_sql is not started when ox_inventory checks. Ensure kora_sql before it, and keep `ox:dependencyAlias` at its default. |
 | `Locale` is nil in a `@qb-core/shared/locale.lua` consumer | kora_core is not started, so its `shared/locale.lua` cannot be read. Start `kora_core` before the consumer. |

@@ -111,9 +111,16 @@ ensure kora_lib
 ensure kora_core
 ```
 
-If `server.cfg` does not let kora_lib write to a resource folder, the patcher
-logs the exact line to add, such as
-`add_filesystem_permission kora_lib write qb-doorlock`. The
+kora_lib grants itself the write access it needs through `grants.cfg`, a
+generated file in its own folder. Add this line to `server.cfg` once, above the
+`ensure` lines (the txAdmin recipe already has it):
+
+```cfg
+exec resources/[kora]/kora_lib/grants.cfg
+```
+
+A resource that needs a new grant is patched automatically after the next
+server restart; the console says so. The
 [legacy compatibility guide](./legacy-compat.md) lists each rewritten path, the
 marker tokens and the includes that have no kora_lib equivalent. Do not
 substitute a broad `ensure [compat]` group start for explicit lines.

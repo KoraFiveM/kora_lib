@@ -172,12 +172,31 @@ one-time `.kora-orig` backup and replaces the file through a `.kora-tmp` file.
 Set the convar `kora_ox_patcher` to `false` to turn patching off, and list
 resource names in `kora_ox_patcher_ignore` to skip them.
 
-If FXServer's sandbox denies the write, the patcher logs the line to add to
-`server.cfg`, for example:
+FXServer's sandbox lets a resource write only to its own folder unless
+`server.cfg` grants more, and it accepts `add_filesystem_permission` only while
+`server.cfg` runs at boot. kora_lib therefore keeps the grants it needs in
+`grants.cfg` in its own folder, and `server.cfg` runs that file once, above the
+`ensure` lines:
 
 ```cfg
-add_filesystem_permission kora_lib write qb-doorlock
+exec resources/[kora]/kora_lib/grants.cfg
 ```
+
+The file is generated and gitignored. kora_lib adds a line
+`add_filesystem_permission kora_lib write <resource>` for every resource it
+patches or fails to patch, keeps it so a later update of that resource can be
+patched again, and drops lines for resources that no longer exist. Only names
+made of letters, digits, `_`, `-` and `.` are written. A resource that appears
+while the server runs (for example after `refresh`) and cannot be written yet
+stays stopped: kora_lib records its grant and logs that one server restart
+finishes the patch. If a resource is already in `grants.cfg` and the write is
+still refused, `server.cfg` is not running the file, and the patcher logs the
+`exec` line to add. A resource name the generator refuses is logged with the
+line to add to `server.cfg` by hand.
+
+Because `server.cfg` runs this file at boot, only kora_lib should be able to
+write to kora_lib's folder. Do not grant another resource
+`add_filesystem_permission <resource> write kora_lib`.
 
 Put `ensure kora_lib` above the resources it patches. A resource that already
 started with its old manifest is restarted once after patching.

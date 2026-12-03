@@ -452,6 +452,60 @@ harness.test('lib.checkDependency treats oxmysql as satisfied while kora_sql is 
     harness.assertTrue(lib.checkDependency('oxmysql', '2.7.3'), 'a real oxmysql still passes upstream logic')
 end)
 
+harness.test('grants.cfg renders only validated grant lines and round-trips', function()
+    local text = patcher.renderGrants({ ox_inventory = true, ['qb-doorlock'] = true, ['bad name'] = true, ['x;quit'] = true },
+        'resources/[kora]/kora_lib/grants.cfg')
+    harness.assertTrue(text:find('add_filesystem_permission kora_lib write ox_inventory\n', 1, true) ~= nil, text)
+    harness.assertTrue(text:find('add_filesystem_permission kora_lib write qb-doorlock\n', 1, true) ~= nil, text)
+    harness.assertTrue(text:find('bad name', 1, true) == nil, 'name with a space refused')
+    harness.assertTrue(text:find('[;\'"]') == nil, 'no ; or quotes anywhere (FXServer would run what follows a ;)')
+    harness.assertTrue(text:find('exec resources/[kora]/kora_lib/grants.cfg', 1, true) ~= nil, 'header names the exec line')
+    for line in text:gmatch('[^\n]+') do
+        harness.assertTrue(line:sub(1, 1) == '#' or line:match('^add_filesystem_permission kora_lib write [%w_%.%-]+$') ~= nil, line)
+    end
+    local parsed = patcher.parseGrants(text)
+    harness.assertTrue(parsed.ox_inventory and parsed['qb-doorlock'], 'parsed back')
+    harness.assertEqual(patcher.renderGrants(parsed, 'resources/[kora]/kora_lib/grants.cfg'), text, 'stable')
+end)
+
+harness.test('parseGrants ignores anything but kora_lib write lines', function()
+    local parsed = patcher.parseGrants(table.concat({
+        'add_filesystem_permission kora_lib write ok_one',
+        'add_filesystem_permission other write nope',
+        'add_filesystem_permission kora_lib read nope2',
+        '#add_filesystem_permission kora_lib write commented',
+        'add_ace group.admin command allow',
+        'add_filesystem_permission kora_lib write two words',
+    }, '\r\n'))
+    local names = {}
+    for name in pairs(parsed) do
+        names[#names + 1] = name
+    end
+    harness.assertEqual(table.concat(names, ','), 'ok_one')
+end)
+
+harness.test('mergeGrants adds new names, keeps recorded ones and drops missing resources', function()
+    local recorded = { ox_inventory = true, gone = true }
+    local wanted = { ox_inventory = true, ['qb-doorlock'] = true, ['bad name'] = true }
+    local merged, added, changed = patcher.mergeGrants(recorded, wanted, function(name)
+        return name ~= 'gone'
+    end)
+    harness.assertTrue(changed, 'changed')
+    harness.assertEqual(table.concat(added, ','), 'qb-doorlock')
+    harness.assertTrue(merged.ox_inventory and merged['qb-doorlock'] and not merged.gone and not merged['bad name'])
+    local _, again, changedAgain = patcher.mergeGrants(merged, wanted, function()
+        return true
+    end)
+    harness.assertEqual(#again, 0, 'nothing new')
+    harness.assertFalse(changedAgain, 'stable')
+end)
+
+harness.test('grantsExecPath is relative to the server folder', function()
+    harness.assertEqual(patcher.grantsExecPath('/srv/fx/resources/[kora]/kora_lib'), 'resources/[kora]/kora_lib/grants.cfg')
+    harness.assertEqual(patcher.grantsExecPath('C:\\fx\\resources\\[pre]\\kora_lib\\'), 'resources/[pre]/kora_lib/grants.cfg')
+    harness.assertEqual(patcher.grantsExecPath('/opt/other/kora_lib'), '/opt/other/kora_lib/grants.cfg')
+end)
+
 harness.test('the permission line names kora_lib and the resource', function()
     harness.assertEqual(patcher.grantLine('qb-doorlock'), 'add_filesystem_permission kora_lib write qb-doorlock')
 end)

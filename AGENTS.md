@@ -62,6 +62,12 @@ start. Do not add a second `provide 'ox_lib'` or call `provideExport('ox_lib', .
 outside `host.lua`. Native consumers must not receive `lib` unless their manifest has
 `kora_compat` listing `ox` (or the older `kora_ox_compat 'yes'`).
 
+Write grants: FXServer only accepts `add_filesystem_permission` while server.cfg runs, so the
+patcher keeps its grants in the generated, gitignored `grants.cfg` (kora_lib's own folder, the only
+place it may write) and server.cfg runs `exec resources/[kora]/kora_lib/grants.cfg` above the ensure
+lines. That file is executed as server commands: it must only ever contain lines rendered by
+`Patcher.renderGrants` (validated names, no `;` or quotes).
+
 ### Manifest patcher shims
 
 The same patcher rewrites `@qb-core/shared/*.lua` and `@qb-core/config.lua` to
