@@ -744,7 +744,8 @@ end
 ---The `exec` path for server.cfg: relative to the server folder when kora_lib sits under
 ---`resources/`, otherwise absolute.
 function Patcher.grantsExecPath(resourcePath)
-    local base = (resourcePath or ''):gsub('\\', '/'):gsub('/+$', '')
+    -- FXServer can report the path with a doubled slash (`.../resources//[kora]/kora_lib`).
+    local base = (resourcePath or ''):gsub('\\', '/'):gsub('/+', '/'):gsub('/$', '')
     local relative = base:match('.*/(resources/.+)$') or base:match('^(resources/.+)$')
     return (relative or base) .. '/' .. Patcher.GRANTS_FILE
 end

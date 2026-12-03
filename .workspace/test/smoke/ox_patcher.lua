@@ -504,6 +504,7 @@ harness.test('grantsExecPath is relative to the server folder', function()
     harness.assertEqual(patcher.grantsExecPath('/srv/fx/resources/[kora]/kora_lib'), 'resources/[kora]/kora_lib/grants.cfg')
     harness.assertEqual(patcher.grantsExecPath('C:\\fx\\resources\\[pre]\\kora_lib\\'), 'resources/[pre]/kora_lib/grants.cfg')
     harness.assertEqual(patcher.grantsExecPath('/opt/other/kora_lib'), '/opt/other/kora_lib/grants.cfg')
+    harness.assertEqual(patcher.grantsExecPath('/srv/fx/resources//[kora]/kora_lib'), 'resources/[kora]/kora_lib/grants.cfg')
 end)
 
 harness.test('the permission line names kora_lib and the resource', function()
