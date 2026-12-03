@@ -1,5 +1,7 @@
----Rewrites ox_lib, qb-core locale/shared and PolyZone references in other resources' manifests
----before they start. There is no ox_lib resource. kora_lib provides that name.
+---Rewrites ox_lib, qb-core locale/shared, PolyZone, oxmysql and mysql-async references in other
+---resources' manifests before they start. There is no ox_lib resource. kora_lib provides that name.
+---`@oxmysql/lib/MySQL.lua` and `@mysql-async/lib/MySQL.lua` go straight to kora_sql, so no
+---placeholder resource named oxmysql or mysql-async is needed.
 ---Pure helpers are returned for the smoke tests. The runtime starts only inside FXServer.
 
 local Patcher = {}
@@ -38,8 +40,18 @@ local POLYZONE_FILES = {
     ['EntityZone.lua'] = true,
 }
 
----Resource names whose `dependency` lines are redirected to kora_lib.
-local DEPENDENCY_ALIASES = { ox_lib = 'kora_lib', PolyZone = 'kora_lib' }
+---Resource names whose `dependency` lines are redirected (ox_lib/PolyZone to kora_lib, the
+---legacy SQL drivers to kora_sql).
+local DEPENDENCY_ALIASES = {
+    ox_lib = 'kora_lib',
+    PolyZone = 'kora_lib',
+    oxmysql = 'kora_sql',
+    ['mysql-async'] = 'kora_sql',
+}
+
+---The SQL driver that serves `@oxmysql/lib/MySQL.lua` and `@mysql-async/lib/MySQL.lua`.
+Patcher.SQL_HOST = 'kora_sql'
+local SQL_INCLUDE = 'lib/MySQL.lua'
 ---Resource names whose `provide` lines are dropped because kora_lib is the only provider.
 local PROVIDE_REMOVED = { ox_lib = true }
 Patcher.TMP_SUFFIX = '.kora-tmp'
@@ -52,33 +64,44 @@ local function newlineOf(text)
     return '\n'
 end
 
----Maps one `@resource/rest` include to its kora_lib path.
----@return string|nil relative path inside kora_lib, or nil to leave the include alone
----@return string|nil token the shim this include needs
+local function host(relative)
+    return '@' .. Patcher.HOST .. '/' .. relative
+end
+
+---Maps one `@resource/rest` include to its replacement.
+---@return string|nil include full `@resource/path` replacement, or nil to leave the include alone
+---@return string|nil token the kora_lib shim this include needs (nil for kora_sql)
 ---@return string|nil warning
 local function mapInclude(resource, rest, fileExists)
     if resource == 'ox_lib' then
         if rest == 'init.lua' then
-            return 'init.lua', 'ox'
+            return host('init.lua'), 'ox'
         end
         local relative = Patcher.COMPAT .. rest
         local warning
         if fileExists and not fileExists(relative) then
             warning = ('missing @kora_lib/%s'):format(relative)
         end
-        return relative, 'ox', warning
+        return host(relative), 'ox', warning
     end
 
     if resource == 'qb-core' then
         local token = QB_SHARED_FILES[rest]
         if token then
-            return 'compat/qb-core/' .. rest, token
+            return host('compat/qb-core/' .. rest), token
         end
         return nil, nil, ('no kora_lib equivalent for @qb-core/%s; left untouched'):format(rest)
     end
 
+    if resource == 'oxmysql' or resource == 'mysql-async' then
+        if rest == SQL_INCLUDE then
+            return '@' .. Patcher.SQL_HOST .. '/' .. SQL_INCLUDE
+        end
+        return nil, nil, ('no kora_sql equivalent for @%s/%s; left untouched'):format(resource, rest)
+    end
+
     if POLYZONE_FILES[rest] then
-        return 'compat/PolyZone/' .. rest, 'polyzone'
+        return host('compat/PolyZone/' .. rest), 'polyzone'
     end
     return nil, nil, ('no kora_lib equivalent for @PolyZone/%s; left untouched'):format(rest)
 end
@@ -87,6 +110,8 @@ local INCLUDE_PATTERNS = {
     { 'ox_lib', '@ox_lib/([^\r\n\'"]*)' },
     { 'qb-core', '@qb%-core/([^\r\n\'"]*)' },
     { 'PolyZone', '@PolyZone/([^\r\n\'"]*)' },
+    { 'oxmysql', '@oxmysql/([^\r\n\'"]*)' },
+    { 'mysql-async', '@mysql%-async/([^\r\n\'"]*)' },
 }
 
 ---Rewrites one quoted or long-string path. `@ox_lib/init.lua` maps to the consumer loader.
@@ -103,15 +128,17 @@ function Patcher.rewritePath(inner, fileExists)
     for index = 1, #INCLUDE_PATTERNS do
         local resource, pattern = INCLUDE_PATTERNS[index][1], INCLUDE_PATTERNS[index][2]
         rewritten = rewritten:gsub(pattern, function(rest)
-            local relative, token, warning = mapInclude(resource, rest, fileExists)
+            local include, token, warning = mapInclude(resource, rest, fileExists)
             if warning then
                 warnings[#warnings + 1] = warning
             end
-            if not relative then
+            if not include then
                 return nil
             end
-            tokens[token] = true
-            return '@kora_lib/' .. relative
+            if token then
+                tokens[token] = true
+            end
+            return include
         end)
     end
 
@@ -380,7 +407,8 @@ local function rewriteNameTable(text, openPos, mode)
 end
 
 ---Rewrites resource-name references. Paths have already been rewritten.
----dependency ox_lib and dependency PolyZone become kora_lib. provide ox_lib is removed.
+---dependency ox_lib and dependency PolyZone become kora_lib; dependency oxmysql and
+---dependency mysql-async become kora_sql. provide ox_lib is removed.
 ---ox_lib / ox_libs preload directives become kora_ox_lib / kora_ox_libs.
 function Patcher.rewriteResourceRefs(text)
     local warnings = {}
@@ -500,7 +528,15 @@ end
 ---@return string[] warnings
 function Patcher.rewriteManifest(text, fileExists)
     -- Most manifests mention none of these names; skip the scan for them.
-    if not (text:find('ox_lib', 1, true) or text:find('@qb-core/', 1, true) or text:find('PolyZone', 1, true)) then
+    if
+        not (
+            text:find('ox_lib', 1, true)
+            or text:find('@qb-core/', 1, true)
+            or text:find('PolyZone', 1, true)
+            or text:find('oxmysql', 1, true)
+            or text:find('mysql-async', 1, true)
+        )
+    then
         return text, false, {}
     end
 

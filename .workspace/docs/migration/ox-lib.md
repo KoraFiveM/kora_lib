@@ -43,15 +43,19 @@ always skipped.
 
 ## Start order and ox_lib identity
 
-Full start order when the compatibility layer and oxmysql shims are in use:
+Full start order when the compatibility layer is in use:
 
 ```text
 kora_theme
 kora_lib
 kora_sql
-[compat]/oxmysql
 consumers       (ox_inventory, ...)
 ```
+
+There is no `oxmysql` placeholder resource. The patcher rewrites
+`@oxmysql/lib/MySQL.lua` to `@kora_sql/lib/MySQL.lua` and `dependency 'oxmysql'`
+to `kora_sql`, and `lib.checkDependency('oxmysql', ...)` passes while kora_sql is
+started.
 
 kora_lib provides `ox_lib` once. `compat/ox_lib/host.lua` is the only file that
 registers those exports, via `Kora.compat.provideExport`. Vendored handlers for

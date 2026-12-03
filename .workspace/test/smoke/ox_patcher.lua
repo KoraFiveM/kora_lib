@@ -105,7 +105,7 @@ shared_script '@kora_lib/init.lua'
     harness.assertTrue(once:find("dependency 'kora_lib'") ~= nil, 'single dependency')
     harness.assertTrue(once:find('dependency "kora_lib"') ~= nil, 'double dependency')
     harness.assertTrue(once:find("dependency%('kora_lib'") ~= nil, 'call dependency')
-    harness.assertTrue(once:find("'kora_lib', 'oxmysql'") ~= nil, 'dependency table')
+    harness.assertTrue(once:find("'kora_lib', 'kora_sql'") ~= nil, 'dependency table')
     harness.assertTrue(once:find('qb%-menu') ~= nil, 'other provide stays')
     harness.assertTrue(once:find("kora_ox_lib 'locale'") ~= nil, 'preload directive')
     harness.assertTrue(once:find("kora_ox_libs { 'table', 'math' }") ~= nil, 'preload list')
@@ -338,6 +338,118 @@ harness.test('a combined manifest is patched once on disk and the second pass wr
     harness.assertEqual(patcher.applyFile(path, fs, existsAlways), 'unchanged', 'second')
     harness.assertEqual(fs.files[path], written, 'file stable')
     harness.assertTrue(fs.files[path .. '.kora-orig'] ~= nil, 'backup kept')
+end)
+
+harness.test('rewrites oxmysql and mysql-async includes and dependencies to kora_sql', function()
+    local text = [[
+dependencies { 'oxmysql', "mysql-async", 'kora_core' }
+dependency 'oxmysql'
+dependency('mysql-async')
+server_scripts {
+    '@oxmysql/lib/MySQL.lua',
+    "@mysql-async/lib/MySQL.lua",
+    'server.lua',
+}
+-- server_script '@oxmysql/lib/MySQL.lua'
+]]
+    local out, changed, warnings = patcher.rewriteManifest(text, existsAlways)
+    harness.assertTrue(changed, 'changed')
+    harness.assertEqual(#warnings, 0, 'no warnings')
+    harness.assertTrue(out:find("dependencies { 'kora_sql', \"kora_sql\", 'kora_core' }", 1, true) ~= nil, out)
+    harness.assertTrue(out:find("dependency 'kora_sql'", 1, true) ~= nil, 'single dependency')
+    harness.assertTrue(out:find("dependency('kora_sql')", 1, true) ~= nil, 'call dependency')
+    harness.assertTrue(out:find("'@kora_sql/lib/MySQL.lua'", 1, true) ~= nil, 'oxmysql include')
+    harness.assertTrue(out:find('"@kora_sql/lib/MySQL.lua"', 1, true) ~= nil, 'mysql-async include')
+    harness.assertTrue(out:find("-- server_script '@oxmysql/lib/MySQL.lua'", 1, true) ~= nil, 'comment stays')
+    harness.assertTrue(out:find('kora_compat', 1, true) == nil, 'kora_sql needs no kora_lib marker')
+    local again, changedAgain = patcher.rewriteManifest(out, existsAlways)
+    harness.assertEqual(again, out, 'idempotent')
+    harness.assertFalse(changedAgain, 'second pass unchanged')
+end)
+
+harness.test('an SQL include next to ox_lib keeps the ox marker only', function()
+    local text = "shared_script '@ox_lib/init.lua'\nserver_script '@oxmysql/lib/MySQL.lua'\n"
+    local out = patcher.rewriteManifest(text, existsAlways)
+    harness.assertTrue(out:find("'@kora_sql/lib/MySQL.lua'", 1, true) ~= nil, 'sql include')
+    harness.assertTrue(out:find("kora_compat 'ox' ", 1, true) ~= nil, out)
+end)
+
+harness.test('unmapped oxmysql and mysql-async paths stay and are warned', function()
+    local text = "server_script '@oxmysql/dist/build.js'\nserver_script '@mysql-async/lib/other.lua'\n"
+    local out, changed, warnings = patcher.rewriteManifest(text, existsAlways)
+    harness.assertEqual(out, text, 'untouched')
+    harness.assertFalse(changed, 'unchanged')
+    harness.assertEqual(#warnings, 2, 'one warning per path')
+    harness.assertTrue(warnings[1]:find('@oxmysql/dist/build.js', 1, true) ~= nil, warnings[1])
+    harness.assertTrue(warnings[2]:find('@mysql-async/lib/other.lua', 1, true) ~= nil, warnings[2])
+end)
+
+harness.test('the kora_sql include target exists in kora_sql', function()
+    local path = repoRoot .. '../kora_sql/lib/MySQL.lua'
+    local handle = io.open(path, 'rb')
+    if not handle then
+        -- kora_lib can be checked out on its own; the sibling is only checked when present.
+        return
+    end
+    -- server_script includes read straight from disk, so kora_sql needs no files {} entry.
+    handle:close()
+end)
+
+local function loadVersionShared(state)
+    local lib = {}
+    local env = setmetatable({
+        lib = lib,
+        GetResourceMetadata = function(resource)
+            return state.versions[resource]
+        end,
+        GetResourceState = function(resource)
+            return state.states[resource] or 'missing'
+        end,
+        GetConvarInt = function(_, default)
+            return state.aliasConvar or default
+        end,
+        GetInvokingResource = function()
+            return 'ox_inventory'
+        end,
+        GetCurrentResourceName = function()
+            return 'ox_inventory'
+        end,
+    }, { __index = _G })
+    if not string.strsplit then
+        -- CfxLua native; plain Lua lacks it.
+        env.string = setmetatable({
+            strsplit = function(sep, value)
+                local out = {}
+                for part in (value .. sep):gmatch('(.-)' .. sep:gsub('%p', '%%%0')) do
+                    out[#out + 1] = part
+                end
+                return table.unpack(out)
+            end,
+        }, { __index = string })
+    end
+    local chunk = assert(loadfile(repoRoot .. 'compat/ox_lib/resource/version/shared.lua', 't', env))
+    chunk()
+    return lib
+end
+
+harness.test('lib.checkDependency treats oxmysql as satisfied while kora_sql is started', function()
+    local state = { versions = {}, states = { kora_sql = 'started' } }
+    local lib = loadVersionShared(state)
+    harness.assertTrue(lib.checkDependency('oxmysql', '2.7.3'), 'aliased to kora_sql')
+
+    state.states.kora_sql = 'stopped'
+    local ok, msg = lib.checkDependency('oxmysql', '2.7.3')
+    harness.assertFalse(ok, 'kora_sql stopped')
+    harness.assertTrue(msg and msg:find("'oxmysql'", 1, true) ~= nil, 'upstream message')
+
+    state.states.kora_sql = 'started'
+    state.aliasConvar = 0
+    harness.assertFalse(lib.checkDependency('oxmysql', '2.7.3'), 'ox:dependencyAlias 0 disables it')
+
+    state.aliasConvar = nil
+    state.versions.oxmysql = '2.7.3'
+    state.states.kora_sql = 'missing'
+    harness.assertTrue(lib.checkDependency('oxmysql', '2.7.3'), 'a real oxmysql still passes upstream logic')
 end)
 
 harness.test('the permission line names kora_lib and the resource', function()

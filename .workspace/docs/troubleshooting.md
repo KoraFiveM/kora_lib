@@ -17,6 +17,7 @@ sidebar_position: 17
 | Discord role data is not persisted | `kora_sql` is not started or not ready; a warning is printed. See [Database](./database.md). |
 | A legacy resource cannot import `@ox_lib/...`, `@qb-core/shared/...` or `@PolyZone/...` | `provide` cannot satisfy file imports; kora_lib's boot patcher rewrites them. Start kora_lib first, and check the console for `kora_lib:ox_patcher` lines. Do not install an `ox_lib` resource. See [Legacy compatibility](./legacy-compat.md). |
 | The patcher logs `failed to patch` for a resource | The server denied the manifest write. Add the logged `add_filesystem_permission kora_lib write <resource>` line to `server.cfg`. |
-| The patcher logs `no kora_lib equivalent for @qb-core/...` or `@PolyZone/...` | That include has no kora_lib copy and was left untouched. It still needs the real resource, or the manifest must change. |
+| The patcher logs `no kora_lib equivalent for @qb-core/...` or `@PolyZone/...`, or `no kora_sql equivalent for @oxmysql/...` | That include has no Kora copy and was left untouched. It still needs the real resource, or the manifest must change. |
+| ox_inventory prints `requires version '2.7.3' of 'oxmysql'` | kora_sql is not started when ox_inventory checks. Ensure kora_sql before it, and keep `ox:dependencyAlias` at its default. |
 | `Locale` is nil in a `@qb-core/shared/locale.lua` consumer | kora_core is not started, so its `shared/locale.lua` cannot be read. Start `kora_core` before the consumer. |
 | Blank NUI | `web/build/` missing from the deployed folder, or the manifest `files` globs were changed. |

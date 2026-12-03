@@ -11,6 +11,8 @@ All notable changes to this project are documented in this file. The format foll
 - `kora_compat` manifest marker listing the shims a resource uses (`ox`, `qb_locale`, `qb_shared`, `polyzone`). `@kora_lib/init.lua` reads it once and loads only those shims. `kora_ox_compat 'yes'` is still read as `ox`.
 - The patcher logs the `add_filesystem_permission kora_lib write <resource>` line when it cannot write a manifest, and warns once per resource and path for `@qb-core/...` or `@PolyZone/...` includes it cannot map.
 - `PolyZone:TriggerZoneEvent` server event and `exports.PolyZone:TriggerZoneEvent` are served by kora_lib.
+- The patcher rewrites `@oxmysql/lib/MySQL.lua` and `@mysql-async/lib/MySQL.lua` to `@kora_sql/lib/MySQL.lua`, and `dependency 'oxmysql'` / `dependency 'mysql-async'` to `kora_sql`, so the `[compat]/oxmysql` and `[compat]/mysql-async` placeholder resources are no longer needed. These rewrites add no `kora_compat` token. Other `@oxmysql/...` or `@mysql-async/...` paths are left untouched and warned once.
+- The hosted `lib.checkDependency` treats `oxmysql` as satisfied while `kora_sql` is started (same alias as `qbx_core` to `kora_core`; `ox:dependencyAlias 0` disables it), so ox_inventory's `checkDependency('oxmysql', '2.7.3')` passes without a resource named oxmysql.
 
 ### Changed
 - ox's client `cache` (`ped`, `vehicle`, `seat`, `weapon`) is fed by `Kora.cache` instead of upstream's own 100 ms loop, so hosting ox_lib adds no polling thread. Updates follow `Config.cache.tickInterval` (200 ms by default); `mount` (RedM only) is not provided.
