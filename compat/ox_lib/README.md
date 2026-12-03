@@ -64,9 +64,10 @@ Shim-owned files only; the 106 pinned upstream files are untouched.
   `ox:versionCheck` is `true` (default off), regardless of consumer gates such
   as `inventory:versioncheck`. At most one debug line (`ox:printlevel debug`).
 - `resource/version/shared.lua`: `lib.checkDependency` treats `qbx_core` and
-  `qbx_vehicles` as satisfied when `kora_core` is `started` (alias table; no
-  fake resources). Otherwise upstream results and messages are unchanged.
-  `oxmysql` is not aliased. Set `ox:dependencyAlias 0` to disable.
+  `qbx_vehicles` as satisfied when `kora_core` is `started`, and `oxmysql` as
+  satisfied when `kora_sql` is `started` (alias table; no fake resources).
+  Otherwise upstream results and messages are unchanged. Set
+  `ox:dependencyAlias 0` to disable.
 
 ## Verify the wrapper
 

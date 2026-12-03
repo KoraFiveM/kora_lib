@@ -10,9 +10,13 @@
 -- kora_core facade. The alias only rescues a check that upstream logic would
 -- fail, and only while the alias target is started; messages are unchanged.
 -- Disable with the convar `ox:dependencyAlias 0`.
+-- Modified 2026-12-03 (kora): oxmysql is satisfied by kora_sql the same way, so
+-- no placeholder resource named oxmysql is needed for version gates such as
+-- ox_inventory's lib.checkDependency('oxmysql', '2.7.3').
 local dependencyAliases = {
     qbx_core = 'kora_core',
     qbx_vehicles = 'kora_core',
+    oxmysql = 'kora_sql',
 }
 
 local function checkDependency(resource, minimumVersion, printMessage)

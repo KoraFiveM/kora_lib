@@ -1,5 +1,7 @@
----Rewrites ox_lib, qb-core locale/shared and PolyZone references in other resources' manifests
----before they start. There is no ox_lib resource. kora_lib provides that name.
+---Rewrites ox_lib, qb-core locale/shared, PolyZone, oxmysql and mysql-async references in other
+---resources' manifests before they start. There is no ox_lib resource. kora_lib provides that name.
+---`@oxmysql/lib/MySQL.lua` and `@mysql-async/lib/MySQL.lua` go straight to kora_sql, so no
+---placeholder resource named oxmysql or mysql-async is needed.
 ---Pure helpers are returned for the smoke tests. The runtime starts only inside FXServer.
 
 local Patcher = {}
@@ -38,8 +40,18 @@ local POLYZONE_FILES = {
     ['EntityZone.lua'] = true,
 }
 
----Resource names whose `dependency` lines are redirected to kora_lib.
-local DEPENDENCY_ALIASES = { ox_lib = 'kora_lib', PolyZone = 'kora_lib' }
+---Resource names whose `dependency` lines are redirected (ox_lib/PolyZone to kora_lib, the
+---legacy SQL drivers to kora_sql).
+local DEPENDENCY_ALIASES = {
+    ox_lib = 'kora_lib',
+    PolyZone = 'kora_lib',
+    oxmysql = 'kora_sql',
+    ['mysql-async'] = 'kora_sql',
+}
+
+---The SQL driver that serves `@oxmysql/lib/MySQL.lua` and `@mysql-async/lib/MySQL.lua`.
+Patcher.SQL_HOST = 'kora_sql'
+local SQL_INCLUDE = 'lib/MySQL.lua'
 ---Resource names whose `provide` lines are dropped because kora_lib is the only provider.
 local PROVIDE_REMOVED = { ox_lib = true }
 Patcher.TMP_SUFFIX = '.kora-tmp'
@@ -52,33 +64,44 @@ local function newlineOf(text)
     return '\n'
 end
 
----Maps one `@resource/rest` include to its kora_lib path.
----@return string|nil relative path inside kora_lib, or nil to leave the include alone
----@return string|nil token the shim this include needs
+local function host(relative)
+    return '@' .. Patcher.HOST .. '/' .. relative
+end
+
+---Maps one `@resource/rest` include to its replacement.
+---@return string|nil include full `@resource/path` replacement, or nil to leave the include alone
+---@return string|nil token the kora_lib shim this include needs (nil for kora_sql)
 ---@return string|nil warning
 local function mapInclude(resource, rest, fileExists)
     if resource == 'ox_lib' then
         if rest == 'init.lua' then
-            return 'init.lua', 'ox'
+            return host('init.lua'), 'ox'
         end
         local relative = Patcher.COMPAT .. rest
         local warning
         if fileExists and not fileExists(relative) then
             warning = ('missing @kora_lib/%s'):format(relative)
         end
-        return relative, 'ox', warning
+        return host(relative), 'ox', warning
     end
 
     if resource == 'qb-core' then
         local token = QB_SHARED_FILES[rest]
         if token then
-            return 'compat/qb-core/' .. rest, token
+            return host('compat/qb-core/' .. rest), token
         end
         return nil, nil, ('no kora_lib equivalent for @qb-core/%s; left untouched'):format(rest)
     end
 
+    if resource == 'oxmysql' or resource == 'mysql-async' then
+        if rest == SQL_INCLUDE then
+            return '@' .. Patcher.SQL_HOST .. '/' .. SQL_INCLUDE
+        end
+        return nil, nil, ('no kora_sql equivalent for @%s/%s; left untouched'):format(resource, rest)
+    end
+
     if POLYZONE_FILES[rest] then
-        return 'compat/PolyZone/' .. rest, 'polyzone'
+        return host('compat/PolyZone/' .. rest), 'polyzone'
     end
     return nil, nil, ('no kora_lib equivalent for @PolyZone/%s; left untouched'):format(rest)
 end
@@ -87,6 +110,8 @@ local INCLUDE_PATTERNS = {
     { 'ox_lib', '@ox_lib/([^\r\n\'"]*)' },
     { 'qb-core', '@qb%-core/([^\r\n\'"]*)' },
     { 'PolyZone', '@PolyZone/([^\r\n\'"]*)' },
+    { 'oxmysql', '@oxmysql/([^\r\n\'"]*)' },
+    { 'mysql-async', '@mysql%-async/([^\r\n\'"]*)' },
 }
 
 ---Rewrites one quoted or long-string path. `@ox_lib/init.lua` maps to the consumer loader.
@@ -103,15 +128,17 @@ function Patcher.rewritePath(inner, fileExists)
     for index = 1, #INCLUDE_PATTERNS do
         local resource, pattern = INCLUDE_PATTERNS[index][1], INCLUDE_PATTERNS[index][2]
         rewritten = rewritten:gsub(pattern, function(rest)
-            local relative, token, warning = mapInclude(resource, rest, fileExists)
+            local include, token, warning = mapInclude(resource, rest, fileExists)
             if warning then
                 warnings[#warnings + 1] = warning
             end
-            if not relative then
+            if not include then
                 return nil
             end
-            tokens[token] = true
-            return '@kora_lib/' .. relative
+            if token then
+                tokens[token] = true
+            end
+            return include
         end)
     end
 
@@ -380,7 +407,8 @@ local function rewriteNameTable(text, openPos, mode)
 end
 
 ---Rewrites resource-name references. Paths have already been rewritten.
----dependency ox_lib and dependency PolyZone become kora_lib. provide ox_lib is removed.
+---dependency ox_lib and dependency PolyZone become kora_lib; dependency oxmysql and
+---dependency mysql-async become kora_sql. provide ox_lib is removed.
 ---ox_lib / ox_libs preload directives become kora_ox_lib / kora_ox_libs.
 function Patcher.rewriteResourceRefs(text)
     local warnings = {}
@@ -500,7 +528,15 @@ end
 ---@return string[] warnings
 function Patcher.rewriteManifest(text, fileExists)
     -- Most manifests mention none of these names; skip the scan for them.
-    if not (text:find('ox_lib', 1, true) or text:find('@qb-core/', 1, true) or text:find('PolyZone', 1, true)) then
+    if
+        not (
+            text:find('ox_lib', 1, true)
+            or text:find('@qb-core/', 1, true)
+            or text:find('PolyZone', 1, true)
+            or text:find('oxmysql', 1, true)
+            or text:find('mysql-async', 1, true)
+        )
+    then
         return text, false, {}
     end
 
@@ -625,6 +661,92 @@ end
 ---The server.cfg line that lets kora_lib edit another resource's manifest.
 function Patcher.grantLine(resource)
     return ('add_filesystem_permission kora_lib write %s'):format(resource)
+end
+
+---kora_lib keeps the grants it needs in this file inside its own folder (the only place the
+---sandbox lets it write). server.cfg runs it with `exec resources/<path to kora_lib>/grants.cfg`
+---above the ensure lines; FXServer accepts add_filesystem_permission only while server.cfg runs,
+---so a grant added here takes effect at the next server start.
+Patcher.GRANTS_FILE = 'grants.cfg'
+
+---Names that may appear in a generated grant line. The file is executed as server commands,
+---so anything else is refused (and has to be granted by hand).
+function Patcher.validGrantName(name)
+    return type(name) == 'string' and #name > 0 and #name <= 64 and name:match('^[%w_%.%-]+$') ~= nil
+end
+
+---Reads the resource names of the generated grant lines. Any other line is ignored.
+---@param text string|nil
+---@return table<string, boolean>
+function Patcher.parseGrants(text)
+    local set = {}
+    for line in (text or ''):gmatch('[^\r\n]+') do
+        local name = line:match('^add_filesystem_permission kora_lib write ([%w_%.%-]+)%s*$')
+        if name and Patcher.validGrantName(name) then
+            set[name] = true
+        end
+    end
+    return set
+end
+
+---Renders the grants file. Only validated names are written; no ';' anywhere (FXServer would run
+---what follows it as a command, even in a comment).
+---@param set table<string, boolean>
+---@param execPath string|nil the path server.cfg uses for this file, shown in the header
+function Patcher.renderGrants(set, execPath)
+    local names = {}
+    for name in pairs(set) do
+        if Patcher.validGrantName(name) then
+            names[#names + 1] = name
+        end
+    end
+    table.sort(names)
+    local lines = {
+        '# Generated by kora_lib. Do not edit, kora_lib rewrites this file.',
+        ('# server.cfg runs it above the ensure lines with: exec %s'):format(execPath or ('<kora_lib>/' .. Patcher.GRANTS_FILE)),
+        '# Each line lets kora_lib rewrite the manifest of that resource (Legacy compatibility in the kora_lib docs).',
+        '# New lines take effect at the next server start.',
+    }
+    for index = 1, #names do
+        lines[#lines + 1] = Patcher.grantLine(names[index])
+    end
+    return table.concat(lines, '\n') .. '\n'
+end
+
+---Merges what the server needs now into the recorded grants. Entries for resources that no
+---longer exist are dropped.
+---@param recorded table<string, boolean>
+---@param wanted table<string, boolean>
+---@param exists fun(name: string): boolean
+---@return table<string, boolean> merged
+---@return string[] added names that were not recorded, sorted
+---@return boolean changed
+function Patcher.mergeGrants(recorded, wanted, exists)
+    local merged, added, changed = {}, {}, false
+    for name in pairs(recorded) do
+        if exists(name) then
+            merged[name] = true
+        else
+            changed = true
+        end
+    end
+    for name in pairs(wanted) do
+        if Patcher.validGrantName(name) and not merged[name] then
+            merged[name] = true
+            added[#added + 1] = name
+            changed = true
+        end
+    end
+    table.sort(added)
+    return merged, added, changed
+end
+
+---The `exec` path for server.cfg: relative to the server folder when kora_lib sits under
+---`resources/`, otherwise absolute.
+function Patcher.grantsExecPath(resourcePath)
+    local base = (resourcePath or ''):gsub('\\', '/'):gsub('/+$', '')
+    local relative = base:match('.*/(resources/.+)$') or base:match('^(resources/.+)$')
+    return (relative or base) .. '/' .. Patcher.GRANTS_FILE
 end
 
 function Patcher.shouldSkip(name, ignoreCsv)
@@ -832,6 +954,74 @@ end
 local warned = {}
 local warnedGrant = {}
 
+-- Grants FXServer read at this boot (the file as it was when kora_lib started).
+local bootGrants = nil
+local wantedGrants = {}
+
+local function hostRoot()
+    local root = GetResourcePath(Patcher.HOST)
+    if not root or root == '' then
+        return nil
+    end
+    return (root:gsub('\\', '/'):gsub('/+$', ''))
+end
+
+local function grantsPath()
+    local root = hostRoot()
+    return root and (root .. '/' .. Patcher.GRANTS_FILE) or nil
+end
+
+local function readGrants()
+    local path = grantsPath()
+    if not path then
+        return {}
+    end
+    return Patcher.parseGrants(defaultFs().read(path))
+end
+
+local function resourceExists(name)
+    local path = GetResourcePath(name)
+    return path ~= nil and path ~= '' and GetResourceState(name) ~= 'missing'
+end
+
+local function hasBackup(name)
+    local resourcePath = GetResourcePath(name)
+    if not resourcePath or resourcePath == '' then
+        return false
+    end
+    local fs = defaultFs()
+    local paths = Patcher.manifestPaths(resourcePath)
+    for index = 1, #paths do
+        if fs.exists(paths[index] .. Patcher.BACKUP_SUFFIX) then
+            return true
+        end
+    end
+    return false
+end
+
+---Writes grants.cfg when the server needs a grant it does not record yet. Returns the names added.
+local function saveGrants()
+    local path = grantsPath()
+    if not path then
+        return {}
+    end
+    local fs = defaultFs()
+    local current = fs.read(path)
+    local merged, added, changed = Patcher.mergeGrants(Patcher.parseGrants(current), wantedGrants, resourceExists)
+    local text = Patcher.renderGrants(merged, Patcher.grantsExecPath(hostRoot()))
+    if not changed and current == text then
+        return {}
+    end
+    if current ~= text then
+        local ok, err = atomicReplace(path, text, fs)
+        if not ok then
+            log(('could not write %s: %s'):format(path, tostring(err)))
+            return {}
+        end
+    end
+    return added
+end
+
 local function patchResource(name)
     if Patcher.shouldSkip(name, ignoreList()) then
         return false
@@ -859,9 +1049,29 @@ local function patchResource(name)
             log(('patched %s (%s)'):format(name, paths[index]))
         elseif status == 'restored' or status == 'error' then
             log(('failed to patch %s: %s'):format(name, detail or status))
+            wantedGrants[name] = true
             if not warnedGrant[name] then
                 warnedGrant[name] = true
-                log(('if kora_lib may not write to %s, add to server.cfg: %s'):format(name, Patcher.grantLine(name)))
+                if bootGrants and bootGrants[name] then
+                    -- The grant was in grants.cfg at boot, so server.cfg does not run that file.
+                    log(
+                        ('%s is granted in %s but the write was still refused. Add this line to server.cfg above the ensure lines, then restart: exec %s'):format(
+                            name,
+                            Patcher.GRANTS_FILE,
+                            Patcher.grantsExecPath(hostRoot())
+                        )
+                    )
+                elseif not Patcher.validGrantName(name) then
+                    log(('%s cannot be granted automatically. Add to server.cfg: %s'):format(name, Patcher.grantLine(name)))
+                else
+                    log(
+                        ('%s needs a write grant. kora_lib records it in %s. Restart the server once and %s is patched automatically.'):format(
+                            name,
+                            Patcher.GRANTS_FILE,
+                            name
+                        )
+                    )
+                end
             end
             return false, detail or status
         end
@@ -945,8 +1155,14 @@ local function scan(reason)
             elseif err then
                 log(('left %s stopped: %s'):format(name, err))
             end
+            -- Keep the grant for every patched resource: an update of that resource restores
+            -- its original manifest, and the patcher must be able to rewrite it again.
+            if ok or hasBackup(name) then
+                wantedGrants[name] = true
+            end
         end
     end
+    saveGrants()
 
     if #changed > 0 then
         refreshOnce()
@@ -1003,6 +1219,7 @@ function Patcher.unpatch(name)
 end
 
 function Patcher.start()
+    bootGrants = readGrants()
     AddEventHandler('onResourceStarting', function(resource)
         if resource == Patcher.ALIAS then
             if realOxPath() then
@@ -1028,8 +1245,11 @@ function Patcher.start()
         local _, err = patchResource(resource)
         if err then
             log(('refusing to start %s: %s'):format(resource, err))
+            saveGrants()
             return
         end
+        wantedGrants[resource] = true
+        saveGrants()
 
         ExecuteCommand('refresh')
         log(('patched %s before start and will start it on the next tick'):format(resource))

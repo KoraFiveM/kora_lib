@@ -8,7 +8,8 @@ Changes made on 2026-10-31 by the Kora team to files derived from upstream
 `resource/version/server.lua` and `resource/version/shared.lua` (ox_lib 3.39.0):
 the start-up `lib.versionCheck` call was removed and `lib.versionCheck` made a
 no-op unless `ox:versionCheck` is true; `lib.checkDependency` gained an alias
-(`qbx_core`, `qbx_vehicles` -> `kora_core`). See README.md.
+(`qbx_core`, `qbx_vehicles` -> `kora_core`; from 2026-12-03 also `oxmysql` ->
+`kora_sql`). See README.md.
 
 ---
 

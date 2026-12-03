@@ -3,3 +3,5 @@ web/node_modules/
 config.local.lua
 config.local.lua.bak
 logs/
+grants.cfg
+grants.cfg.kora-tmp
