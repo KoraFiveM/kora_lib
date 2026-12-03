@@ -3,5 +3,6 @@ web/node_modules/
 config.local.lua
 config.local.lua.bak
 logs/
+# Left by kora_lib versions before 2026-12 (manifest patcher grants); no longer used.
 grants.cfg
 grants.cfg.kora-tmp

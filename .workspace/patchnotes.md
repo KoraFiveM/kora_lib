@@ -8,6 +8,7 @@
   
 
 - Unreleased
+  - manifest patcher and grants.cfg removed: legacy includes resolve through provide (ox_lib, PolyZone, qb-core, oxmysql)
   - @ox_lib/init.lua works unmodified through provide 'ox_lib'; no manifest edit or grant
   - lib.checkDependency('ox_lib', ...) checks the hosted ox_lib version (3.39.0)
   - hosts ox_lib and patches @ox_lib imports at boot

@@ -101,7 +101,7 @@
       "modules/world/server.lua",
       "server/config.lua",
       "compat/PolyZone/relay.lua",
-      "server/ox_patcher.lua"
+      "server/ox_guard.lua"
     ],
     "shared": [
       "build/finalise.lua",

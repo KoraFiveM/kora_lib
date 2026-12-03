@@ -5,6 +5,9 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Removed
+- The manifest patcher (`server/ox_patcher.lua`), its `kora_ox_unpatch` command and `kora_ox_patcher`/`kora_ox_patcher_ignore` convars, and the generated `grants.cfg` with its `exec resources/[kora]/kora_lib/grants.cfg` line. FXServer resolves `@name/file` includes and `dependency` lines through `provide`, so legacy manifests are used unmodified: kora_lib provides `ox_lib` and `PolyZone` (root forwarders `client.lua`, `BoxZone.lua`, `CircleZone.lua`, `ComboZone.lua`, `EntityZone.lua` run `compat/PolyZone/`), kora_core provides `qb-core`, kora_sql provides `oxmysql` and `mysql-async`. Manifests patched earlier keep working (compat paths and the `kora_compat` marker stay); the Kora installer restores their `.kora-orig` originals and removes the `exec` line and `grants.cfg`. A real `ox_lib` resource is still refused, now by `server/ox_guard.lua`.
+
 ### Changed
 - `@ox_lib/init.lua`, `dependency 'ox_lib'` and the `ox_lib`/`ox_libs` preload keys are no longer rewritten. FXServer resolves `@name/file` includes through `provide`, so kora_lib's `provide 'ox_lib'` loads kora_lib's `init.lua`, which sees it was included as `@ox_lib/init.lua` and loads the ox consumer without a `kora_compat` marker. A resource that uses ox_lib only this way is never written to and needs no grant. `@qb-core/shared/locale.lua` is likewise left to kora_core's `provide 'qb-core'`. Resources patched earlier keep working through their marker.
 

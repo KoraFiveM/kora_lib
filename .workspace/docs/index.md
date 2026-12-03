@@ -34,8 +34,8 @@ kora_lib is the shared utility layer for the Kora resource set. It provides a ty
 | [Dependencies and compatibility](./dependencies.md) | Required and optional resources. |
 | [User interface](./ui.md) | The headless NUI app. |
 | [Performance and lifecycle](./performance.md) | Cost model and cleanup rules. |
-| [Legacy compatibility](./legacy-compat.md) | qb-menu, qb-input, progressbar, qb-radialmenu, qb-minigames, screenshot-basic, ox_lib, and the boot patcher for `@ox_lib`, `@qb-core/shared` and `@PolyZone` imports. |
-| [ox_lib compatibility](./migration/ox-lib.md) | The ox_lib 3.39.0 surface hosted by kora_lib, including the boot manifest patcher. |
+| [Legacy compatibility](./legacy-compat.md) | qb-menu, qb-input, progressbar, qb-radialmenu, qb-minigames, screenshot-basic, ox_lib, and how `@ox_lib`, `@qb-core/shared`, `@PolyZone` and `@oxmysql` imports resolve through `provide`. |
+| [ox_lib compatibility](./migration/ox-lib.md) | The ox_lib 3.39.0 surface hosted by kora_lib, reached through `provide 'ox_lib'`. |
 | [ox_lib contract inventory](./migration/ox-lib-contract.md) | Detailed upstream contract inventory. |
 | [Troubleshooting](./troubleshooting.md) | Common problems and fixes. |
 | [Documentation upkeep](./contributing.md) | How these pages are maintained. |

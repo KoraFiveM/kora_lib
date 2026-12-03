@@ -229,9 +229,10 @@ local function includedAsOxLib()
     return type(source) == 'string' and source:match('^@*ox_lib/init%.lua$') ~= nil
 end
 
--- server/ox_patcher.lua records the shims a patched resource uses in `kora_compat 'ox,qb_locale,...'`.
--- One metadata read per key, once at load. Resources patched by an older kora_lib carry
--- `kora_ox_compat 'yes'`, which still means `ox`. Only the listed shims are loaded.
+-- Resources patched by kora_lib's former manifest patcher (removed 2026-12) still carry
+-- `kora_compat 'ox,qb_locale,...'` and point at @kora_lib/init.lua; older ones carry
+-- `kora_ox_compat 'yes'`, which means `ox`. One metadata read per key, once at load. Only the
+-- listed shims are loaded.
 local consumerName = GetCurrentResourceName()
 local shims = GetResourceMetadata(consumerName, 'kora_compat', 0)
 if shims then
