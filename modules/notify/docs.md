@@ -16,6 +16,9 @@ Shows a notification on the local player.
   - `position?: "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "center-left" | "center-right" | "top" | "bottom"` — Defaults to `Config.notify.defaultPosition`.
   - `icon?: string` — Overrides the variant's default icon. Supports kora_lib's
     Lucide set, ox-compatible Font Awesome names, and safe HTTP/NUI image URLs.
+    Font Awesome accepts `user-shield`, `fas:user-shield`, or the class form ox_lib
+    resources use, `fa-solid fa-user-shield` (also `fas`, `fa-regular`/`far` and
+    `fa-brands`/`fab`); aliases such as `shield-alt` resolve too.
   - `iconColor?: string` — CSS colour for the icon.
   - `iconAnimation?: string` — `spin`, `spinPulse`, `spinReverse`, `pulse`,
     `beat`, `fade`, `beatFade`, `bounce`, or `shake`.

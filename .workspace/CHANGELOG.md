@@ -10,6 +10,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ### Fixed
 - `lib.checkDependency('ox_lib', ...)` compared against kora_lib's own version (1.0.0), so ox_target's `checkDependency('ox_lib', '3.30.0')` failed and its server script stopped. It now compares against the hosted surface version, `ox_lib_version '3.39.0'` in kora_lib's manifest.
+- Font Awesome icons in the NUI (notify, menus, dialogs) always rendered the fallback circle: the lazy lookup used the icon name (`user-shield`) as a key, but Font Awesome packs are keyed by export name (`faUserShield`). Icons are now found by name and alias. The class form ox_lib resources pass, `fa-solid fa-user-shield` (and `fas`, `fa-regular`/`far`, `fa-brands`/`fab`), is accepted too.
 
 ### Added
 - kora_lib hosts the ox_lib 3.39.0 surface and rewrites `@ox_lib/...` manifest imports at boot.

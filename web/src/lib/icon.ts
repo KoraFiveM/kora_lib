@@ -319,6 +319,25 @@ function loadFontAwesomePack(prefix: IconPrefix): Promise<IconPack> {
     return pending
 }
 
+// A pack is keyed by export name (`faUserShield`), not by icon name (`user-shield`), so look
+// definitions up by their iconName and aliases. Built once per pack, on first use.
+const fontAwesomeNameIndexes = new WeakMap<IconPack, globalThis.Map<string, IconDefinition>>()
+
+function findFontAwesomeIcon(pack: IconPack, iconName: string): IconDefinition | undefined {
+    let index = fontAwesomeNameIndexes.get(pack)
+    if (!index) {
+        index = new globalThis.Map<string, IconDefinition>()
+        for (const definition of Object.values(pack)) {
+            if (!index.has(definition.iconName)) index.set(definition.iconName, definition)
+            for (const alias of definition.icon[2] ?? []) {
+                if (typeof alias === "string" && !index.has(alias)) index.set(alias, definition)
+            }
+        }
+        fontAwesomeNameIndexes.set(pack, index)
+    }
+    return index.get(iconName)
+}
+
 function lazyFontAwesomeIcon(prefix: IconPrefix, iconName: IconName): ComponentType<LucideProps> {
     const key = `${prefix}:${iconName}`
     const cached = fontAwesomeComponents.get(key)
@@ -333,12 +352,13 @@ function lazyFontAwesomeIcon(prefix: IconPrefix, iconName: IconName): ComponentT
             let active = true
             void Promise.all([loadFontAwesomePack(prefix), import("@fortawesome/react-fontawesome")]).then(([pack, module]) => {
                 if (!active) return
-                if (!pack[iconName]) {
+                const found = findFontAwesomeIcon(pack, iconName)
+                if (!found) {
                     warnUnknownIcon(iconName)
                     setMissing(true)
                     return
                 }
-                setDefinition(pack[iconName])
+                setDefinition(found)
                 setFontAwesomeIcon(() => module.FontAwesomeIcon)
             }).catch(() => undefined)
             return () => { active = false }
@@ -364,6 +384,27 @@ function fontAwesomeIcon(name: string): ComponentType<LucideProps> | undefined {
     if (!iconName) return undefined
     if (explicitPrefix && explicitPrefix !== "fas" && explicitPrefix !== "far" && explicitPrefix !== "fab") return undefined
     return lazyFontAwesomeIcon((explicitPrefix ?? "fas") as IconPrefix, iconName)
+}
+
+// Font Awesome's class form, which ox_lib resources pass (`icon = 'fa-solid fa-user-shield'`):
+// a style class (`fa-solid`/`fas`, `fa-regular`/`far`, `fa-brands`/`fab`, default solid) and the icon class.
+const FONT_AWESOME_STYLES: Record<string, IconPrefix> = {
+    "fa-solid": "fas",
+    fas: "fas",
+    "fa-regular": "far",
+    far: "far",
+    "fa-brands": "fab",
+    fab: "fab",
+}
+
+function fontAwesomeClassIcon(name: string): ComponentType<LucideProps> | undefined {
+    let prefix: IconPrefix = "fas"
+    let iconName: string | undefined
+    for (const part of name.trim().split(/\s+/)) {
+        if (Object.hasOwn(FONT_AWESOME_STYLES, part)) prefix = FONT_AWESOME_STYLES[part]
+        else if (!iconName && part.startsWith("fa-") && part.length > 3) iconName = part.slice(3)
+    }
+    return iconName ? lazyFontAwesomeIcon(prefix, iconName as IconName) : undefined
 }
 
 function toPascalCase(name: string): string {
@@ -411,6 +452,9 @@ function ownIcon(key: string): ComponentType<LucideProps> | undefined {
 export function resolveIcon(name?: string): ComponentType<LucideProps> | null {
     if (!name) return null
     if (isIconImage(name)) return imageIcon(name)
+    // Before the Lucide lookup: 'fa-solid fa-shield' asks for Font Awesome's shield, not Lucide's.
+    const classIcon = fontAwesomeClassIcon(name)
+    if (classIcon) return classIcon
     const known = ownIcon(name) ?? ownIcon(toPascalCase(name)) ?? looseIcon(name)
     if (known) return known
     if (/^[A-Z]/.test(name) && !name.includes(":")) {
