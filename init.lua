@@ -218,6 +218,17 @@ AddEventHandler('kora_lib:client:localeChanged', function()
     consumerLabels = {}
 end)
 
+-- A manifest that still says `@ox_lib/init.lua` reaches this file unchanged: kora_lib has
+-- `provide 'ox_lib'`, and FXServer resolves `@name/file` includes through `provide`. The chunk
+-- keeps the name it was included under (`@ox_lib/init.lua`, with one or two leading `@`), so
+-- that alone switches the ox loader on. No manifest edit, marker or grant is needed.
+local function includedAsOxLib()
+    if type(debug) ~= 'table' or type(debug.getinfo) ~= 'function' then return false end
+    local info = debug.getinfo(2, 'S')
+    local source = info and info.source
+    return type(source) == 'string' and source:match('^@*ox_lib/init%.lua$') ~= nil
+end
+
 -- server/ox_patcher.lua records the shims a patched resource uses in `kora_compat 'ox,qb_locale,...'`.
 -- One metadata read per key, once at load. Resources patched by an older kora_lib carry
 -- `kora_ox_compat 'yes'`, which still means `ox`. Only the listed shims are loaded.
@@ -229,6 +240,10 @@ if shims then
     shims = wanted
 elseif GetResourceMetadata(consumerName, 'kora_ox_compat', 0) == 'yes' then
     shims = { ox = true }
+end
+if includedAsOxLib() then
+    shims = shims or {}
+    shims.ox = true
 end
 
 if shims then

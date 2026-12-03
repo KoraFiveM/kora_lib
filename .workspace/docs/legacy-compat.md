@@ -94,19 +94,33 @@ client_script '@PolyZone/client.lua'
 server_script '@oxmysql/lib/MySQL.lua'
 ```
 
-`provide` cannot satisfy a hard-coded `@resource/file` import: FiveM resolves
-that by the actual resource name. `server/ox_patcher.lua` therefore rewrites
-those includes on disk when kora_lib starts and again on each resource list
-refresh. It runs once per event and skips manifests that mention none of
+FXServer resolves an `@name/file` include, and a `dependency 'name'` line,
+through `provide`: when no resource called `name` is running, it reads the same
+relative path from the resource that provides `name`. kora_lib provides
+`ox_lib` and kora_core provides `qb-core`, so two includes need no edit at all:
+
+- `@ox_lib/init.lua` loads kora_lib's `init.lua`. That file sees the name it was
+  included under and loads the hosted ox_lib loader, so the resource gets
+  `lib`, `cache`, `SetInterval`, `ClearInterval` and `exports.ox_lib` from the
+  [ox_lib 3.39.0 surface](./migration/ox-lib.md).
+- `@qb-core/shared/locale.lua` loads kora_core's `shared/locale.lua`, the real
+  qb-core `Locale` class.
+
+`dependency 'ox_lib'` and the `ox_lib`/`ox_libs` preload keys also stay as they
+are. A resource that uses ox_lib only this way is never written to and needs no
+grant. Do not start a resource named `ox_lib`: a running one takes precedence
+over kora_lib, and kora_lib refuses it.
+
+The includes whose path is different in kora_lib, kora_core or kora_sql still
+need a rewrite. `server/ox_patcher.lua` rewrites those on disk when kora_lib
+starts and again on each resource list refresh. It runs once per event and skips manifests that mention none of
 `ox_lib`, `@qb-core/`, `PolyZone`, `oxmysql` or `mysql-async`. The only thread it starts is a short one when it must start a
 resource again after patching it; that thread waits at most 200 ticks for the
 resource to stop, then starts it and ends.
 
 | Import | Rewritten to | Behavior |
 | --- | --- | --- |
-| `@ox_lib/init.lua` | `@kora_lib/init.lua` | `lib`, `cache`, `SetInterval`, `ClearInterval` and `exports.ox_lib` from the [ox_lib 3.39.0 surface](./migration/ox-lib.md). |
-| `@ox_lib/<file>` | `@kora_lib/compat/ox_lib/<file>` | Pinned upstream file. |
-| `@qb-core/shared/locale.lua` | `@kora_lib/compat/qb-core/shared/locale.lua` | Defines the qb-core `Locale` class, loaded from kora_core's `shared/locale.lua`. |
+| `@ox_lib/<file>` other than `init.lua` | `@kora_lib/compat/ox_lib/<file>` | Pinned upstream file. |
 | `@qb-core/shared/main.lua`, `items.lua`, `jobs.lua`, `gangs.lua`, `vehicles.lua`, `weapons.lua`, `locations.lua`, `@qb-core/config.lua` | `@kora_lib/compat/qb-core/...` | Fills `QBShared`/`QBConfig` in the consumer from kora_core's `qb-core` export. If kora_core is not started yet, the table is empty and a warning is printed. |
 | `@PolyZone/client.lua`, `BoxZone.lua`, `CircleZone.lua`, `ComboZone.lua`, `EntityZone.lua` | `@kora_lib/compat/PolyZone/<file>` | PolyZone 2.6.2 API over `Kora.zones`. |
 | `@oxmysql/lib/MySQL.lua`, `@mysql-async/lib/MySQL.lua` | `@kora_sql/lib/MySQL.lua` | The `MySQL` global from kora_sql (server scripts only). Needs kora_sql, not kora_lib, at runtime. |
@@ -118,7 +132,7 @@ and the `ox_lib:cache:<key>` events match upstream, with two differences:
 updates follow `Config.cache.tickInterval` (200 ms by default), and `mount`
 (RedM only) is not provided.
 
-`dependency 'ox_lib'` and `dependency 'PolyZone'` become `dependency 'kora_lib'`.
+`dependency 'PolyZone'` becomes `dependency 'kora_lib'`.
 `dependency 'oxmysql'` and `dependency 'mysql-async'` become `dependency 'kora_sql'`.
 `provide 'ox_lib'` in another resource is removed.
 `exports.oxmysql:*` and `exports['mysql-async']:*` calls need no rewrite: kora_sql
@@ -147,8 +161,8 @@ kora_compat 'ox,qb_locale,qb_shared,polyzone'
 
 | Token | Set by |
 | --- | --- |
-| `ox` | `@ox_lib/...` includes and `ox_lib`/`ox_libs` preload directives |
-| `qb_locale` | `@qb-core/shared/locale.lua` |
+| `ox` | `@ox_lib/<file>` includes other than `init.lua` |
+| `qb_locale` | `@qb-core/shared/locale.lua` (written by earlier kora_lib versions; the include is no longer rewritten) |
 | `qb_shared` | the other mapped `@qb-core/...` includes |
 | `polyzone` | mapped `@PolyZone/...` includes |
 
@@ -161,7 +175,9 @@ marker once when the resource loads (one `GetResourceMetadata` call per key).
 `ox` loads the ox consumer, and `qb_locale` defines `Locale` when it is not
 already defined. The other tokens load nothing at init: the rewritten includes
 run on their own, and the PolyZone files load `init.lua` themselves if `Kora`
-is missing. A resource without the marker gets no `lib`, `cache` or `Locale`.
+is missing. A resource without the marker gets no `lib`, `cache` or `Locale`
+unless it includes `@ox_lib/init.lua` itself, which loads the ox consumer
+without a marker.
 Nothing is built until a patched resource asks for it.
 
 ### Writing manifests

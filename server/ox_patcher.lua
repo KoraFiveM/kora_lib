@@ -40,10 +40,9 @@ local POLYZONE_FILES = {
     ['EntityZone.lua'] = true,
 }
 
----Resource names whose `dependency` lines are redirected (ox_lib/PolyZone to kora_lib, the
----legacy SQL drivers to kora_sql).
+---Resource names whose `dependency` lines are redirected (PolyZone to kora_lib, the legacy SQL
+---drivers to kora_sql). `dependency 'ox_lib'` is left alone: kora_lib's `provide 'ox_lib'` satisfies it.
 local DEPENDENCY_ALIASES = {
-    ox_lib = 'kora_lib',
     PolyZone = 'kora_lib',
     oxmysql = 'kora_sql',
     ['mysql-async'] = 'kora_sql',
@@ -75,7 +74,9 @@ end
 local function mapInclude(resource, rest, fileExists)
     if resource == 'ox_lib' then
         if rest == 'init.lua' then
-            return host('init.lua'), 'ox'
+            -- Left alone: `provide 'ox_lib'` resolves it to kora_lib/init.lua, which sees the
+            -- name it was included under and loads the ox loader.
+            return nil
         end
         local relative = Patcher.COMPAT .. rest
         local warning
@@ -86,6 +87,11 @@ local function mapInclude(resource, rest, fileExists)
     end
 
     if resource == 'qb-core' then
+        if rest == 'shared/locale.lua' then
+            -- Left alone: kora_core's `provide 'qb-core'` resolves it to kora_core/shared/locale.lua,
+            -- the real Locale class, at the same path.
+            return nil
+        end
         local token = QB_SHARED_FILES[rest]
         if token then
             return host('compat/qb-core/' .. rest), token
@@ -497,19 +503,8 @@ function Patcher.rewriteResourceRefs(text)
                     emit(word)
                     i = after
                 end
-            elseif wordBoundary and (word == 'ox_lib' or word == 'ox_libs') then
-                local after = i + #word
-                local look = skipSpace(text, after)
-                local nextCh = text:sub(look, look)
-                if nextCh == "'" or nextCh == '"' or nextCh == '{' or nextCh == '(' then
-                    emit(word == 'ox_libs' and 'kora_ox_libs' or 'kora_ox_lib')
-                    changed = true
-                    directiveChanged = true
-                    i = after
-                else
-                    emit(text:sub(i, i))
-                    i = i + 1
-                end
+            -- `ox_lib 'locale'` / `ox_libs {...}` manifest keys are left alone: the hosted loader
+            -- reads them (and the `kora_ox_lib` names older patches wrote).
             else
                 emit(text:sub(i, i))
                 i = i + 1

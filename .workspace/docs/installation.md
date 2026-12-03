@@ -96,13 +96,16 @@ ensure a resource named `ox_lib` or `PolyZone`.
 | Consumer situation | Start |
 | --- | --- |
 | New resource using `Kora.*` | `kora_theme`, then `kora_lib` |
-| Legacy resource with `dependency 'ox_lib'` or `@ox_lib/...` | `kora_theme`, then `kora_lib`. The patcher rewrites those lines. There is no `ox_lib` resource. |
+| Legacy resource with `dependency 'ox_lib'` or `@ox_lib/init.lua` | `kora_theme`, then `kora_lib`. Nothing is rewritten: kora_lib answers to the name `ox_lib`. There is no `ox_lib` resource. |
 | Legacy resource importing `@qb-core/shared/...` or `@qb-core/config.lua` | `kora_theme`, `kora_lib`, then `kora_core` before that resource. The patcher rewrites the include. |
 | Legacy resource importing `@PolyZone/...` | `kora_theme`, then `kora_lib`. The patcher rewrites the include and the `dependency 'PolyZone'` line. |
 
-`provide` cannot satisfy a hard-coded `@resource/file` import. kora_lib rewrites
-the manifest on disk and adds `kora_compat '<shims>'`, which records the
-shims that resource uses. Put `ensure kora_lib` above other `ensure` lines so
+`@ox_lib/init.lua` and `@qb-core/shared/locale.lua` resolve through kora_lib's
+`provide 'ox_lib'` and kora_core's `provide 'qb-core'`, so those manifests are
+left as they are. For the includes whose path differs (other `@ox_lib/` files,
+`@qb-core/shared/` data, `@PolyZone/...`, `@oxmysql/...`, `@mysql-async/...`),
+kora_lib rewrites the manifest on disk and adds `kora_compat '<shims>'`, which
+records the shims that resource uses. Put `ensure kora_lib` above other `ensure` lines so
 the rewrite happens before those resources start.
 
 ```cfg

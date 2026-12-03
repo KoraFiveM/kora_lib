@@ -17,14 +17,15 @@ Existing resources can keep this import:
 shared_script '@ox_lib/init.lua'
 ```
 
-On server start, `server/ox_patcher.lua` rewrites that import to
-`@kora_lib/init.lua` and adds `kora_compat 'ox'`. The same patcher also rewrites
-`@qb-core/shared/...` and `@PolyZone/...` includes; see
-[Manifest imports and the boot patcher](../legacy-compat.md). Only a resource
-whose `kora_compat` marker lists `ox` loads the ox consumer. Manifests patched
-by an earlier kora_lib carry `kora_ox_compat 'yes'`, which still counts as
-`ox`. Native resources that import `@kora_lib/init.lua` without the marker do
-not get `lib` or `cache`.
+That import is left as it is. kora_lib has `provide 'ox_lib'`, and FXServer
+resolves `@name/file` includes through `provide`, so the line loads kora_lib's
+`init.lua`. It sees that it was included as `@ox_lib/init.lua` and loads the ox
+consumer. The manifest is not written, and no grant is needed. Resources patched
+by an earlier kora_lib (`@kora_lib/init.lua` with `kora_compat 'ox'`, or
+`kora_ox_compat 'yes'`) keep working through the marker. Native resources that
+import `@kora_lib/init.lua` without the marker do not get `lib` or `cache`.
+kora_lib's boot patcher still rewrites the includes whose path differs; see
+[Manifest imports and the boot patcher](../legacy-compat.md).
 
 Patched resources keep using `lib`, `cache`, `SetInterval`, `ClearInterval`, and
 `exports.ox_lib` without source changes. Start `kora_lib` before other resources:
@@ -69,15 +70,18 @@ resource that listens for `ox_lib` does not run when kora_lib stops.
 
 ## Architecture
 
-FiveM resolves `@ox_lib/init.lua` by the resource's actual name, so `provide`
-cannot replace that import. The patcher rewrites it on disk, keeps a one-time
+FXServer resolves `@ox_lib/init.lua` through `provide 'ox_lib'` when no resource
+named `ox_lib` runs, so that import is used as it is. For the `@ox_lib/` files
+whose path differs in kora_lib, the patcher rewrites the manifest on disk, keeps a one-time
 `fxmanifest.lua.kora-orig` backup, and replaces the file through a temporary
 name. `kora_ox_unpatch` restores those backups from the server console.
 There is no `ox_lib` resource. A folder with that name is refused. `dependency
-'ox_lib'`, `dependencies { 'ox_lib' }`, and `dependency("ox_lib")` are rewritten
-to `kora_lib`. `provide 'ox_lib'` in another resource is removed, because
-kora_lib is the only provider. Preload directives `ox_lib` and `ox_libs` are
-renamed to `kora_ox_lib` and `kora_ox_libs`. Any other `@ox_lib/file` import is
+'ox_lib'` in any form is satisfied by kora_lib's `provide` and left as it is.
+`provide 'ox_lib'` in another resource is removed, because kora_lib is the only
+provider. Preload keys `ox_lib` and `ox_libs` stay; the loader reads them (and the
+`kora_ox_lib`/`kora_ox_libs` names earlier kora_lib versions wrote). The name
+`ox_lib` reports kora_lib's own version, so the hosted `lib.checkDependency('ox_lib', ...)`
+compares against `ox_lib_version '3.39.0'` from kora_lib's manifest instead. Any other `@ox_lib/file` import is
 rewritten to
 `@kora_lib/compat/ox_lib/file`, with a warning if that file is not in the
 vendored tree.

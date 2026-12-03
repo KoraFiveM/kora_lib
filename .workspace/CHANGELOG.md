@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+- `@ox_lib/init.lua`, `dependency 'ox_lib'` and the `ox_lib`/`ox_libs` preload keys are no longer rewritten. FXServer resolves `@name/file` includes through `provide`, so kora_lib's `provide 'ox_lib'` loads kora_lib's `init.lua`, which sees it was included as `@ox_lib/init.lua` and loads the ox consumer without a `kora_compat` marker. A resource that uses ox_lib only this way is never written to and needs no grant. `@qb-core/shared/locale.lua` is likewise left to kora_core's `provide 'qb-core'`. Resources patched earlier keep working through their marker.
+
+### Fixed
+- `lib.checkDependency('ox_lib', ...)` compared against kora_lib's own version (1.0.0), so ox_target's `checkDependency('ox_lib', '3.30.0')` failed and its server script stopped. It now compares against the hosted surface version, `ox_lib_version '3.39.0'` in kora_lib's manifest.
+
 ### Added
 - kora_lib hosts the ox_lib 3.39.0 surface and rewrites `@ox_lib/...` manifest imports at boot.
 - The same patcher rewrites `@qb-core/shared/*` and `@qb-core/config.lua` includes (including the `Locale` class) and `@PolyZone/*` includes to kora_lib-hosted copies, so the standalone qb-core and PolyZone wrappers are no longer needed. `dependency 'PolyZone'` is redirected to kora_lib.

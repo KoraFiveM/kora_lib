@@ -56,10 +56,15 @@ kora_lib must not introduce a second palette or token implementation.
 
 `compat/ox_lib/` is the vendored ox_lib 3.39.0 surface (LGPL). `compat/ox_lib/host.lua`
 loads it in a sandbox after the modules and before `build/finalise.lua`, and is the
-only file that registers `ox_lib` exports. `server/ox_patcher.lua` is the first server
-script: it rewrites `@ox_lib/init.lua` to `@kora_lib/init.lua` before other resources
-start. Do not add a second `provide 'ox_lib'` or call `provideExport('ox_lib', ...)`
-outside `host.lua`. Native consumers must not receive `lib` unless their manifest has
+only file that registers `ox_lib` exports. A consumer's `@ox_lib/init.lua` is NOT rewritten:
+FXServer resolves `@name/file` includes and `dependency` lines through `provide` (checked on
+artifact 38781), so it loads kora_lib's `init.lua`, which detects that chunk name
+(`debug.getinfo(...).source` is `@@ox_lib/init.lua`) and loads `compat/ox_lib/init.lua`.
+`lib.checkDependency('ox_lib', ...)` compares against `ox_lib_version` in `fxmanifest.lua`
+(the name ox_lib reports kora_lib's own `version`). `server/ox_patcher.lua` is the first server
+script and rewrites only includes whose path differs in kora_lib. Do not add a second
+`provide 'ox_lib'` or call `provideExport('ox_lib', ...)`
+outside `host.lua`. Native consumers must not receive `lib` unless they include `@ox_lib/init.lua` or their manifest has
 `kora_compat` listing `ox` (or the older `kora_ox_compat 'yes'`).
 
 Write grants: FXServer only accepts `add_filesystem_permission` while server.cfg runs, so the

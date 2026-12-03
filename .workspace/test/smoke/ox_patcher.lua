@@ -58,7 +58,7 @@ local function memoryFs(seed)
     }
 end
 
-harness.test('rewrites single quotes, double quotes and the table form', function()
+harness.test('leaves @ox_lib/init.lua to provide and maps other ox_lib files', function()
     local text = [[
 shared_script '@ox_lib/init.lua'
 shared_script "@ox_lib/init.lua"
@@ -69,24 +69,43 @@ shared_scripts {
 ]]
     local out, changed = patcher.rewriteManifest(text, existsAlways)
     harness.assertTrue(changed, 'changed')
-    harness.assertTrue(out:find("'@kora_lib/init.lua'") ~= nil, 'single')
-    harness.assertTrue(out:find('"@kora_lib/init.lua"') ~= nil, 'double')
-    harness.assertTrue(out:find('"@kora_lib/compat/ox_lib/imports/locale/shared.lua"') ~= nil, 'other path')
-    harness.assertTrue(out:find('@ox_lib/') == nil, 'no ox import left')
-    harness.assertTrue(out:find("kora_compat 'ox'", 1, true) ~= nil, 'marker')
+    harness.assertEqual(select(2, out:gsub('@ox_lib/init%.lua', '')), 3, 'init includes stay')
+    harness.assertTrue(out:find('@kora_lib/init.lua', 1, true) == nil, 'not pointed at kora_lib')
+    harness.assertTrue(out:find('"@kora_lib/compat/ox_lib/imports/locale/shared.lua"', 1, true) ~= nil, 'other path')
+    harness.assertTrue(out:find("kora_compat 'ox'", 1, true) ~= nil, 'marker for the other path')
     harness.assertTrue(out:find('kora_ox_compat', 1, true) == nil, 'new marker only')
+end)
+
+harness.test('a typical ox_lib manifest is not changed at all', function()
+    local text = table.concat({
+        "fx_version 'cerulean'",
+        "game 'gta5'",
+        "lua54 'yes'",
+        "dependency 'ox_lib'",
+        "dependencies { 'ox_lib', '/onesync' }",
+        "ox_lib 'locale'",
+        "ox_libs { 'table', 'math' }",
+        "shared_script '@ox_lib/init.lua'",
+        "shared_script '@qb-core/shared/locale.lua'",
+        "client_script 'client.lua'",
+        '',
+    }, '\n')
+    local out, changed, warnings = patcher.rewriteManifest(text, existsAlways)
+    harness.assertEqual(out, text, 'untouched')
+    harness.assertFalse(changed, 'unchanged')
+    harness.assertEqual(#warnings, 0, 'no warnings')
 end)
 
 harness.test('keeps CRLF and does not rewrite comments', function()
     local text =
-        "shared_script '@ox_lib/init.lua'\r\n-- shared_script '@ox_lib/init.lua'\r\n--[[\r\nshared_script '@ox_lib/init.lua'\r\n]]\r\n"
+        "client_script '@PolyZone/client.lua'\r\n-- client_script '@PolyZone/client.lua'\r\n--[[\r\nclient_script '@PolyZone/client.lua'\r\n]]\r\n"
     local out = patcher.rewriteManifest(text, existsAlways)
     harness.assertTrue(out:find('\r\n') ~= nil, 'crlf kept')
-    harness.assertEqual(select(2, out:gsub('@ox_lib/init.lua', '')), 2, 'comment copies stay')
-    harness.assertTrue(out:find("'@kora_lib/init.lua'") ~= nil, 'code copy rewritten')
+    harness.assertEqual(select(2, out:gsub('@PolyZone/client%.lua', '')), 2, 'comment copies stay')
+    harness.assertTrue(out:find("'@kora_lib/compat/PolyZone/client.lua'", 1, true) ~= nil, 'code copy rewritten')
 end)
 
-harness.test('rewrites every ox_lib resource reference and is idempotent', function()
+harness.test('ox_lib names stay, a stray provide ox_lib goes, and it is idempotent', function()
     local text = [[
 dependency 'ox_lib'
 dependency "ox_lib"
@@ -102,15 +121,18 @@ shared_script '@kora_lib/init.lua'
 ]]
     local once, _, warnings = patcher.rewriteManifest(text, existsAlways)
     local twice, changed = patcher.rewriteManifest(once, existsAlways)
-    harness.assertTrue(once:find("dependency 'kora_lib'") ~= nil, 'single dependency')
-    harness.assertTrue(once:find('dependency "kora_lib"') ~= nil, 'double dependency')
-    harness.assertTrue(once:find("dependency%('kora_lib'") ~= nil, 'call dependency')
-    harness.assertTrue(once:find("'kora_lib', 'kora_sql'") ~= nil, 'dependency table')
+    harness.assertTrue(once:find("^dependency 'ox_lib'") ~= nil, 'single dependency stays')
+    harness.assertTrue(once:find('dependency "ox_lib"', 1, true) ~= nil, 'double dependency stays')
+    harness.assertTrue(once:find("dependency('ox_lib')", 1, true) ~= nil, 'call dependency stays')
+    harness.assertTrue(once:find("'ox_lib', 'kora_sql'", 1, true) ~= nil, 'dependency table: only oxmysql changes')
     harness.assertTrue(once:find('qb%-menu') ~= nil, 'other provide stays')
-    harness.assertTrue(once:find("kora_ox_lib 'locale'") ~= nil, 'preload directive')
-    harness.assertTrue(once:find("kora_ox_libs { 'table', 'math' }") ~= nil, 'preload list')
-    harness.assertTrue(once:find("\ndependency 'ox_lib'") == nil, 'no dependency ox_lib')
+    harness.assertTrue(once:find("provides { 'ox_lib'", 1, true) == nil, 'ox_lib dropped from provides')
     harness.assertTrue(once:find("\nprovide 'ox_lib'") == nil, 'no provide ox_lib')
+    harness.assertTrue(once:find("\nox_lib 'locale'") ~= nil, 'preload directive stays')
+    harness.assertTrue(once:find("\nox_libs { 'table', 'math' }") ~= nil, 'preload list stays')
+    harness.assertTrue(once:find('kora_ox_lib', 1, true) == nil, 'no renamed directive')
+    harness.assertTrue(once:find("shared_script '@ox_lib/init.lua'", 1, true) ~= nil, 'init include stays')
+    harness.assertTrue(once:find('kora_compat', 1, true) == nil, 'no marker needed')
     harness.assertTrue(once:find('}}') == nil, 'tables are not doubled')
     harness.assertTrue(once:find("%-%- dependency 'ox_lib'") ~= nil, 'comment stays')
     harness.assertTrue(#warnings >= 1, 'provide removal is warned')
@@ -127,21 +149,33 @@ harness.test('warns when the mapped file is missing', function()
     harness.assertTrue(warnings[1]:find('does%-not%-exist%.lua') ~= nil, warnings[1])
 end)
 
+-- The file-handling tests use a PolyZone include: it is one the patcher still rewrites.
+local SAMPLE = "client_script '@PolyZone/client.lua'\n"
+
 harness.test('patches __resource.lua once and never overwrites the backup', function()
     local path = '/res/__resource.lua'
-    local fs = memoryFs({ [path] = "shared_script '@ox_lib/init.lua'\n" })
+    local fs = memoryFs({ [path] = SAMPLE })
     local status = patcher.applyFile(path, fs, existsAlways)
     harness.assertEqual(status, 'patched', 'first')
     local backup = fs.files[path .. '.kora-orig']
-    harness.assertEqual(backup, "shared_script '@ox_lib/init.lua'\n", 'backup')
-    fs.files[path] = "shared_script '@ox_lib/init.lua'\n-- edited after backup\n"
+    harness.assertEqual(backup, SAMPLE, 'backup')
+    fs.files[path] = SAMPLE .. '-- edited after backup\n'
     patcher.applyFile(path, fs, existsAlways)
     harness.assertEqual(fs.files[path .. '.kora-orig'], backup, 'backup not overwritten')
 end)
 
+harness.test('an ox_lib-only manifest is not written and gets no backup', function()
+    local path = '/res/fxmanifest.lua'
+    local original = "dependency 'ox_lib'\nshared_script '@ox_lib/init.lua'\n"
+    local fs = memoryFs({ [path] = original })
+    harness.assertEqual(patcher.applyFile(path, fs, existsAlways), 'unchanged', 'status')
+    harness.assertEqual(fs.files[path], original, 'untouched')
+    harness.assertTrue(fs.files[path .. '.kora-orig'] == nil, 'no backup')
+end)
+
 harness.test('a write failure restores the backup', function()
     local path = '/res/fxmanifest.lua'
-    local original = "shared_script '@ox_lib/init.lua'\n"
+    local original = SAMPLE
     local fs = memoryFs({
         [path] = original,
         corruptOnRename = path,
@@ -154,16 +188,19 @@ end)
 
 harness.test('a blocked rename never deletes the manifest', function()
     local path = '/res/fxmanifest.lua'
-    local fs = memoryFs({ [path] = "shared_script '@ox_lib/init.lua'\n", blockRename = true })
+    local fs = memoryFs({ [path] = SAMPLE, blockRename = true })
     local status = patcher.applyFile(path, fs, existsAlways)
     harness.assertEqual(status, 'patched', 'patched in place')
-    harness.assertTrue(fs.files[path] ~= nil and fs.files[path]:find('@kora_lib/init.lua') ~= nil, 'manifest present')
+    harness.assertTrue(
+        fs.files[path] ~= nil and fs.files[path]:find('@kora_lib/compat/PolyZone/client.lua', 1, true) ~= nil,
+        'manifest present'
+    )
     harness.assertTrue(fs.files[path .. '.kora-tmp'] == nil, 'temp removed')
 end)
 
 harness.test('a failed temporary write leaves the manifest untouched', function()
     local path = '/res/fxmanifest.lua'
-    local original = "shared_script '@ox_lib/init.lua'\n"
+    local original = SAMPLE
     local fs = memoryFs({
         [path] = original,
         failWrite = path .. '.kora-tmp',
@@ -187,7 +224,7 @@ local function paths(text)
     return found
 end
 
-harness.test('rewrites qb-core shared includes and records the shim tokens', function()
+harness.test('rewrites qb-core shared data includes and leaves the locale to provide', function()
     local text = [[
 shared_scripts {
     '@qb-core/shared/locale.lua',
@@ -197,10 +234,10 @@ shared_scripts {
 ]]
     local out, changed, warnings = patcher.rewriteManifest(text, existsAlways)
     harness.assertTrue(changed, 'changed')
-    harness.assertTrue(out:find("'@kora_lib/compat/qb-core/shared/locale.lua'", 1, true) ~= nil, 'locale')
+    harness.assertTrue(out:find("'@qb-core/shared/locale.lua'", 1, true) ~= nil, 'locale stays (kora_core provides qb-core)')
     harness.assertTrue(out:find("'@kora_lib/compat/qb-core/shared/items.lua'", 1, true) ~= nil, 'items')
     harness.assertTrue(out:find('"@kora_lib/compat/qb-core/config.lua"', 1, true) ~= nil, 'config')
-    harness.assertTrue(out:find("kora_compat 'qb_locale,qb_shared'", 1, true) ~= nil, 'tokens')
+    harness.assertTrue(out:find("kora_compat 'qb_shared'", 1, true) ~= nil, 'tokens')
     harness.assertEqual(#warnings, 0, 'no warnings')
 end)
 
@@ -255,7 +292,6 @@ harness.test('every mapped qb-core and PolyZone target exists and is served by f
 
     local text = table.concat({
         "'@qb-core/config.lua'",
-        "'@qb-core/shared/locale.lua'",
         "'@qb-core/shared/main.lua'",
         "'@qb-core/shared/items.lua'",
         "'@qb-core/shared/jobs.lua'",
@@ -272,7 +308,7 @@ harness.test('every mapped qb-core and PolyZone target exists and is served by f
     local out, _, warnings = patcher.rewriteManifest(text, existsAlways)
     harness.assertEqual(#warnings, 0, 'all mapped')
     local found = paths(out)
-    harness.assertEqual(#found, 14, 'all rewritten')
+    harness.assertEqual(#found, 13, 'all rewritten')
     for _, relative in ipairs(found) do
         local handle = io.open(repoRoot .. relative, 'rb')
         harness.assertTrue(handle ~= nil, 'missing file ' .. relative)
@@ -286,12 +322,12 @@ harness.test('every mapped qb-core and PolyZone target exists and is served by f
 end)
 
 harness.test('the marker merges tokens, stays idempotent and keeps its comment', function()
-    local first = patcher.rewriteManifest("shared_script '@ox_lib/init.lua'\n", existsAlways)
-    harness.assertTrue(first:find("kora_compat 'ox' %-%- added by kora_lib") ~= nil, first)
+    local first = patcher.rewriteManifest(SAMPLE, existsAlways)
+    harness.assertTrue(first:find("kora_compat 'polyzone' %-%- added by kora_lib") ~= nil, first)
 
-    local grown = first .. "shared_script '@qb-core/shared/locale.lua'\nclient_script '@PolyZone/client.lua'\n"
+    local grown = first .. "shared_script '@qb-core/shared/items.lua'\nfiles { '@ox_lib/imports/locale/shared.lua' }\n"
     local second = patcher.rewriteManifest(grown, existsAlways)
-    harness.assertTrue(second:find("kora_compat 'ox,qb_locale,polyzone' %-%- added by kora_lib") ~= nil, second)
+    harness.assertTrue(second:find("kora_compat 'ox,qb_shared,polyzone' %-%- added by kora_lib") ~= nil, second)
     harness.assertEqual(select(2, second:gsub('kora_compat', '')), 1, 'one marker directive')
 
     local third, changed = patcher.rewriteManifest(second, existsAlways)
@@ -300,9 +336,9 @@ harness.test('the marker merges tokens, stays idempotent and keeps its comment',
 end)
 
 harness.test('a marker mentioned in a comment or string does not count', function()
-    local text = "-- kora_compat 'ox'\nlocal x = \"kora_compat 'ox'\"\nshared_script '@ox_lib/init.lua'\n"
+    local text = "-- kora_compat 'polyzone'\nlocal x = \"kora_compat 'polyzone'\"\n" .. SAMPLE
     local out = patcher.rewriteManifest(text, existsAlways)
-    harness.assertEqual(select(2, out:gsub("\nkora_compat 'ox'", '')), 1, 'real marker added')
+    harness.assertEqual(select(2, out:gsub("\nkora_compat 'polyzone'", '')), 1, 'real marker added')
 end)
 
 harness.test('a legacy kora_ox_compat manifest keeps working and is not rewritten for ox', function()
@@ -312,11 +348,11 @@ harness.test('a legacy kora_ox_compat manifest keeps working and is not rewritte
     harness.assertFalse(changed, 'unchanged')
     harness.assertTrue(patcher.readTokens(legacy).ox, 'legacy marker reads as ox')
 
-    local patched = patcher.rewriteManifest(legacy .. "shared_script '@qb-core/shared/locale.lua'\n", existsAlways)
+    local patched = patcher.rewriteManifest(legacy .. "shared_script '@qb-core/shared/items.lua'\n", existsAlways)
     harness.assertTrue(patched:find("kora_ox_compat 'yes'", 1, true) ~= nil, 'legacy line stays')
-    harness.assertTrue(patched:find("kora_compat 'ox,qb_locale'", 1, true) ~= nil, 'new marker adds ox and qb_locale')
+    harness.assertTrue(patched:find("kora_compat 'ox,qb_shared'", 1, true) ~= nil, 'new marker adds ox and qb_shared')
     local tokens = patcher.readTokens(patched)
-    harness.assertTrue(tokens.ox and tokens.qb_locale, 'both read back')
+    harness.assertTrue(tokens.ox and tokens.qb_shared, 'both read back')
     local again = patcher.rewriteManifest(patched, existsAlways)
     harness.assertEqual(again, patched, 'idempotent')
 end)
@@ -367,11 +403,10 @@ server_scripts {
     harness.assertFalse(changedAgain, 'second pass unchanged')
 end)
 
-harness.test('an SQL include next to ox_lib keeps the ox marker only', function()
+harness.test('an SQL include next to @ox_lib/init.lua changes only the SQL line', function()
     local text = "shared_script '@ox_lib/init.lua'\nserver_script '@oxmysql/lib/MySQL.lua'\n"
     local out = patcher.rewriteManifest(text, existsAlways)
-    harness.assertTrue(out:find("'@kora_sql/lib/MySQL.lua'", 1, true) ~= nil, 'sql include')
-    harness.assertTrue(out:find("kora_compat 'ox' ", 1, true) ~= nil, out)
+    harness.assertEqual(out, "shared_script '@ox_lib/init.lua'\nserver_script '@kora_sql/lib/MySQL.lua'\n", out)
 end)
 
 harness.test('unmapped oxmysql and mysql-async paths stay and are warned', function()
@@ -399,8 +434,11 @@ local function loadVersionShared(state)
     local lib = {}
     local env = setmetatable({
         lib = lib,
-        GetResourceMetadata = function(resource)
-            return state.versions[resource]
+        GetResourceMetadata = function(resource, key)
+            if key == 'version' then
+                return state.versions[resource]
+            end
+            return state.meta and state.meta[resource] and state.meta[resource][key]
         end,
         GetResourceState = function(resource)
             return state.states[resource] or 'missing'
@@ -450,6 +488,20 @@ harness.test('lib.checkDependency treats oxmysql as satisfied while kora_sql is 
     state.versions.oxmysql = '2.7.3'
     state.states.kora_sql = 'missing'
     harness.assertTrue(lib.checkDependency('oxmysql', '2.7.3'), 'a real oxmysql still passes upstream logic')
+end)
+
+harness.test('lib.checkDependency on ox_lib uses the hosted ox_lib version, not kora_lib version', function()
+    -- `provide 'ox_lib'` makes the name report kora_lib's own version (1.0.0).
+    local state = { versions = { ox_lib = '1.0.0' }, states = {}, meta = { kora_lib = { ox_lib_version = '3.39.0' } } }
+    local lib = loadVersionShared(state)
+    harness.assertTrue(lib.checkDependency('ox_lib', '3.30.0'), "ox_target's 3.30.0 gate passes")
+    harness.assertTrue(lib.checkDependency('ox_lib', '3.39.0'), 'equal version passes')
+    local ok, msg = lib.checkDependency('ox_lib', '3.40.0')
+    harness.assertFalse(ok, 'a newer requirement still fails')
+    harness.assertTrue(msg and msg:find('current version: 3.39.0', 1, true) ~= nil, msg)
+
+    state.meta = nil
+    harness.assertFalse(lib.checkDependency('ox_lib', '3.30.0'), 'without ox_lib_version it reads the version field as before')
 end)
 
 harness.test('grants.cfg renders only validated grant lines and round-trips', function()

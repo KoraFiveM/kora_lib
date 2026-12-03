@@ -5,7 +5,19 @@ package.path = testDir .. '?.lua;' .. package.path
 
 local harness = require('harness')
 
-local function runInit(marker, legacy, existingLocale)
+local initSource
+local function readInit()
+    if not initSource then
+        local handle = assert(io.open(repoRoot .. 'init.lua', 'rb'))
+        initSource = handle:read('a')
+        handle:close()
+    end
+    return initSource
+end
+
+-- `chunkName` is the name FXServer gives the file: '@@ox_lib/init.lua' when a manifest includes
+-- '@ox_lib/init.lua' and kora_lib's `provide 'ox_lib'` resolves it (seen on artifact 38781).
+local function runInit(marker, legacy, existingLocale, chunkName)
     local loaded = {}
     local metadataReads = {}
     _G.OX_LOADER_RAN = false
@@ -38,9 +50,44 @@ local function runInit(marker, legacy, existingLocale)
         error('unexpected LoadResourceFile ' .. tostring(resource) .. ':' .. tostring(path))
     end
 
-    dofile(repoRoot .. 'init.lua')
+    if chunkName then
+        assert(load(readInit(), chunkName))()
+    else
+        dofile(repoRoot .. 'init.lua')
+    end
     return loaded, _G.OX_LOADER_RAN == true, metadataReads
 end
+
+harness.test('included as @ox_lib/init.lua through provide, the ox loader runs without a marker', function()
+    local loaded, ran = runInit(nil, nil, nil, '@@ox_lib/init.lua')
+    harness.assertEqual(table.concat(loaded, ','), 'compat/ox_lib/init.lua', 'loader path')
+    harness.assertTrue(ran, 'loader ran')
+end)
+
+harness.test('a single leading @ in the chunk name is also recognised', function()
+    local _, ran = runInit(nil, nil, nil, '@ox_lib/init.lua')
+    harness.assertTrue(ran, 'loader ran')
+end)
+
+harness.test('included as @kora_lib/init.lua, no ox loader runs', function()
+    local loaded, ran = runInit(nil, nil, nil, '@@kora_lib/init.lua')
+    harness.assertEqual(#loaded, 0, 'no file loaded')
+    harness.assertFalse(ran, 'loader did not run')
+end)
+
+harness.test('a lookalike path does not count as ox_lib', function()
+    local _, ran = runInit(nil, nil, nil, '@@not_ox_lib/init.lua')
+    harness.assertFalse(ran, 'loader did not run')
+end)
+
+harness.test('included as ox_lib next to another marker token, both apply', function()
+    local loaded, ran = runInit('qb_locale', nil, nil, '@@ox_lib/init.lua')
+    harness.assertTrue(ran, 'ox loader ran')
+    harness.assertTrue(
+        table.concat(loaded, ','):find('compat/qb-core/shared/locale.lua', 1, true) ~= nil,
+        'locale loaded'
+    )
+end)
 
 harness.test('no shim loads without a marker, and each key is read once', function()
     local loaded, ran, reads = runInit(nil, nil)

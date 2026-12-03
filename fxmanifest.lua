@@ -21,10 +21,15 @@ provide 'qb-minigames'
 -- existing resources can migrate without a second, permanently-rendering NUI
 -- resource. The legacy export identities are registered by the module itself.
 provide 'screenshot-basic'
--- ox_lib's file imports are rewritten to @kora_lib/init.lua by server/ox_patcher.lua. The same patcher
--- points '@qb-core/shared/*' and '@PolyZone/*' includes at compat/qb-core and compat/PolyZone.
--- This provide satisfies dependency 'ox_lib'. The exports are registered by compat/ox_lib/host.lua.
+-- kora_lib answers to the name ox_lib. FXServer resolves `@name/file` includes and `dependency` lines
+-- through `provide`, so an unmodified `shared_script '@ox_lib/init.lua'` loads this resource's init.lua,
+-- which sees the name it was included under and loads the hosted ox_lib loader. No manifest is edited.
+-- The exports are registered by compat/ox_lib/host.lua. server/ox_patcher.lua still rewrites the
+-- includes whose path differs here: other '@ox_lib/' files, '@qb-core/shared/*' data and '@PolyZone/*'.
 provide 'ox_lib'
+-- The name ox_lib reports this resource's `version`, so lib.checkDependency('ox_lib', ...) compares
+-- against the ox_lib surface kora_lib hosts instead (keep in step with compat/ox_lib/fxmanifest.lua).
+ox_lib_version '3.39.0'
 
 -- Consumers pull the Kora proxy in with: shared_script '@kora_lib/init.lua'
 -- It must be listed here so the client can fetch it.
