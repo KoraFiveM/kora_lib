@@ -22,9 +22,12 @@ its files, imports, and exports; see [ox_lib compatibility](../migration/ox-lib.
 
 ## 0. Architectural requirement (P0, blocking)
 
-An actual resource named **`ox_lib`** is required. FiveM resolves
-`shared_script '@ox_lib/init.lua'` by resource name and reads the file from that
-resource; `provide 'ox_lib'` does not redirect an `@resource/file` import.
+No resource named `ox_lib` is needed. FXServer resolves
+`shared_script '@ox_lib/init.lua'` through `provide`: when no resource called
+`ox_lib` runs, it reads `init.lua` from the resource that provides `ox_lib`
+(kora_lib). Checked on FXServer artifact 38781 and in the FXServer source
+(`ScriptHost.cpp` calls `ResourceManager::GetResource(name)`, which honours
+`provide`). The name then reports kora_lib's state and `version`.
 
 The consumer `init.lua` must execute in the consuming resource's environment.
 It cannot be reduced to `exports.kora_lib:*`, because these contracts contain

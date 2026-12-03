@@ -61,8 +61,42 @@ describe("resolveIcon fallback", () => {
     })
 
     it("still resolves real Font Awesome names lazily", async () => {
+        // The fallback Circle is an <svg> too, so check for the Font Awesome glyph itself.
         const Icon = resolveIcon("fire-extinguisher")!
         const { container } = render(<Icon />)
-        await waitFor(() => expect(container.querySelector("svg")).not.toBeNull())
+        await waitFor(() => expect(container.querySelector('svg[data-icon="fire-extinguisher"]')).not.toBeNull())
+    })
+
+    it("resolves a Font Awesome alias name to its icon", async () => {
+        const Icon = resolveIcon("fas:shield-alt")!
+        const { container } = render(<Icon />)
+        await waitFor(() => expect(container.querySelector('svg[data-icon="shield-halved"]')).not.toBeNull())
+    })
+})
+
+describe("resolveIcon Font Awesome class form (ox_lib)", () => {
+    it.each([
+        ["fa-solid fa-user-shield", "fas:user-shield"],
+        ["fas fa-user-shield", "fas:user-shield"],
+        ["fa-user-shield", "fas:user-shield"],
+        ["  fa-solid   fa-bullhorn ", "fas:bullhorn"],
+        ["fa-regular fa-bell", "far:bell"],
+        ["far fa-bell", "far:bell"],
+        ["fa-brands fa-discord", "fab:discord"],
+        ["fa-solid fa-shield", "fas:shield"],
+    ])("resolves %s to Font Awesome %s", (name, key) => {
+        expect(resolveIcon(name)?.displayName).toBe(`LazyFontAwesomeIcon(${key})`)
+    })
+
+    it("draws the requested glyph, not the fallback circle", async () => {
+        const Icon = resolveIcon("fa-solid fa-user-shield")!
+        const { container } = render(<Icon />)
+        await waitFor(() => expect(container.querySelector('svg[data-icon="user-shield"]')).not.toBeNull())
+    })
+
+    it("leaves names without an fa- icon class to the existing lookup", () => {
+        expect(resolveIcon("Shield")?.displayName ?? "").not.toContain("FontAwesome")
+        expect(resolveIcon("fa-solid")?.displayName).toBe("LazyFontAwesomeIcon(fas:fa-solid)")
+        expect(resolveIcon("fas")?.displayName).toBe("LazyFontAwesomeIcon(fas:fas)")
     })
 })

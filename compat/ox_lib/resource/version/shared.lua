@@ -19,8 +19,20 @@ local dependencyAliases = {
     oxmysql = 'kora_sql',
 }
 
+-- Modified 2026-12-03 (kora): the name ox_lib resolves to kora_lib (`provide 'ox_lib'`), whose own
+-- `version` is kora_lib's. A check on ox_lib reads the hosted surface version kora_lib declares as
+-- `ox_lib_version` instead, so ox_target's lib.checkDependency('ox_lib', '3.30.0') passes.
+local function resourceVersion(resource)
+    if resource == 'ox_lib' then
+        local hosted = GetResourceMetadata('kora_lib', 'ox_lib_version', 0)
+        if hosted then return hosted end
+    end
+
+    return GetResourceMetadata(resource, 'version', 0)
+end
+
 local function checkDependency(resource, minimumVersion, printMessage)
-	local currentVersion = GetResourceMetadata(resource, 'version', 0)
+	local currentVersion = resourceVersion(resource)
     currentVersion = currentVersion and currentVersion:match('%d+%.%d+%.%d+') or 'unknown'
 
 	if currentVersion ~= minimumVersion then

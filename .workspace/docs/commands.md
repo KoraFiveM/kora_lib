@@ -136,17 +136,6 @@ kora_lib_discord_sync
 
 Prints progress and a summary of roles, online members, skipped members, and errors.
 
-## ox_lib manifest patcher
-
-Server console only. Restores manifests that `server/ox_patcher.lua` rewrote, using the one-time `.kora-orig` backup. It does not delete the backup.
-
-```text
-kora_ox_unpatch ox_inventory
-kora_ox_unpatch all
-```
-
-`kora_ox_patcher` defaults to `true`. Set it to `false` to stop rewriting. `kora_ox_patcher_ignore` is a comma-separated list of resource names the patcher will not touch.
-
 ## Commands created by your resources
 
 `Kora.commands.add(...)` lets a resource register its own server command. Those commands are not fixed Kora Lib commands, so the list depends on the resources installed on your server. Open the Commands module under Functions / exports for the registration parameters and examples.

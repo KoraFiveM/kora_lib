@@ -1,5 +1,5 @@
--- Consumers load this file through their own manifest (patched from '@PolyZone/client.lua' to
--- '@kora_lib/compat/PolyZone/client.lua'), so it runs in the consumer's VM. The Kora proxy is
+-- Runs in the consumer's VM: its '@PolyZone/client.lua' include resolves to kora_lib's root client.lua
+-- through `provide 'PolyZone'`, which runs this file (older patched manifests include it directly). The Kora proxy is
 -- per-VM, so load kora_lib's init.lua here when the consumer has not already.
 if Kora == nil then
     local chunk = LoadResourceFile('kora_lib', 'init.lua')

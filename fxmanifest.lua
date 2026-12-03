@@ -21,10 +21,18 @@ provide 'qb-minigames'
 -- existing resources can migrate without a second, permanently-rendering NUI
 -- resource. The legacy export identities are registered by the module itself.
 provide 'screenshot-basic'
--- ox_lib's file imports are rewritten to @kora_lib/init.lua by server/ox_patcher.lua. The same patcher
--- points '@qb-core/shared/*' and '@PolyZone/*' includes at compat/qb-core and compat/PolyZone.
--- This provide satisfies dependency 'ox_lib'. The exports are registered by compat/ox_lib/host.lua.
+-- kora_lib answers to the names ox_lib and PolyZone. FXServer resolves `@name/file` includes and
+-- `dependency` lines through `provide` (reading the same relative path here), so legacy manifests are
+-- used unmodified: `@ox_lib/init.lua` loads this resource's init.lua, which sees the name it was
+-- included under and loads the hosted ox_lib loader; `@PolyZone/<file>.lua` loads the root forwarders
+-- (client.lua, BoxZone.lua, ...) that run compat/PolyZone/. No manifest is read or written, and no
+-- filesystem grant is needed. The ox_lib exports are registered by compat/ox_lib/host.lua; a real
+-- resource named ox_lib is refused by server/ox_guard.lua.
 provide 'ox_lib'
+provide 'PolyZone'
+-- The name ox_lib reports this resource's `version`, so lib.checkDependency('ox_lib', ...) compares
+-- against the ox_lib surface kora_lib hosts instead (keep in step with compat/ox_lib/fxmanifest.lua).
+ox_lib_version '3.39.0'
 
 -- Consumers pull the Kora proxy in with: shared_script '@kora_lib/init.lua'
 -- It must be listed here so the client can fetch it.
@@ -66,8 +74,15 @@ files {
     'compat/ox_lib/imports/**/*.lua',
     'compat/ox_lib/locales/*.json',
     'compat/ox_lib/modules/**/*.lua',
-    -- Rewritten '@qb-core/...' and '@PolyZone/...' includes run in the consumer's VM, so
-    -- FiveM must be able to serve them. The patcher only points at files listed here.
+    -- Run in the including resource's VM, so FiveM must serve them to clients: the qb-core
+    -- forwarders (loaded by kora_core's files at the '@qb-core/...' paths), the PolyZone files and
+    -- their root forwarders ('@PolyZone/<file>.lua' through provide 'PolyZone'). Manifests patched
+    -- by kora_lib before 2026-12 point at compat/ directly and keep working.
+    'client.lua',
+    'BoxZone.lua',
+    'CircleZone.lua',
+    'ComboZone.lua',
+    'EntityZone.lua',
     'compat/qb-core/config.lua',
     'compat/qb-core/shared/*.lua',
     'compat/PolyZone/client.lua',
@@ -198,7 +213,7 @@ client_scripts {
 }
 
 server_scripts {
-    'server/ox_patcher.lua',
+    'server/ox_guard.lua',
     'server/config.lua',
     'local/resources/server.lua',
     'local/callback/server.lua',

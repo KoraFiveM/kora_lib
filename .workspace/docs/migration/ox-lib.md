@@ -17,16 +17,16 @@ Existing resources can keep this import:
 shared_script '@ox_lib/init.lua'
 ```
 
-On server start, `server/ox_patcher.lua` rewrites that import to
-`@kora_lib/init.lua` and adds `kora_compat 'ox'`. The same patcher also rewrites
-`@qb-core/shared/...` and `@PolyZone/...` includes; see
-[Manifest imports and the boot patcher](../legacy-compat.md). Only a resource
-whose `kora_compat` marker lists `ox` loads the ox consumer. Manifests patched
-by an earlier kora_lib carry `kora_ox_compat 'yes'`, which still counts as
-`ox`. Native resources that import `@kora_lib/init.lua` without the marker do
-not get `lib` or `cache`.
+That import is left as it is. kora_lib has `provide 'ox_lib'`, and FXServer
+resolves `@name/file` includes through `provide`, so the line loads kora_lib's
+`init.lua`. It sees that it was included as `@ox_lib/init.lua` and loads the ox
+consumer. The manifest is not written, and no grant is needed. Resources patched
+by an earlier kora_lib (`@kora_lib/init.lua` with `kora_compat 'ox'`, or
+`kora_ox_compat 'yes'`) keep working through the marker. Native resources that
+import `@kora_lib/init.lua` without the marker do not get `lib` or `cache`.
+See [Manifest imports through provide](../legacy-compat.md).
 
-Patched resources keep using `lib`, `cache`, `SetInterval`, `ClearInterval`, and
+These resources keep using `lib`, `cache`, `SetInterval`, `ClearInterval`, and
 `exports.ox_lib` without source changes. Start `kora_lib` before other resources:
 
 ```text
@@ -35,11 +35,8 @@ kora_lib
 consumer resources
 ```
 
-The patcher is the fallback when that order is wrong. It rewrites stopped
-resources, refreshes once, and restarts a resource that had already started.
-Set `kora_ox_patcher` to `false` to disable rewriting. `kora_ox_patcher_ignore`
-is a comma-separated list of resource names to leave alone. `kora_lib` is
-always skipped.
+A resource that starts before kora_lib stops with `kora_lib must be started
+before this resource`; fix the order and restart it.
 
 ## Start order and ox_lib identity
 
@@ -52,35 +49,34 @@ kora_sql
 consumers       (ox_inventory, ...)
 ```
 
-There is no `oxmysql` placeholder resource. The patcher rewrites
-`@oxmysql/lib/MySQL.lua` to `@kora_sql/lib/MySQL.lua` and `dependency 'oxmysql'`
-to `kora_sql`, and `lib.checkDependency('oxmysql', ...)` passes while kora_sql is
-started.
+There is no `oxmysql` placeholder resource. kora_sql provides `oxmysql` and
+`mysql-async`, so `@oxmysql/lib/MySQL.lua` loads kora_sql's `lib/MySQL.lua` and
+`dependency 'oxmysql'` is satisfied as it is. `lib.checkDependency('oxmysql', ...)`
+passes while kora_sql is started.
 
 kora_lib provides `ox_lib` once. `compat/ox_lib/host.lua` is the only file that
 registers those exports, via `Kora.compat.provideExport`. Vendored handlers for
 `ox_lib:*`, `__ox_cb_*` and `__ox_notify_*` live only under `compat/ox_lib/`.
 `.workspace/test/smoke/ox_identity_guard.lua` enforces that.
 
-A resource that does not import ox_lib, and therefore was not patched, sees
-`GetResourceState('ox_lib')` as `missing`: there is no resource by that name.
-Only a patched resource wraps that call. An `onResourceStop` handler in another
-resource that listens for `ox_lib` does not run when kora_lib stops.
+Because kora_lib provides the name, `GetResourceState('ox_lib')` reports
+kora_lib's state in every resource, and `GetResourceMetadata('ox_lib', 'version', 0)`
+reports kora_lib's own version; use `lib.checkDependency`, which compares against
+`ox_lib_version`. An `onResourceStop` handler in another resource that listens
+for `ox_lib` does not run when kora_lib stops: the event names `kora_lib`.
 
 ## Architecture
 
-FiveM resolves `@ox_lib/init.lua` by the resource's actual name, so `provide`
-cannot replace that import. The patcher rewrites it on disk, keeps a one-time
-`fxmanifest.lua.kora-orig` backup, and replaces the file through a temporary
-name. `kora_ox_unpatch` restores those backups from the server console.
-There is no `ox_lib` resource. A folder with that name is refused. `dependency
-'ox_lib'`, `dependencies { 'ox_lib' }`, and `dependency("ox_lib")` are rewritten
-to `kora_lib`. `provide 'ox_lib'` in another resource is removed, because
-kora_lib is the only provider. Preload directives `ox_lib` and `ox_libs` are
-renamed to `kora_ox_lib` and `kora_ox_libs`. Any other `@ox_lib/file` import is
-rewritten to
-`@kora_lib/compat/ox_lib/file`, with a warning if that file is not in the
-vendored tree.
+FXServer resolves `@ox_lib/init.lua` through `provide 'ox_lib'` when no resource
+named `ox_lib` runs, so that import is used as it is. No manifest is written.
+There is no `ox_lib` resource; `server/ox_guard.lua` refuses one. `dependency
+'ox_lib'` in any form is satisfied by kora_lib's `provide`. Do not give another
+resource `provide 'ox_lib'`: kora_lib must be the only provider. Preload keys `ox_lib` and `ox_libs` stay; the loader reads them (and the
+`kora_ox_lib`/`kora_ox_libs` names earlier kora_lib versions wrote). The name
+`ox_lib` reports kora_lib's own version, so the hosted `lib.checkDependency('ox_lib', ...)`
+compares against `ox_lib_version '3.39.0'` from kora_lib's manifest instead. Any other `@ox_lib/file` import
+has no file at that path in kora_lib and is reported missing; point it at
+`@kora_lib/compat/ox_lib/file`.
 
 The vendored modules, collections,
 callbacks, cache, zones, points, streaming helpers, vehicle properties,

@@ -1,8 +1,9 @@
 # ox_lib compatibility surface
 
 This tree is hosted by kora_lib. Do not start it as its own resource, and do not
-`ensure ox_lib`. `server/ox_patcher.lua` rewrites `@ox_lib/init.lua` to
-`@kora_lib/init.lua`. The install steps below describe the retired standalone
+`ensure ox_lib`. kora_lib answers to the name `ox_lib` (`provide 'ox_lib'`), so a
+consumer's `@ox_lib/init.lua` loads kora_lib's `init.lua`, which loads this loader.
+The install steps below describe the retired standalone
 resource and are kept so the vendored notes stay next to the pinned files.
 
 # ox_lib compatibility resource
