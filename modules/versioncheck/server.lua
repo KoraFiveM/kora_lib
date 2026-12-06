@@ -8,6 +8,52 @@ local function normalizeVersion(value)
     return version
 end
 
+--- Splits a normalized version (`1.2.3`, `1.2.3-dev.4`, `1.2.3+build`) into numeric core parts and prerelease identifiers.
+local function parseVersion(version)
+    local base = version:gsub('%+.*$', '')
+    local major, minor, patch, pre = base:match('^(%d+)%.(%d+)%.(%d+)(.*)$')
+    local identifiers = {}
+    pre = pre:gsub('^%-', '')
+    for identifier in pre:gmatch('[^.]+') do
+        identifiers[#identifiers + 1] = identifier
+    end
+    return { tonumber(major), tonumber(minor), tonumber(patch) }, identifiers
+end
+
+--- Semver-style comparison: returns -1 if a < b, 0 if equal, 1 if a > b.
+--- A release outranks its own prereleases (1.0.0 > 1.0.0-dev.1).
+local function compareVersions(a, b)
+    local coreA, preA = parseVersion(a)
+    local coreB, preB = parseVersion(b)
+
+    for i = 1, 3 do
+        if coreA[i] ~= coreB[i] then return coreA[i] < coreB[i] and -1 or 1 end
+    end
+
+    if #preA == 0 and #preB == 0 then return 0 end
+    if #preA == 0 then return 1 end
+    if #preB == 0 then return -1 end
+
+    for i = 1, math.max(#preA, #preB) do
+        local x, y = preA[i], preB[i]
+        if x == nil then return -1 end
+        if y == nil then return 1 end
+
+        local xNumeric, yNumeric = x:match('^%d+$') ~= nil, y:match('^%d+$') ~= nil
+        if xNumeric and yNumeric then
+            if tonumber(x) ~= tonumber(y) then return tonumber(x) < tonumber(y) and -1 or 1 end
+        elseif xNumeric then
+            return -1
+        elseif yNumeric then
+            return 1
+        elseif x ~= y then
+            return x < y and -1 or 1
+        end
+    end
+
+    return 0
+end
+
 local function readManifestVersion(manifest)
     for line in manifest:gmatch('[^\r\n]+') do
         local declared = line:match([[^%s*version%s+['"]([^'"]+)['"]%s*$]])
@@ -33,7 +79,7 @@ local function printFailure(resource, message)
 end
 
 local function printOutdated(resource, installedVersion, latestVersion, notesUrl)
-    if installedVersion == latestVersion then return end
+    if compareVersions(installedVersion, latestVersion) >= 0 then return end
 
     print(('%s is out of date: your version %s | current version %s'):format(
         resource, installedVersion, latestVersion
