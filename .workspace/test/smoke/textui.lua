@@ -18,9 +18,7 @@ Kora.nui.send = function(action, data)
 end
 
 local owner = 'alpha'
-_G.GetInvokingResource = function()
-    return owner
-end
+_G.GetInvokingResource = function() return owner end
 dofile(repoRoot .. 'modules/textui/client.lua')
 
 harness.test('show renders the newest handle and exposes visibility state', function()
@@ -67,10 +65,8 @@ harness.test('updating a hidden handle does not replace the visible entry', func
     local upper = Kora.textui.show('Upper')
     local before = #messages
 
-    harness.assertTrue(
-        Kora.textui.update(lower, 'Updated lower', { position = 'top-center' }),
-        'live hidden handle should update'
-    )
+    harness.assertTrue(Kora.textui.update(lower, 'Updated lower', { position = 'top-center' }),
+        'live hidden handle should update')
     harness.assertEqual(#messages, before, 'hidden update should not send a visual change')
     harness.assertTrue(Kora.textui.isVisible(upper), 'upper entry should stay visible')
     Kora.textui.hide(upper)
@@ -124,21 +120,15 @@ harness.test('foreign resources cannot update or hide an owned prompt', function
 end)
 
 harness.test('invalid text and positions are rejected', function()
-    harness.assertThrows(function()
-        Kora.textui.show('')
-    end, 'empty text should fail')
-    harness.assertThrows(function()
-        Kora.textui.show('Nope', { position = 'middle' })
-    end, 'unsupported position should fail')
-    harness.assertThrows(function()
-        Kora.textui.show('Nope', { position = false })
-    end, 'false position should not silently default')
-    harness.assertThrows(function()
-        Kora.textui.show('Nope', { iconAnimation = 'flash' })
-    end, 'unsupported icon animation should fail')
-    harness.assertThrows(function()
-        Kora.textui.show('Nope', { alignIcon = 'bottom' })
-    end, 'unsupported icon alignment should fail')
+    harness.assertThrows(function() Kora.textui.show('') end, 'empty text should fail')
+    harness.assertThrows(function() Kora.textui.show('Nope', { position = 'middle' }) end,
+        'unsupported position should fail')
+    harness.assertThrows(function() Kora.textui.show('Nope', { position = false }) end,
+        'false position should not silently default')
+    harness.assertThrows(function() Kora.textui.show('Nope', { iconAnimation = 'flash' }) end,
+        'unsupported icon animation should fail')
+    harness.assertThrows(function() Kora.textui.show('Nope', { alignIcon = 'bottom' }) end,
+        'unsupported icon alignment should fail')
 end)
 
 harness.report('textui')

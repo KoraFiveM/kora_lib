@@ -8,29 +8,20 @@ local mocks = require('mocks')
 local net = mocks.install()
 
 local invoker = 'sample'
-_G.GetInvokingResource = function()
-    return invoker
-end
+_G.GetInvokingResource = function() return invoker end
 
 local bridge = {
     kora_lib_configRead = function()
         return {
-            schema = { kind = 'object', fields = {} },
-            configured = { enabled = true },
-            values = { enabled = false },
-            revision = 1,
+            schema = { kind = 'object', fields = {} }, configured = { enabled = true },
+            values = { enabled = false }, revision = 1,
         }
     end,
     kora_lib_configCommit = function(_, request)
         return { ok = true, revision = request.revision + 1, configured = { enabled = request.value } }
     end,
     kora_lib_configReset = function(_, request)
-        return {
-            ok = true,
-            revision = request.revision + 1,
-            configured = { enabled = true },
-            values = { enabled = true },
-        }
+        return { ok = true, revision = request.revision + 1, configured = { enabled = true }, values = { enabled = true } }
     end,
 }
 _G.exports = { sample = bridge }
@@ -41,11 +32,8 @@ dofile(repoRoot .. 'modules/config/server.lua')
 
 H.test('catalog records a resource only from its own bridge', function()
     H.assertTrue(Kora.config.register({
-        resource = 'sample',
-        schema = { kind = 'object', fields = {} },
-        configured = { enabled = true },
-        client = { enabled = true },
-        revision = 1,
+        resource = 'sample', schema = { kind = 'object', fields = {} }, configured = { enabled = true },
+        client = { enabled = true }, revision = 1,
     }))
     local catalog = Kora.config.catalog()
     H.assertEqual(#catalog, 1)
@@ -56,11 +44,7 @@ H.test('catalog rejects malformed registration revisions', function()
     for _, revision in ipairs({ 0, -1, 1.5, 0 / 0, math.huge, -math.huge }) do
         H.assertThrows(function()
             Kora.config.register({
-                resource = 'sample',
-                schema = {},
-                configured = {},
-                client = {},
-                revision = revision,
+                resource = 'sample', schema = {}, configured = {}, client = {}, revision = revision,
             })
         end)
     end
@@ -107,11 +91,7 @@ H.test('another resource cannot register a forged catalog entry', function()
     invoker = 'other'
     H.assertThrows(function()
         Kora.config.register({
-            resource = 'sample',
-            schema = {},
-            configured = {},
-            client = {},
-            revision = 1,
+            resource = 'sample', schema = {}, configured = {}, client = {}, revision = 1,
         })
     end)
     invoker = 'sample'
@@ -123,31 +103,19 @@ H.test('catalog discovers a started kora_lib consumer that missed its startup an
         kora_lib_configRead = function()
             reads = reads + 1
             return {
-                resource = 'late',
-                schema = { kind = 'object', fields = {} },
-                configured = { enabled = true },
-                client = { enabled = true },
-                revision = 1,
+                resource = 'late', schema = { kind = 'object', fields = {} }, configured = { enabled = true },
+                client = { enabled = true }, revision = 1,
             }
         end,
     }
-    _G.GetNumResources = function()
-        return 1
-    end
-    _G.GetResourceByFindIndex = function(index)
-        return index == 0 and 'late' or nil
-    end
-    _G.GetResourceState = function()
-        return 'started'
-    end
+    _G.GetNumResources = function() return 1 end
+    _G.GetResourceByFindIndex = function(index) return index == 0 and 'late' or nil end
+    _G.GetResourceState = function() return 'started' end
 
     local catalog = Kora.config.catalog()
     local discovered
     for _, entry in ipairs(catalog) do
-        if entry.resource == 'late' then
-            discovered = entry
-            break
-        end
+        if entry.resource == 'late' then discovered = entry break end
     end
     H.assertTrue(discovered ~= nil)
     H.assertEqual(discovered.schema.kind, 'object')
@@ -159,33 +127,20 @@ H.test('catalog discovery and refresh preserve the revision invariant', function
     _G.exports.invalid_revision = {
         kora_lib_configRead = function()
             return {
-                resource = 'invalid_revision',
-                schema = {},
-                configured = {},
-                client = {},
-                revision = 1.5,
+                resource = 'invalid_revision', schema = {}, configured = {}, client = {}, revision = 1.5,
             }
         end,
     }
-    _G.GetNumResources = function()
-        return 1
-    end
-    _G.GetResourceByFindIndex = function(index)
-        return index == 0 and 'invalid_revision' or nil
-    end
-    _G.GetResourceState = function()
-        return 'started'
-    end
+    _G.GetNumResources = function() return 1 end
+    _G.GetResourceByFindIndex = function(index) return index == 0 and 'invalid_revision' or nil end
+    _G.GetResourceState = function() return 'started' end
     for _, entry in ipairs(Kora.config.catalog()) do
         H.assertFalse(entry.resource == 'invalid_revision')
     end
 
     local revision
     for _, entry in ipairs(Kora.config.catalog()) do
-        if entry.resource == 'sample' then
-            revision = entry.revision
-            break
-        end
+        if entry.resource == 'sample' then revision = entry.revision break end
     end
     local read = bridge.kora_lib_configRead
     bridge.kora_lib_configRead = function()
@@ -198,25 +153,16 @@ end)
 H.test('invalid successful bridge revisions do not update the catalog', function()
     local revision
     for _, entry in ipairs(Kora.config.catalog()) do
-        if entry.resource == 'sample' then
-            revision = entry.revision
-            break
-        end
+        if entry.resource == 'sample' then revision = entry.revision break end
     end
     local commit, reset = bridge.kora_lib_configCommit, bridge.kora_lib_configReset
-    bridge.kora_lib_configCommit = function()
-        return { ok = true, revision = math.huge }
-    end
-    bridge.kora_lib_configReset = function()
-        return { ok = true, revision = 1.5 }
-    end
+    bridge.kora_lib_configCommit = function() return { ok = true, revision = math.huge } end
+    bridge.kora_lib_configReset = function() return { ok = true, revision = 1.5 } end
     H.assertFalse(Kora.config.commit('sample', {}).ok)
     H.assertFalse(Kora.config.reset('sample', {}).ok)
     bridge.kora_lib_configCommit, bridge.kora_lib_configReset = commit, reset
     for _, entry in ipairs(Kora.config.catalog()) do
-        if entry.resource == 'sample' then
-            H.assertEqual(entry.revision, revision)
-        end
+        if entry.resource == 'sample' then H.assertEqual(entry.revision, revision) end
     end
 end)
 
@@ -224,24 +170,15 @@ H.test('an on-demand read discovers a resource whose announcement raced startup'
     _G.exports.on_demand = {
         kora_lib_configRead = function()
             return {
-                resource = 'on_demand',
-                schema = { kind = 'object', fields = {} },
-                configured = { enabled = true },
-                values = { enabled = true },
-                client = { enabled = true },
-                revision = 4,
+                resource = 'on_demand', schema = { kind = 'object', fields = {} },
+                configured = { enabled = true }, values = { enabled = true },
+                client = { enabled = true }, revision = 4,
             }
         end,
     }
-    _G.GetNumResources = function()
-        return 1
-    end
-    _G.GetResourceByFindIndex = function(index)
-        return index == 0 and 'on_demand' or nil
-    end
-    _G.GetResourceState = function()
-        return 'started'
-    end
+    _G.GetNumResources = function() return 1 end
+    _G.GetResourceByFindIndex = function(index) return index == 0 and 'on_demand' or nil end
+    _G.GetResourceState = function() return 'started' end
 
     local entry = Kora.config.read('on_demand')
     H.assertEqual(entry.resource, 'on_demand')
@@ -251,31 +188,19 @@ end)
 
 H.test('own bootstrap survives a resource-driven restart without granting callers ownership', function()
     invoker = 'kora_compat-control'
-    _G.GetCurrentResourceName = function()
-        return 'kora_lib'
-    end
-    _G.IsDuplicityVersion = function()
-        return true
-    end
-    _G.GetNumResources = function()
-        return 0
-    end
+    _G.GetCurrentResourceName = function() return 'kora_lib' end
+    _G.IsDuplicityVersion = function() return true end
+    _G.GetNumResources = function() return 0 end
     _G.LoadResourceFile = function(resource, path)
         H.assertEqual(resource, 'kora_lib')
-        if path ~= 'modules/config/consumer.lua' then
-            return nil
-        end
+        if path ~= 'modules/config/consumer.lua' then return nil end
         local file = assert(io.open(repoRoot .. path, 'r'))
         local contents = file:read('*a')
         file:close()
         return contents
     end
     local owned = {}
-    _G.exports = setmetatable({}, {
-        __call = function(_, name, fn)
-            owned[name] = fn
-        end,
-    })
+    _G.exports = setmetatable({}, { __call = function(_, name, fn) owned[name] = fn end })
     _G.Config = { enabled = true, discord = { secret = 'server-only' } }
     dofile(repoRoot .. 'modules/config/server.lua')
     local catalog = Kora.config.catalog()
@@ -289,11 +214,7 @@ H.test('own bootstrap survives a resource-driven restart without granting caller
         Kora.config.register({ resource = 'kora_lib', schema = {}, configured = {}, client = {}, revision = 1 })
     end)
     H.assertTrue(Kora.config.register({
-        resource = 'kora_compat-control',
-        schema = {},
-        configured = {},
-        client = {},
-        revision = 1,
+        resource = 'kora_compat-control', schema = {}, configured = {}, client = {}, revision = 1,
     }))
 end)
 

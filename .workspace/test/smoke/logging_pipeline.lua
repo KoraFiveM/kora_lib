@@ -396,9 +396,7 @@ h.test('consumer-local NUI bridge validates, responds and rate limits', function
         callback = fn
     end
     local pushes = 0
-    e.SendNUIMessage = function()
-        pushes = pushes + 1
-    end
+    e.SendNUIMessage = function() pushes = pushes + 1 end
     assert(loadfile(root .. 'modules/logging/nui.lua', 't', e))()
     f.fire('kora_lib:client:updated', 0)
     h.assertEqual(pushes, 0, 'no browser state push before the ready callback')

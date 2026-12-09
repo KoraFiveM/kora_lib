@@ -8,25 +8,17 @@ local handlers = {}
 
 _G.exports = {
     kora_lib = {
-        util_isCallable = function(_, value)
-            return type(value) == 'function'
-        end,
+        util_isCallable = function(_, value) return type(value) == 'function' end,
     },
 }
-_G.GetCurrentResourceName = function()
-    return 'consumer'
-end
+_G.GetCurrentResourceName = function() return 'consumer' end
 _G.GetResourceMetadata = function() end -- unpatched consumer: no kora_compat marker
-_G.AddEventHandler = function(name, handler)
-    handlers[name] = handler
-end
+_G.AddEventHandler = function(name, handler) handlers[name] = handler end
 _G.LoadResourceFile = function(resource, path)
     if resource == 'consumer' and path == 'locale_scope.lua' then
         return 'return type(KoraLang)'
     end
-    if resource ~= 'kora_lib' then
-        return nil
-    end
+    if resource ~= 'kora_lib' then return nil end
     local file = assert(io.open(repoRoot .. path, 'r'))
     local source = file:read('*a')
     file:close()
@@ -36,18 +28,12 @@ end
 dofile(repoRoot .. 'init.lua')
 
 harness.test('consumer compat aliases register in the consumers environment through the shared helper', function()
-    local expected = function()
-        return 'ok'
-    end
+    local expected = function() return 'ok' end
     Kora.compat.provideExport('legacy', 'action', expected)
     local provided
-    handlers.__cfx_export_legacy_action(function(value)
-        provided = value
-    end)
+    handlers.__cfx_export_legacy_action(function(value) provided = value end)
     harness.assertEqual(provided, expected)
-    harness.assertThrows(function()
-        Kora.compat.provideExport('legacy', 'bad', 'not callable')
-    end)
+    harness.assertThrows(function() Kora.compat.provideExport('legacy', 'bad', 'not callable') end)
 end)
 
 harness.test('Kora.callback.trigger unpacks the packed export so a reason after a leading nil survives', function()
@@ -57,9 +43,7 @@ harness.test('Kora.callback.trigger unpacks the packed export so a reason after 
         -- What msgpack hands a consumer for `return nil, "reason"`: a map with a hole at 1.
         return { n = 2, [2] = 'not allowed' }
     end
-    exports.kora_lib.callback_trigger = function()
-        error('the proxy must not use the multi-value export')
-    end
+    exports.kora_lib.callback_trigger = function() error('the proxy must not use the multi-value export') end
 
     local value, reason = Kora.callback.trigger('consumer:refuse', 7)
     harness.assertEqual(seen[1], 'consumer:refuse')

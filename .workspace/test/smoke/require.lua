@@ -17,9 +17,7 @@ _G.LoadResourceFile = function(resource, path)
     loads[key] = (loads[key] or 0) + 1
     return files[key]
 end
-_G.AddEventHandler = function(name, handler)
-    handlers[name] = handler
-end
+_G.AddEventHandler = function(name, handler) handlers[name] = handler end
 
 local factory = assert(loadfile(repoRoot .. 'local/require/loader.lua'))()
 local catalog = dofile(repoRoot .. 'locales/en.lua')
@@ -43,24 +41,12 @@ harness.test('uses init.lua as the extensionless package fallback', function()
 end)
 
 harness.test('rejects resource and module traversal before reading files', function()
-    harness.assertThrows(function()
-        requireApi.load('../sample', 'config')
-    end)
-    harness.assertThrows(function()
-        requireApi.load('.', 'config')
-    end)
-    harness.assertThrows(function()
-        requireApi.load('..', 'config')
-    end)
-    harness.assertThrows(function()
-        requireApi.load('sample@other', 'config')
-    end)
-    harness.assertThrows(function()
-        requireApi.load('sample', '../config')
-    end)
-    harness.assertThrows(function()
-        requireApi.load('sample', 'folder//config')
-    end)
+    harness.assertThrows(function() requireApi.load('../sample', 'config') end)
+    harness.assertThrows(function() requireApi.load('.', 'config') end)
+    harness.assertThrows(function() requireApi.load('..', 'config') end)
+    harness.assertThrows(function() requireApi.load('sample@other', 'config') end)
+    harness.assertThrows(function() requireApi.load('sample', '../config') end)
+    harness.assertThrows(function() requireApi.load('sample', 'folder//config') end)
 end)
 
 harness.test('resource stop releases its module cache', function()

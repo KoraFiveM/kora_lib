@@ -1,17 +1,8 @@
 local harness = dofile('.workspace/test/harness.lua')
 
 Kora = {
-    ox = {},
-    nui = {},
-    notify = {},
-    progressbar = {},
-    minigames = {},
-    textui = {},
-    locale = {},
-    stream = {},
-    controls = {},
-    compat = {},
-    util = {},
+    ox = {}, nui = {}, notify = {}, progressbar = {}, minigames = {}, textui = {},
+    locale = {}, stream = {}, controls = {}, compat = {}, util = {},
 }
 
 function Kora.util.isInteger(value)
@@ -23,9 +14,7 @@ function Kora.util.isFiniteNumber(value)
 end
 
 function Kora.compat.isCallable(value)
-    if type(value) == 'function' then
-        return true
-    end
+    if type(value) == 'function' then return true end
     local metatable = type(value) == 'table' and getmetatable(value)
     return type(metatable) == 'table' and type(metatable.__call) == 'function'
 end
@@ -55,9 +44,7 @@ end
 
 local function lastRequest(action)
     for index = #requests, 1, -1 do
-        if requests[index].action == action then
-            return requests[index]
-        end
+        if requests[index].action == action then return requests[index] end
     end
 end
 
@@ -73,18 +60,14 @@ function Kora.nui.requestAsync(action, payload, timeout, owner, focused, onEvent
         onEvent = onEvent,
         result = result,
     }
-    if type(result) == 'function' then
-        request.result = result(request)
-    end
+    if type(result) == 'function' then request.result = result(request) end
     requests[#requests + 1] = request
     return request
 end
 
 function Kora.nui.send(action, payload)
     nuiMessages[#nuiMessages + 1] = { action = action, payload = payload }
-    if action == 'notify' then
-        notifications[#notifications + 1] = payload
-    end
+    if action == 'notify' then notifications[#notifications + 1] = payload end
 end
 
 function Kora.nui.registerCallback(name, callback)
@@ -110,36 +93,25 @@ function Kora.nui.acquireFocus(mouse, cursor, keepInput, owner)
     end
 end
 
-function Kora.progressbar.isActive()
-    return progressActive
-end
+function Kora.progressbar.isActive() return progressActive end
 function Kora.progressbar.start(payload, owner)
     progressCalls[#progressCalls + 1] = { payload = payload, owner = owner }
     providerActiveDuringProgress = Kora.ox.progressActive(owner)
     progressActive = false
     return true
 end
-function Kora.progressbar.cancel()
-    progressActive = false
-    return true
-end
+function Kora.progressbar.cancel() progressActive = false return true end
 function Kora.minigames.playAsync(kind, options, authorization, owner)
     minigameCalls[#minigameCalls + 1] = { kind = kind, options = options, authorization = authorization, owner = owner }
     return { result = { success = true } }
 end
-function Kora.minigames.cancel(owner)
-    minigameCalls[#minigameCalls + 1] = { cancel = owner }
-    return true
-end
+function Kora.minigames.cancel(owner) minigameCalls[#minigameCalls + 1] = { cancel = owner } return true end
 function Kora.textui.show(text, options, owner)
     nextText = nextText + 1
     textEntries[nextText] = { text = text, options = options, owner = owner }
     return nextText
 end
-function Kora.textui.hide(id)
-    textEntries[id] = nil
-    return true
-end
+function Kora.textui.hide(id) textEntries[id] = nil return true end
 function Kora.controls.acquire(ids, options)
     requests[#requests + 1] = { action = 'controls', ids = ids, options = options }
     return #requests
@@ -156,67 +128,35 @@ Kora.compat.releaseControlLease = function(lease, owner)
     requests[#requests + 1] = { action = 'controlsRelease', lease = lease, owner = owner }
     return true
 end
-function Kora.locale.getLanguage()
-    return locale
-end
-function Kora.locale.setLanguage(value)
-    locale = value
-    return true
-end
-function Kora.stream.loadAudioBank(_, callback)
-    callback()
-    return true
-end
+function Kora.locale.getLanguage() return locale end
+function Kora.locale.setLanguage(value) locale = value return true end
+function Kora.stream.loadAudioBank(_, callback) callback() return true end
 
-Citizen = {
-    Await = function(value)
-        local scripted = value.result
-        if value.onEvent and type(scripted) == 'table' and scripted.events then
-            for index = 1, #scripted.events do
-                local event = scripted.events[index]
-                value.onEvent(event.name, event.data)
-            end
+Citizen = { Await = function(value)
+    local scripted = value.result
+    if value.onEvent and type(scripted) == 'table' and scripted.events then
+        for index = 1, #scripted.events do
+            local event = scripted.events[index]
+            value.onEvent(event.name, event.data)
         end
-        if type(scripted) == 'table' and type(scripted.beforeTerminal) == 'function' then
-            scripted.beforeTerminal()
-        end
-        if type(scripted) == 'table' and scripted.terminal ~= nil then
-            return scripted.terminal
-        end
-        return scripted
-    end,
-}
-function CreateThread(callback)
-    callback()
-end
+    end
+    if type(scripted) == 'table' and type(scripted.beforeTerminal) == 'function' then scripted.beforeTerminal() end
+    if type(scripted) == 'table' and scripted.terminal ~= nil then return scripted.terminal end
+    return scripted
+end }
+function CreateThread(callback) callback() end
 function Wait() end
 function SetTimeout() end
-function RegisterCommand(name, callback)
-    commands[name] = callback
-end
+function RegisterCommand(name, callback) commands[name] = callback end
 function RegisterKeyMapping() end
-function GetConvarInt(name, default)
-    return name == 'ox:progressPropLimit' and 2 or default
-end
-function GetCurrentResourceName()
-    return 'kora_lib'
-end
-function GetLocalTime()
-    return 2026, 9, 8, 12, 0, 0
-end
-function IsNuiFocused()
-    return false
-end
-function IsPauseMenuActive()
-    return false
-end
+function GetConvarInt(name, default) return name == 'ox:progressPropLimit' and 2 or default end
+function GetCurrentResourceName() return 'kora_lib' end
+function GetLocalTime() return 2026, 9, 8, 12, 0, 0 end
+function IsNuiFocused() return false end
+function IsPauseMenuActive() return false end
 function SetCursorLocation() end
-function TriggerEvent(name, ...)
-    triggered[#triggered + 1] = { name = name, ... }
-end
-function TriggerServerEvent(name, ...)
-    triggeredServer[#triggeredServer + 1] = { name = name, ... }
-end
+function TriggerEvent(name, ...) triggered[#triggered + 1] = { name = name, ... } end
+function TriggerServerEvent(name, ...) triggeredServer[#triggeredServer + 1] = { name = name, ... } end
 
 exports = setmetatable({}, {
     __index = function(_, resource)
@@ -230,13 +170,9 @@ exports = setmetatable({}, {
     end,
 })
 
-function GetConvar(_, default)
-    return default
-end
+function GetConvar(_, default) return default end
 function LoadResourceFile(resource, path)
-    if resource ~= 'kora_lib' or path ~= 'locales/en.lua' then
-        return
-    end
+    if resource ~= 'kora_lib' or path ~= 'locales/en.lua' then return end
     local file = assert(io.open(path, 'rb'))
     local text = file:read('*a')
     file:close()
@@ -249,44 +185,13 @@ dofile(arg[1] or 'modules/ox/client.lua')
 
 harness.test('provider exposes every function forwarded by the ox_lib shim', function()
     local names = {
-        'alertDialog',
-        'closeAlertDialog',
-        'setClipboard',
-        'showContext',
-        'registerContext',
-        'getOpenContextMenu',
-        'hideContext',
-        'inputDialog',
-        'closeInputDialog',
-        'setNuiFocus',
-        'resetNuiFocus',
-        'registerMenu',
-        'showMenu',
-        'hideMenu',
-        'setMenuOptions',
-        'getOpenMenu',
-        'notify',
-        'defaultNotify',
-        'progressBar',
-        'progressCircle',
-        'cancelProgress',
-        'progressActive',
-        'registerRadial',
-        'getCurrentRadialId',
-        'hideRadial',
-        'addRadialItem',
-        'removeRadialItem',
-        'clearRadialItems',
-        'disableRadial',
-        'showRadialMenu',
-        'skillCheck',
-        'cancelSkillCheck',
-        'skillCheckActive',
-        'showTextUI',
-        'hideTextUI',
-        'isTextUIOpen',
-        'setLocale',
-        'disposeOwner',
+        'alertDialog', 'closeAlertDialog', 'setClipboard', 'showContext', 'registerContext',
+        'getOpenContextMenu', 'hideContext', 'inputDialog', 'closeInputDialog', 'setNuiFocus',
+        'resetNuiFocus', 'registerMenu', 'showMenu', 'hideMenu', 'setMenuOptions', 'getOpenMenu',
+        'notify', 'defaultNotify', 'progressBar', 'progressCircle', 'cancelProgress', 'progressActive',
+        'registerRadial', 'getCurrentRadialId', 'hideRadial', 'addRadialItem', 'removeRadialItem',
+        'clearRadialItems', 'disableRadial', 'showRadialMenu', 'skillCheck', 'cancelSkillCheck',
+        'skillCheckActive', 'showTextUI', 'hideTextUI', 'isTextUIOpen', 'setLocale', 'disposeOwner',
     }
     for index = 1, #names do
         harness.assertEqual(type(Kora.ox[names[index]]), 'function', ('Kora.ox.%s must exist'):format(names[index]))
@@ -296,12 +201,8 @@ end)
 harness.test('alert translates fields and returns ox confirmation vocabulary', function()
     queue('openAlert', { confirmed = true })
     local result = Kora.ox.alertDialog({
-        header = 'Delete?',
-        content = 'This cannot be undone.',
-        cancel = true,
-        centered = true,
-        size = 'lg',
-        overflow = true,
+        header = 'Delete?', content = 'This cannot be undone.', cancel = true,
+        centered = true, size = 'lg', overflow = true,
         labels = { confirm = 'Delete', cancel = 'Keep' },
     }, 4000, 'shop')
     harness.assertEqual(result, 'confirm')
@@ -325,15 +226,9 @@ harness.test('alert rejects unsafe timeouts before opening a browser request', f
     local requestCount = #requests
     local alert = { content = 'This cannot be undone.' }
 
-    harness.assertThrows(function()
-        Kora.ox.alertDialog(alert, math.huge, 'shop')
-    end)
-    harness.assertThrows(function()
-        Kora.ox.alertDialog(alert, -1, 'shop')
-    end)
-    harness.assertThrows(function()
-        Kora.ox.alertDialog(alert, 1.5, 'shop')
-    end)
+    harness.assertThrows(function() Kora.ox.alertDialog(alert, math.huge, 'shop') end)
+    harness.assertThrows(function() Kora.ox.alertDialog(alert, -1, 'shop') end)
+    harness.assertThrows(function() Kora.ox.alertDialog(alert, 1.5, 'shop') end)
 
     harness.assertEqual(#requests, requestCount, 'an invalid timeout must not open an alert')
 end)
@@ -353,30 +248,17 @@ end)
 harness.test('context selection dispatches callbacks, local events, and server events', function()
     local selected
     Kora.ox.registerContext({
-        id = 'actions',
-        title = 'Actions',
-        options = {
-            {
-                title = 'Use',
-                description = 'Use it',
-                onSelect = function(args)
-                    selected = args.id
-                end,
-                args = { id = 7 },
-            },
+        id = 'actions', title = 'Actions', options = {
+            { title = 'Use', description = 'Use it', onSelect = function(args) selected = args.id end, args = { id = 7 } },
         },
     }, 'context_owner')
     queue('openMenu', { selectedId = '__ox_context_1' })
     Kora.ox.showContext('actions', 'context_owner')
     harness.assertEqual(selected, 7)
 
-    Kora.ox.registerContext({
-        id = 'events',
-        title = 'Events',
-        options = {
-            fire = { title = 'Fire', event = 'local:event', serverEvent = 'server:event', args = 9 },
-        },
-    }, 'context_owner')
+    Kora.ox.registerContext({ id = 'events', title = 'Events', options = {
+        fire = { title = 'Fire', event = 'local:event', serverEvent = 'server:event', args = 9 },
+    } }, 'context_owner')
     queue('openMenu', { selectedId = '__ox_context_1' })
     Kora.ox.showContext('events', 'context_owner')
     harness.assertEqual(triggered[#triggered].name, 'local:event')
@@ -386,13 +268,7 @@ end)
 harness.test('context arrays preserve authored order while maps keep sorted keys', function()
     local options, selected = {}, nil
     for index = 1, 12 do
-        options[index] = {
-            title = 'Row ' .. index,
-            args = index,
-            onSelect = function(value)
-                selected = value
-            end,
-        }
+        options[index] = { title = 'Row ' .. index, args = index, onSelect = function(value) selected = value end }
     end
     Kora.ox.registerContext({ id = 'ordered_context', title = 'Ordered', options = options }, 'context_owner')
     queue('openMenu', { selectedId = '__ox_context_10' })
@@ -408,53 +284,31 @@ harness.test('context arrays preserve authored order while maps keep sorted keys
 
     local replacement = {}
     for index = 1, 12 do
-        replacement[index] = {
-            title = 'Updated ' .. index,
-            args = index + 100,
-            onSelect = function(value)
-                selected = value
-            end,
-        }
+        replacement[index] = { title = 'Updated ' .. index, args = index + 100, onSelect = function(value) selected = value end }
     end
     queue('openMenu', {
         beforeTerminal = function()
-            Kora.ox.registerContext(
-                { id = 'ordered_context', title = 'Updated', options = replacement },
-                'context_owner'
-            )
+            Kora.ox.registerContext({ id = 'ordered_context', title = 'Updated', options = replacement }, 'context_owner')
         end,
         terminal = { selectedId = '__ox_context_10' },
     })
     Kora.ox.showContext('ordered_context', 'context_owner')
     local updated = lastRequest('updateMenu')
     harness.assertEqual(updated.request, lastRequest('openMenu'))
-    for index = 1, 12 do
-        harness.assertEqual(updated.payload.items[index].label, 'Updated ' .. index)
-    end
+    for index = 1, 12 do harness.assertEqual(updated.payload.items[index].label, 'Updated ' .. index) end
     harness.assertEqual(selected, 110)
 
-    Kora.ox.registerContext({
-        id = 'keyed_context',
-        title = 'Keyed',
-        options = {
-            z = { title = 'Alpha' },
-            a = { title = 'Zulu' },
-        },
-    }, 'context_owner')
+    Kora.ox.registerContext({ id = 'keyed_context', title = 'Keyed', options = {
+        z = { title = 'Alpha' }, a = { title = 'Zulu' },
+    } }, 'context_owner')
     Kora.ox.showContext('keyed_context', 'context_owner')
     local keyed = lastRequest('openMenu').payload.items
     harness.assertEqual(keyed[1].label, 'Zulu')
     harness.assertEqual(keyed[2].label, 'Alpha')
 
-    Kora.ox.registerContext({
-        id = 'sparse_context',
-        title = 'Sparse',
-        options = {
-            [1] = { title = 'First' },
-            [2] = { title = 'Second' },
-            [10] = { title = 'Tenth' },
-        },
-    }, 'context_owner')
+    Kora.ox.registerContext({ id = 'sparse_context', title = 'Sparse', options = {
+        [1] = { title = 'First' }, [2] = { title = 'Second' }, [10] = { title = 'Tenth' },
+    } }, 'context_owner')
     Kora.ox.showContext('sparse_context', 'context_owner')
     local sparse = lastRequest('openMenu').payload.items
     harness.assertEqual(#sparse, 3)
@@ -476,32 +330,17 @@ harness.test('context registration rejects sparse definition lists before droppi
     end)
 
     harness.assertThrows(function()
-        Kora.ox.registerContext(
-            { id = 'invalid_context', title = 'Invalid', options = { bad = true } },
-            'context_owner'
-        )
+        Kora.ox.registerContext({ id = 'invalid_context', title = 'Invalid', options = { bad = true } }, 'context_owner')
     end)
-    harness.assertThrows(function()
-        Kora.ox.showContext('invalid_context', 'context_owner')
-    end)
+    harness.assertThrows(function() Kora.ox.showContext('invalid_context', 'context_owner') end)
 end)
 
 harness.test('input maps the complete ox row set and returns a positional array', function()
-    queue('openInputDialog', {
-        values = {
-            ['1'] = 'Ada',
-            ['2'] = 42,
-            ['3'] = true,
-            ['4'] = 'a',
-            ['5'] = 75,
-            ['6'] = { 'a', 'b' },
-            ['7'] = 1704067200000,
-            ['8'] = { 1704067200000, 1704153600000 },
-            ['9'] = '12:30',
-            ['10'] = 'notes',
-            ['11'] = '#ffffff',
-        },
-    })
+    queue('openInputDialog', { values = {
+        ['1'] = 'Ada', ['2'] = 42, ['3'] = true, ['4'] = 'a', ['5'] = 75,
+        ['6'] = { 'a', 'b' }, ['7'] = 1704067200000, ['8'] = { 1704067200000, 1704153600000 },
+        ['9'] = '12:30', ['10'] = 'notes', ['11'] = '#ffffff',
+    } })
     local values = Kora.ox.inputDialog('All inputs', {
         'Name',
         { type = 'number', label = 'Age', min = 1, max = 100, precision = 2 },
@@ -509,14 +348,7 @@ harness.test('input maps the complete ox row set and returns a positional array'
         { type = 'select', label = 'One', options = { { value = 'a', label = 'A' } } },
         { type = 'slider', label = 'Level', min = 0, max = 100 },
         { type = 'multi-select', label = 'Many', options = { { value = 'a', label = 'A' } } },
-        {
-            type = 'date',
-            label = 'Date',
-            format = 'DD/MM/YYYY',
-            returnString = true,
-            default = true,
-            min = '01/01/2000',
-        },
+        { type = 'date', label = 'Date', format = 'DD/MM/YYYY', returnString = true, default = true, min = '01/01/2000' },
         { type = 'date-range', label = 'Range' },
         { type = 'time', label = 'Time', format = '12', clearable = true },
         { type = 'textarea', label = 'Notes', autosize = true, min = 2, max = 5, icon = { 'far', 'note-sticky' } },
@@ -557,39 +389,25 @@ harness.test('input rejects sparse row and option lists before opening the UI', 
         }, nil, 'forms')
     end)
     harness.assertThrows(function()
-        Kora.ox.inputDialog(
-            'Invalid option list',
-            { { type = 'select', label = 'Choice', options = false } },
-            nil,
-            'forms'
-        )
+        Kora.ox.inputDialog('Invalid option list', { { type = 'select', label = 'Choice', options = false } }, nil, 'forms')
     end)
     harness.assertThrows(function()
-        Kora.ox.inputDialog(
-            'Invalid option',
-            { { type = 'select', label = 'Choice', options = { false } } },
-            nil,
-            'forms'
-        )
+        Kora.ox.inputDialog('Invalid option', { { type = 'select', label = 'Choice', options = { false } } }, nil, 'forms')
     end)
 
     harness.assertEqual(#requests, requestCount, 'invalid input lists must not open a browser request')
 end)
 
 harness.test('actionless context rows stay open instead of dismissing the surface', function()
-    Kora.ox.registerContext({
-        id = 'information',
-        title = 'Information',
-        options = {
-            {
-                title = 'Read only detail',
-                metadata = { status = 'Ready' },
-                readOnly = true,
-                arrow = false,
-                icon = { 'fal', 'coffee' },
-            },
+    Kora.ox.registerContext({ id = 'information', title = 'Information', options = {
+        {
+            title = 'Read only detail',
+            metadata = { status = 'Ready' },
+            readOnly = true,
+            arrow = false,
+            icon = { 'fal', 'coffee' },
         },
-    }, 'context_owner')
+    } }, 'context_owner')
     queue('openMenu', { cancelled = true })
     Kora.ox.showContext('information', 'context_owner')
     local call = lastRequest('openMenu')
@@ -612,15 +430,8 @@ harness.test('context submenu and back navigation update one mounted panel in pl
             title = 'Parent',
             options = { { title = 'Open child', menu = 'context_child' } },
         },
-        {
-            id = 'context_child',
-            title = 'Child',
-            menu = 'context_parent',
-            onBack = function()
-                backed = backed + 1
-            end,
-            options = { { title = 'Child action' } },
-        },
+        { id = 'context_child', title = 'Child', menu = 'context_parent', onBack = function() backed = backed + 1 end,
+            options = { { title = 'Child action' } } },
     }, 'context_owner')
     local previousRequests = #requests
     queue('openMenu', {
@@ -635,12 +446,8 @@ harness.test('context submenu and back navigation update one mounted panel in pl
     local opened, updated = 0, 0
     for index = previousRequests + 1, #requests do
         local call = requests[index]
-        if call.action == 'openMenu' then
-            opened = opened + 1
-        end
-        if call.action == 'updateMenu' then
-            updated = updated + 1
-        end
+        if call.action == 'openMenu' then opened = opened + 1 end
+        if call.action == 'updateMenu' then updated = updated + 1 end
     end
     harness.assertEqual(opened, 1)
     harness.assertEqual(updated, 2)
@@ -653,21 +460,14 @@ harness.test('context submenu and back navigation update one mounted panel in pl
 end)
 
 harness.test('re-registering an open context refreshes that mounted panel', function()
-    Kora.ox.registerContext(
-        { id = 'live_context', title = 'Live', options = {
-            { title = 'Original' },
-        } },
-        'context_owner'
-    )
+    Kora.ox.registerContext({ id = 'live_context', title = 'Live', options = {
+        { title = 'Original' },
+    } }, 'context_owner')
     queue('openMenu', {
         beforeTerminal = function()
-            Kora.ox.registerContext({
-                id = 'live_context',
-                title = 'Live',
-                options = {
-                    { title = 'Replacement' },
-                },
-            }, 'context_owner')
+            Kora.ox.registerContext({ id = 'live_context', title = 'Live', options = {
+                { title = 'Replacement' },
+            } }, 'context_owner')
         end,
         terminal = { cancelled = true },
     })
@@ -693,21 +493,12 @@ harness.test('registered menu invokes the exact positional callback contract', f
     local callbackArgs
     local live = {}
     Kora.ox.registerMenu({
-        id = 'shop',
-        title = 'Shop',
-        position = 'top-right',
-        options = {
+        id = 'shop', title = 'Shop', position = 'top-right', options = {
             { label = 'Buy', values = { 'One', 'Two' }, defaultIndex = 2, args = { item = 'water' }, close = false },
         },
-        onSelected = function(...)
-            live.selected = { ... }
-        end,
-        onSideScroll = function(...)
-            live.sideScroll = { ... }
-        end,
-    }, function(...)
-        callbackArgs = { ... }
-    end, 'menu_owner')
+        onSelected = function(...) live.selected = { ... } end,
+        onSideScroll = function(...) live.sideScroll = { ... } end,
+    }, function(...) callbackArgs = { ... } end, 'menu_owner')
     queue('openMenu', {
         events = {
             { name = 'selected', data = { selectedId = '__ox_menu_1', valueIndex = 2 } },
@@ -731,11 +522,7 @@ harness.test('registered menu invokes the exact positional callback contract', f
     harness.assertEqual(call.payload.presentation, 'panel')
     harness.assertTrue(lastRequest('focus').keepInput)
 
-    Kora.ox.registerMenu(
-        { id = 'default_position', title = 'Default', options = { { label = 'Close' } } },
-        nil,
-        'menu_owner'
-    )
+    Kora.ox.registerMenu({ id = 'default_position', title = 'Default', options = { { label = 'Close' } } }, nil, 'menu_owner')
     queue('openMenu', { cancelled = true })
     Kora.ox.showMenu('default_position', nil, 'menu_owner')
     local defaultCall = lastRequest('openMenu')
@@ -744,12 +531,8 @@ harness.test('registered menu invokes the exact positional callback contract', f
 
     local uncheckedSelection
     Kora.ox.registerMenu({
-        id = 'unchecked',
-        title = 'Unchecked',
-        options = { { label = 'Toggle', checked = false } },
-        onSelected = function(...)
-            uncheckedSelection = { ... }
-        end,
+        id = 'unchecked', title = 'Unchecked', options = { { label = 'Toggle', checked = false } },
+        onSelected = function(...) uncheckedSelection = { ... } end,
     }, nil, 'menu_owner')
     queue('openMenu', {
         events = { { name = 'selected', data = { selectedId = '__ox_menu_1', checked = false } } },
@@ -763,24 +546,15 @@ end)
 
 harness.test('menu registration and bulk updates reject sparse option lists', function()
     harness.assertThrows(function()
-        Kora.ox.registerMenu({
-            id = 'sparse_menu',
-            title = 'Sparse',
-            options = {
-                { label = 'First' },
-                [3] = { label = 'Third' },
-            },
-        }, nil, 'menu_owner')
+        Kora.ox.registerMenu({ id = 'sparse_menu', title = 'Sparse', options = {
+            { label = 'First' }, [3] = { label = 'Third' },
+        } }, nil, 'menu_owner')
     end)
     harness.assertThrows(function()
         Kora.ox.registerMenu({ id = 'invalid_menu', title = 'Invalid', options = { false } }, nil, 'menu_owner')
     end)
 
-    Kora.ox.registerMenu(
-        { id = 'mutable_menu', title = 'Mutable', options = { { label = 'First' } } },
-        nil,
-        'menu_owner'
-    )
+    Kora.ox.registerMenu({ id = 'mutable_menu', title = 'Mutable', options = { { label = 'First' } } }, nil, 'menu_owner')
     harness.assertThrows(function()
         Kora.ox.setMenuOptions('mutable_menu', { { label = 'First' }, [3] = { label = 'Third' } }, nil, 'menu_owner')
     end)
@@ -798,18 +572,11 @@ end)
 harness.test('live menu updates refresh the mounted panel and its callbacks', function()
     local selections = {}
     Kora.ox.registerMenu({
-        id = 'live_menu',
-        title = 'Live',
-        options = { { label = 'Original', args = { state = 'old' } } },
+        id = 'live_menu', title = 'Live', options = { { label = 'Original', args = { state = 'old' } } },
         onSelected = function(_, _, args)
             selections[#selections + 1] = args.state
             if #selections == 1 then
-                Kora.ox.setMenuOptions(
-                    'live_menu',
-                    { { label = 'Replacement', args = { state = 'new' } } },
-                    nil,
-                    'menu_owner'
-                )
+                Kora.ox.setMenuOptions('live_menu', { { label = 'Replacement', args = { state = 'new' } } }, nil, 'menu_owner')
             end
         end,
     }, nil, 'menu_owner')
@@ -854,26 +621,15 @@ harness.test('notifications normalize ox fields without mutating the source', fu
     harness.assertEqual(source.type, 'inform')
 
     Kora.ox.notify({ description = 'Fallback', duration = math.huge }, 'notify_owner')
-    harness.assertEqual(
-        notifications[#notifications].duration,
-        3000,
-        'a non-finite duration should use the normal compatibility default'
-    )
+    harness.assertEqual(notifications[#notifications].duration, 3000,
+        'a non-finite duration should use the normal compatibility default')
 end)
 
 harness.test('progress translates props, scenarios, controls, and owner', function()
     local completed = Kora.ox.progressCircle({
-        label = 'Working',
-        duration = 1000,
-        position = 'bottom',
-        canCancel = true,
+        label = 'Working', duration = 1000, position = 'bottom', canCancel = true,
         anim = { scenario = 'WORLD_HUMAN_HAMMERING' },
-        prop = {
-            model = 'prop_tool_hammer',
-            bone = 60309,
-            pos = { x = 1, y = 2, z = 3 },
-            rot = { x = 4, y = 5, z = 6 },
-        },
+        prop = { model = 'prop_tool_hammer', bone = 60309, pos = { x = 1, y = 2, z = 3 }, rot = { x = 4, y = 5, z = 6 } },
         disable = { move = true, sprint = true, mouse = true },
         allowRagdoll = true,
     }, 'progress_owner')
@@ -893,12 +649,8 @@ harness.test('progress translates props, scenarios, controls, and owner', functi
     harness.assertTrue(call.payload.disable.sprint)
 
     Kora.ox.progressBar({
-        label = 'Animating',
-        duration = 500,
-        anim = {
-            dict = 'anim@amb@business@weed@weed_inspecting_lo_med_hi@',
-            clip = 'weed_spraybottle_crouch_base_inspector',
-        },
+        label = 'Animating', duration = 500,
+        anim = { dict = 'anim@amb@business@weed@weed_inspecting_lo_med_hi@', clip = 'weed_spraybottle_crouch_base_inspector' },
     }, 'progress_owner')
     local animCall = progressCalls[#progressCalls]
     harness.assertTrue(animCall.payload.strictAnim)
@@ -923,37 +675,20 @@ harness.test('progress translates props, scenarios, controls, and owner', functi
 
     progressActive = true
     harness.assertFalse(Kora.ox.progressActive('progress_owner'))
-    harness.assertThrows(function()
-        Kora.ox.cancelProgress('progress_owner')
-    end)
+    harness.assertThrows(function() Kora.ox.cancelProgress('progress_owner') end)
     progressActive = false
 end)
 
 harness.test('radial resolves registered submenus and invokes selection callback', function()
     local selection, openedFrom
-    Kora.ox.registerRadial({
-        id = 'doors',
-        items = {
-            {
-                label = 'Lock',
-                onSelect = function(menu, index)
-                    selection = { menu, index }
-                end,
-            },
-        },
-    }, 'radial_owner')
-    Kora.ox.registerRadial({
-        id = 'vehicle',
-        items = {
-            {
-                label = 'Doors',
-                menu = 'doors',
-                onSelect = function(menu, index)
-                    openedFrom = { menu, index, Kora.ox.getCurrentRadialId('radial_owner') }
-                end,
-            },
-        },
-    }, 'radial_owner')
+    Kora.ox.registerRadial({ id = 'doors', items = {
+        { label = 'Lock', onSelect = function(menu, index) selection = { menu, index } end },
+    } }, 'radial_owner')
+    Kora.ox.registerRadial({ id = 'vehicle', items = {
+        { label = 'Doors', menu = 'doors', onSelect = function(menu, index)
+            openedFrom = { menu, index, Kora.ox.getCurrentRadialId('radial_owner') }
+        end },
+    } }, 'radial_owner')
     queue('openRadialMenu', function(request)
         local parent = request.payload.items[1]
         return {
@@ -973,21 +708,14 @@ end)
 
 harness.test('keep-open radial choices stay mounted and live registry changes refresh in place', function()
     local selected = 0
-    Kora.ox.registerRadial({
-        id = 'live_radial',
-        items = {
-            {
-                label = 'Refresh',
-                keepOpen = true,
-                onSelect = function()
-                    selected = selected + 1
-                    Kora.ox.addRadialItem({ id = 'added', label = 'Added' }, 'live_radial', 'radial_owner')
-                end,
-            },
-            { label = 'Close', keepOpen = false },
-            { label = 'Default' },
-        },
-    }, 'radial_owner')
+    Kora.ox.registerRadial({ id = 'live_radial', items = {
+        { label = 'Refresh', keepOpen = true, onSelect = function()
+            selected = selected + 1
+            Kora.ox.addRadialItem({ id = 'added', label = 'Added' }, 'live_radial', 'radial_owner')
+        end },
+        { label = 'Close', keepOpen = false },
+        { label = 'Default' },
+    } }, 'radial_owner')
     queue('openRadialMenu', function(request)
         local id = request.payload.items[1].id
         return {
@@ -1015,13 +743,10 @@ end)
 
 harness.test('radial registration rejects sparse item lists before dropping entries', function()
     harness.assertThrows(function()
-        Kora.ox.registerRadial({
-            id = 'sparse_radial',
-            items = {
-                { label = 'First' },
-                [3] = { label = 'Third' },
-            },
-        }, 'radial_owner')
+        Kora.ox.registerRadial({ id = 'sparse_radial', items = {
+            { label = 'First' },
+            [3] = { label = 'Third' },
+        } }, 'radial_owner')
     end)
     harness.assertThrows(function()
         Kora.ox.registerRadial({ id = '', items = {} }, 'radial_owner')
@@ -1033,12 +758,9 @@ end)
 
 harness.test('owner disposal removes radial items nested under another consumer without mutating inputs', function()
     local transient = { id = 'transient', label = 'Transient' }
-    Kora.ox.registerRadial(
-        { id = 'shared_radial', items = {
-            { id = 'base', label = 'Base' },
-        } },
-        'base_owner'
-    )
+    Kora.ox.registerRadial({ id = 'shared_radial', items = {
+        { id = 'base', label = 'Base' },
+    } }, 'base_owner')
     Kora.ox.addRadialItem(transient, 'shared_radial', 'temporary_owner')
     harness.assertEqual(transient.__oxOwner, nil)
     Kora.ox.disposeOwner('temporary_owner')
@@ -1051,17 +773,10 @@ harness.test('owner disposal removes radial items nested under another consumer 
 end)
 
 harness.test('registered radial string callbacks execute against the menu resource', function()
-    Kora.ox.registerRadial(
-        { id = 'owned_submenu', items = {
-            { id = 'base_callback', label = 'Base' },
-        } },
-        'menu_resource'
-    )
-    Kora.ox.addRadialItem(
-        { id = 'foreign_callback', label = 'Foreign', onSelect = 'selectForeign' },
-        'owned_submenu',
-        'adding_resource'
-    )
+    Kora.ox.registerRadial({ id = 'owned_submenu', items = {
+        { id = 'base_callback', label = 'Base' },
+    } }, 'menu_resource')
+    Kora.ox.addRadialItem({ id = 'foreign_callback', label = 'Foreign', onSelect = 'selectForeign' }, 'owned_submenu', 'adding_resource')
     queue('openRadialMenu', function(request)
         return { selectedId = request.payload.items[2].id }
     end)
@@ -1106,12 +821,8 @@ end)
 
 harness.test('TextUI preserves the original ox text and extracts a kora_lib key chip', function()
     Kora.ox.showTextUI('[E] - Open door', {
-        position = 'left-center',
-        icon = { 'fas', 'door-open' },
-        iconColor = '#fff',
-        iconAnimation = 'pulse',
-        alignIcon = 'top',
-        style = { color = 'red' },
+        position = 'left-center', icon = { 'fas', 'door-open' }, iconColor = '#fff',
+        iconAnimation = 'pulse', alignIcon = 'top', style = { color = 'red' },
     }, 'door')
     local open, text = Kora.ox.isTextUIOpen('door')
     harness.assertTrue(open)
@@ -1149,37 +860,20 @@ harness.test('locale and owner disposal are explicit contracts', function()
 
     Kora.ox.registerContext({ id = 'temporary', title = 'Temporary', options = {} }, 'temporary_owner')
     Kora.ox.disposeOwner('temporary_owner')
-    harness.assertThrows(function()
-        Kora.ox.showContext('temporary', 'temporary_owner')
-    end)
+    harness.assertThrows(function() Kora.ox.showContext('temporary', 'temporary_owner') end)
 end)
 
 harness.test('FiveM callable proxies survive menu and radial registration', function()
     local menuCalls, radialCalls = 0, 0
-    local menuCallback = setmetatable({}, {
-        __call = function()
-            menuCalls = menuCalls + 1
-        end,
-    })
-    local radialCallback = setmetatable({}, {
-        __call = function()
-            radialCalls = radialCalls + 1
-        end,
-    })
+    local menuCallback = setmetatable({}, { __call = function() menuCalls = menuCalls + 1 end })
+    local radialCallback = setmetatable({}, { __call = function() radialCalls = radialCalls + 1 end })
 
-    Kora.ox.registerMenu(
-        { id = 'proxy_menu', title = 'Proxy', options = { { label = 'Run' } } },
-        menuCallback,
-        'proxy_owner'
-    )
+    Kora.ox.registerMenu({ id = 'proxy_menu', title = 'Proxy', options = { { label = 'Run' } } }, menuCallback, 'proxy_owner')
     queue('openMenu', { selectedId = '__ox_menu_1', path = { '__ox_menu_1' } })
     Kora.ox.showMenu('proxy_menu', nil, 'proxy_owner')
     harness.assertEqual(menuCalls, 1)
 
-    Kora.ox.registerRadial(
-        { id = 'proxy_radial', items = { { label = 'Run', onSelect = radialCallback } } },
-        'proxy_owner'
-    )
+    Kora.ox.registerRadial({ id = 'proxy_radial', items = { { label = 'Run', onSelect = radialCallback } } }, 'proxy_owner')
     queue('openRadialMenu', function(request)
         local id = request.payload.items[1].id
         return { selectedId = id, path = { id } }
@@ -1189,18 +883,12 @@ harness.test('FiveM callable proxies survive menu and radial registration', func
 end)
 
 harness.test('invalid owners and unsupported input types fail fast', function()
-    harness.assertThrows(function()
-        Kora.ox.notify({}, '')
-    end)
-    harness.assertThrows(function()
-        Kora.ox.inputDialog('Bad options', {}, false, 'forms')
-    end)
+    harness.assertThrows(function() Kora.ox.notify({}, '') end)
+    harness.assertThrows(function() Kora.ox.inputDialog('Bad options', {}, false, 'forms') end)
     harness.assertThrows(function()
         Kora.ox.inputDialog('Bad', { { type = 'file', label = 'Upload' } }, {}, 'forms')
     end)
-    harness.assertThrows(function()
-        Kora.ox.showTextUI('Bad options', false, 'forms')
-    end)
+    harness.assertThrows(function() Kora.ox.showTextUI('Bad options', false, 'forms') end)
 end)
 
 harness.test('an unknown radial root is an upstream-compatible no-op', function()

@@ -48,22 +48,14 @@ _G.RemoveStateBagChangeHandler = function(cookie)
     nativeHandlers[cookie] = nil
 end
 _G.GetEntityFromStateBagName = function(bagName)
-    if bagName == 'entity:42' then
-        return 420
-    end
-    if bagName == 'entity:error' then
-        error('resolver failed')
-    end
-    if bagName == 'player:7' then
-        return 999
-    end
+    if bagName == 'entity:42' then return 420 end
+    if bagName == 'entity:error' then error('resolver failed') end
+    if bagName == 'player:7' then return 999 end
     return 0
 end
 
 local invokingResource
-_G.GetInvokingResource = function()
-    return invokingResource
-end
+_G.GetInvokingResource = function() return invokingResource end
 
 dofile(repoRoot .. 'local/resources/client.lua')
 dofile(repoRoot .. 'local/resources/server.lua')
@@ -74,9 +66,7 @@ local clientOnChange, clientOffChange = Kora.state.onChange, Kora.state.offChang
 harness.test('client subscriptions preserve filters and normalize the callback context', function()
     local change
     invokingResource = 'client_owner'
-    local id = clientOnChange('locked', 'entity:42', function(context)
-        change = context
-    end)
+    local id = clientOnChange('locked', 'entity:42', function(context) change = context end)
     invokingResource = nil
 
     harness.assertEqual(nativeHandlers[id].keyFilter, 'locked')
@@ -91,9 +81,7 @@ harness.test('client subscriptions preserve filters and normalize the callback c
 end)
 
 harness.test('wildcards, resolver failure, handler errors, and explicit removal are safe', function()
-    local id = clientOnChange(nil, nil, function()
-        error('boom')
-    end)
+    local id = clientOnChange(nil, nil, function() error('boom') end)
     harness.assertEqual(nativeHandlers[id].keyFilter, nil)
     harness.assertEqual(nativeHandlers[id].bagFilter, nil)
     harness.assertTrue(pcall(nativeHandlers[id].handler, 'entity:error', 'x', 1, 0, false))
@@ -104,9 +92,7 @@ end)
 
 harness.test('removed client listeners ignore callbacks that were already queued', function()
     local calls = 0
-    local id = clientOnChange(nil, nil, function()
-        calls = calls + 1
-    end)
+    local id = clientOnChange(nil, nil, function() calls = calls + 1 end)
     local queuedCallback = nativeHandlers[id].handler
     clientOffChange(id)
     queuedCallback('global', 'x', 1, 0, true)
@@ -115,17 +101,14 @@ end)
 
 harness.test('listener removal requires a positive finite integer ID', function()
     for _, id in ipairs({ 0, -1, 1.5, math.huge, '1' }) do
-        harness.assertThrows(function()
-            clientOffChange(id)
-        end, 'client listener removal must reject malformed IDs')
+        harness.assertThrows(function() clientOffChange(id) end,
+            'client listener removal must reject malformed IDs')
     end
 end)
 
 harness.test('player and global bags expose entity zero without native resolution', function()
     local seen = {}
-    local id = clientOnChange(nil, nil, function(context)
-        seen[#seen + 1] = context.entity
-    end)
+    local id = clientOnChange(nil, nil, function(context) seen[#seen + 1] = context.entity end)
     nativeHandlers[id].handler('player:7', 'x', 1, 0, true)
     nativeHandlers[id].handler('global', 'x', 2, 0, true)
     harness.assertEqual(seen[1], 0, 'player bags should not masquerade as entities')
@@ -162,23 +145,18 @@ local serverOnChange, serverOffChange = Kora.state.onChange, Kora.state.offChang
 
 harness.test('server subscriptions expose the same context and explicit teardown', function()
     local entity
-    local id = serverOnChange('ready', nil, function(context)
-        entity = context.entity
-    end)
+    local id = serverOnChange('ready', nil, function(context) entity = context.entity end)
     nativeHandlers[id].handler('entity:42', 'ready', 'yes', 0, false)
     harness.assertEqual(entity, 420)
     harness.assertTrue(serverOffChange(id))
     harness.assertTrue(removed[id])
-    harness.assertThrows(function()
-        serverOffChange(math.huge)
-    end, 'server listener removal must reject non-finite IDs')
+    harness.assertThrows(function() serverOffChange(math.huge) end,
+        'server listener removal must reject non-finite IDs')
 end)
 
 harness.test('removed server listeners ignore callbacks that were already queued', function()
     local calls = 0
-    local id = serverOnChange(nil, nil, function()
-        calls = calls + 1
-    end)
+    local id = serverOnChange(nil, nil, function() calls = calls + 1 end)
     local queuedCallback = nativeHandlers[id].handler
     serverOffChange(id)
     queuedCallback('global', 'x', 1, 0, true)

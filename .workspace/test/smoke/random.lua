@@ -15,9 +15,7 @@ local function withRandom(random, fn)
     math.random = random
     local success, result = pcall(fn)
     math.random = originalRandom
-    if not success then
-        error(result, 0)
-    end
+    if not success then error(result, 0) end
     return result
 end
 
@@ -45,9 +43,7 @@ harness.test('pick honors maxIndex', function()
 end)
 
 harness.test('count greater than one returns an array and permits repeats', function()
-    local values = withRandom(function()
-        return 1
-    end, function()
+    local values = withRandom(function() return 1 end, function()
         return Kora.random.pick({ 'a', 'b' }, { count = 3 })
     end)
 
@@ -63,42 +59,24 @@ harness.test('count one still returns a value directly', function()
 end)
 
 harness.test('pick rejects invalid inputs and options', function()
-    harness.assertThrows(function()
-        Kora.random.pick({})
-    end, 'an empty array should be rejected')
-    harness.assertThrows(function()
-        Kora.random.pick({ 'a', [3] = 'b' })
-    end, 'a sparse array must not silently omit values')
-    harness.assertThrows(function()
-        Kora.random.pick({ 'a' }, 2)
-    end, 'options must be a table')
-    harness.assertThrows(function()
-        Kora.random.pick({ 'a' }, { count = 0 })
-    end, 'count must be positive')
-    harness.assertThrows(function()
-        Kora.random.pick({ 'a' }, { count = 1.5 })
-    end, 'count must be an integer')
-    harness.assertThrows(function()
-        Kora.random.pick({ 'a' }, { count = false })
-    end, 'count must be an integer')
-    harness.assertThrows(function()
-        Kora.random.pick({ 'a' }, { count = math.huge })
-    end, 'count must be finite')
-    harness.assertThrows(function()
-        Kora.random.pick({ 'a' }, { count = 10001 })
-    end, 'count must not allocate an unbounded result table')
-    harness.assertThrows(function()
-        Kora.random.pick({ 'a' }, { maxIndex = 0 })
-    end, 'maxIndex must be positive')
-    harness.assertThrows(function()
-        Kora.random.pick({ 'a' }, { maxIndex = false })
-    end, 'maxIndex must be an integer')
-    harness.assertThrows(function()
-        Kora.random.pick({ 'a' }, { maxIndex = math.huge })
-    end, 'maxIndex must be finite')
-    harness.assertThrows(function()
-        Kora.random.pick({ 'a' }, { maxIndex = 2 })
-    end, 'maxIndex must not exceed the array length')
+    harness.assertThrows(function() Kora.random.pick({}) end, 'an empty array should be rejected')
+    harness.assertThrows(function() Kora.random.pick({ 'a', [3] = 'b' }) end,
+        'a sparse array must not silently omit values')
+    harness.assertThrows(function() Kora.random.pick({ 'a' }, 2) end, 'options must be a table')
+    harness.assertThrows(function() Kora.random.pick({ 'a' }, { count = 0 }) end, 'count must be positive')
+    harness.assertThrows(function() Kora.random.pick({ 'a' }, { count = 1.5 }) end, 'count must be an integer')
+    harness.assertThrows(function() Kora.random.pick({ 'a' }, { count = false }) end, 'count must be an integer')
+    harness.assertThrows(function() Kora.random.pick({ 'a' }, { count = math.huge }) end,
+        'count must be finite')
+    harness.assertThrows(function() Kora.random.pick({ 'a' }, { count = 10001 }) end,
+        'count must not allocate an unbounded result table')
+    harness.assertThrows(function() Kora.random.pick({ 'a' }, { maxIndex = 0 }) end, 'maxIndex must be positive')
+    harness.assertThrows(function() Kora.random.pick({ 'a' }, { maxIndex = false }) end,
+        'maxIndex must be an integer')
+    harness.assertThrows(function() Kora.random.pick({ 'a' }, { maxIndex = math.huge }) end,
+        'maxIndex must be finite')
+    harness.assertThrows(function() Kora.random.pick({ 'a' }, { maxIndex = 2 }) end,
+        'maxIndex must not exceed the array length')
 end)
 
 harness.report('random')

@@ -3,19 +3,7 @@ local testDir = scriptDir .. '../'
 local repoRoot = testDir .. '../../'
 package.path = testDir .. '?.lua;' .. package.path
 local H = require('harness')
-_G.Kora = {
-    logging = {
-        warn = function(_, message)
-            print(message)
-        end,
-        error = function(_, message)
-            print(message)
-        end,
-        info = function(_, message)
-            print(message)
-        end,
-    },
-}
+_G.Kora = { logging = { warn = function(_, message) print(message) end, error = function(_, message) print(message) end, info = function(_, message) print(message) end } }
 local makeConfig = dofile(repoRoot .. 'modules/config/consumer.lua')
 
 local files = {}
@@ -32,30 +20,20 @@ local previousGlobals = {
     exports = exports,
 }
 
-_G.GetCurrentResourceName = function()
-    return 'sample'
-end
-_G.IsDuplicityVersion = function()
-    return true
-end
-_G.LoadResourceFile = function(_, path)
-    return files[path]
-end
+_G.GetCurrentResourceName = function() return 'sample' end
+_G.IsDuplicityVersion = function() return true end
+_G.LoadResourceFile = function(_, path) return files[path] end
 _G.SaveResourceFile = function(resource, path, contents)
     savedResources[#savedResources + 1] = resource
     files[path] = contents
     return true
 end
-_G.GetInvokingResource = function()
-    return 'kora_lib'
-end
+_G.GetInvokingResource = function() return 'kora_lib' end
 _G.TriggerClientEvent = function(name, target, ...)
     clientUpdates[#clientUpdates + 1] = { name = name, target = target, values = { ... } }
 end
 _G.exports = setmetatable({}, {
-    __call = function(_, name, fn)
-        registered[name] = fn
-    end,
+    __call = function(_, name, fn) registered[name] = fn end,
 })
 
 local registrations = {}
@@ -105,19 +83,13 @@ H.test('generates readable labels and descriptions when a field does not provide
 
     local fields = registrations[#registrations].schema.fields
     H.assertEqual(fields.speedUnit.label, 'Speed Unit')
-    H.assertEqual(
-        fields.speedUnit.description,
-        'Selects Speed Unit for sample. Only the authored choices are accepted for speedUnit, preventing an unsupported mode from being saved.'
-    )
+    H.assertEqual(fields.speedUnit.description,
+        'Selects Speed Unit for sample. Only the authored choices are accepted for speedUnit, preventing an unsupported mode from being saved.')
     H.assertEqual(fields.allowCustomisation.label, 'Allow Customisation')
-    H.assertEqual(
-        fields.allowCustomisation.description,
-        'Enables or disables Allow Customisation for sample. This true/false value is read from allowCustomisation.'
-    )
-    H.assertEqual(
-        fields.spawnPoints.description,
-        'Defines the ordered entries used by sample for Spawn Points. Add, remove, or edit numbered rows; every row is checked against the resource schema before spawnPoints is saved.'
-    )
+    H.assertEqual(fields.allowCustomisation.description,
+        'Enables or disables Allow Customisation for sample. This true/false value is read from allowCustomisation.')
+    H.assertEqual(fields.spawnPoints.description,
+        'Defines the ordered entries used by sample for Spawn Points. Add, remove, or edit numbered rows; every row is checked against the resource schema before spawnPoints is saved.')
 end)
 
 H.test('uses authored description overrides and preserves common acronyms in labels', function()
@@ -142,9 +114,7 @@ H.test('inferred lists accept new rows using the authored first row as their sch
     config.define({ locations = { 'airport' } })
 
     local result = registered.kora_lib_configCommit({
-        path = { 'locations' },
-        value = { 'airport', 'city' },
-        revision = 1,
+        path = { 'locations' }, value = { 'airport', 'city' }, revision = 1,
     })
     H.assertTrue(result.ok, result.error)
     H.assertEqual(result.configured.locations[2], 'city')
@@ -165,9 +135,7 @@ H.test('explicit maps accept newly added string keys', function()
     config.define({ roles = config.map({ police = true }, config.boolean(false)) })
 
     local result = registered.kora_lib_configCommit({
-        path = { 'roles' },
-        value = { police = true, ambulance = true },
-        revision = 1,
+        path = { 'roles' }, value = { police = true, ambulance = true }, revision = 1,
     })
     H.assertTrue(result.ok, result.error)
     H.assertTrue(result.configured.roles.ambulance)
@@ -185,16 +153,12 @@ H.test('explicit mixed-key maps preserve integer and text keys', function()
     registered = {}
     registrations = {}
     local config = makeConfig(library)
-    config.define({
-        rates = config.map({ default = 0.5, [0] = 0.1 }, config.number(0, { min = 0 }), {
-            keyType = 'mixed',
-        }),
-    })
+    config.define({ rates = config.map({ default = 0.5, [0] = 0.1 }, config.number(0, { min = 0 }), {
+        keyType = 'mixed',
+    }) })
 
     local result = registered.kora_lib_configCommit({
-        path = { 'rates' },
-        value = { default = 0.75, [0] = 0.2, [7] = 1.0 },
-        revision = 1,
+        path = { 'rates' }, value = { default = 0.75, [0] = 0.2, [7] = 1.0 }, revision = 1,
     })
     H.assertTrue(result.ok, result.error)
     H.assertEqual(result.configured.rates.default, 0.75)
@@ -210,17 +174,12 @@ H.test('maps can protect required fallback keys', function()
     registered = {}
     registrations = {}
     local config = makeConfig(library)
-    config.define({
-        rates = config.map({ default = 0.5, [0] = 0.1 }, config.number(0), {
-            keyType = 'mixed',
-            requiredKeys = { 'default' },
-        }),
-    })
+    config.define({ rates = config.map({ default = 0.5, [0] = 0.1 }, config.number(0), {
+        keyType = 'mixed', requiredKeys = { 'default' },
+    }) })
 
     local result = registered.kora_lib_configCommit({
-        path = { 'rates' },
-        value = { [0] = 0.2 },
-        revision = 1,
+        path = { 'rates' }, value = { [0] = 0.2 }, revision = 1,
     })
     H.assertFalse(result.ok)
     H.assertTrue(result.error:find('default', 1, true) ~= nil, result.error)
@@ -287,9 +246,7 @@ H.test('client-only live settings update clients without running server handlers
     clientUpdates = {}
     local config = makeConfig(library)
     local values = config.define({ visual = config.number(1, { scope = 'client', live = true }) })
-    config.onChange('visual', function()
-        error('client-only handler ran on the server')
-    end)
+    config.onChange('visual', function() error('client-only handler ran on the server') end)
     local result = registered.kora_lib_configCommit({ path = { 'visual' }, value = 2, revision = 1 })
     H.assertTrue(result.ok, result.error)
     H.assertEqual(values.visual, 2)
@@ -311,9 +268,7 @@ H.test('adoption preserves executable and runtime-only legacy fields outside the
     files = {}
     registered = {}
     registrations = {}
-    local callback = function()
-        return true
-    end
+    local callback = function() return true end
     local legacy = { enabled = true, callback = callback, registry = {} }
     local config = makeConfig(library)
     config.adopt(legacy)
@@ -444,19 +399,18 @@ H.test('editable collections become sensitive when any nested value is sensitive
     registrations = {}
     local config = makeConfig(library)
     config.define({
-        secrets = config.list(
-            {},
-            config.object({
-                name = config.string('service'),
-                token = config.string('do-not-publish', { sensitive = true }),
-            })
-        ),
+        secrets = config.list({}, config.object({
+            name = config.string('service'),
+            token = config.string('do-not-publish', { sensitive = true }),
+        })),
         credentials = config.map({}, config.string('do-not-publish', { sensitive = true })),
     })
 
     local fields = registrations[#registrations].schema.fields
-    H.assertTrue(fields.secrets.sensitive, 'a list edited as one value must hide nested sensitive object fields')
-    H.assertTrue(fields.credentials.sensitive, 'a map edited as one value must hide sensitive entries')
+    H.assertTrue(fields.secrets.sensitive,
+        'a list edited as one value must hide nested sensitive object fields')
+    H.assertTrue(fields.credentials.sensitive,
+        'a map edited as one value must hide sensitive entries')
 end)
 
 H.test('typed lists, maps, colours, and vectors validate and serialize', function()
@@ -471,14 +425,9 @@ H.test('typed lists, maps, colours, and vectors validate and serialize', functio
     })
     local list = registered.kora_lib_configCommit({ path = { 'tags' }, value = { 'one', 'two' }, revision = 1 })
     H.assertTrue(list.ok, list.error)
-    local map = registered.kora_lib_configCommit({
-        path = { 'flags' },
-        value = { primary = false, secondary = true },
-        revision = 2,
-    })
+    local map = registered.kora_lib_configCommit({ path = { 'flags' }, value = { primary = false, secondary = true }, revision = 2 })
     H.assertTrue(map.ok, map.error)
-    local vector =
-        registered.kora_lib_configCommit({ path = { 'location' }, value = { x = 4, y = 5, z = 6 }, revision = 3 })
+    local vector = registered.kora_lib_configCommit({ path = { 'location' }, value = { x = 4, y = 5, z = 6 }, revision = 3 })
     H.assertTrue(vector.ok, vector.error)
     local invalid = registered.kora_lib_configCommit({ path = { 'colour' }, value = 'green', revision = 4 })
     H.assertFalse(invalid.ok)
@@ -543,13 +492,12 @@ H.test('a refused live handler rolls back the saved value and revision', functio
     registered = {}
     local config = makeConfig(library)
     config.define({ enabled = config.boolean(true, { live = true }) })
-    config.onChange('enabled', function()
-        return false
-    end)
+    config.onChange('enabled', function() return false end)
     local result = registered.kora_lib_configCommit({ path = { 'enabled' }, value = false, revision = 1 })
     H.assertFalse(result.ok)
     H.assertEqual(result.revision, 1)
-    H.assertTrue(files['config.local.lua']:find('enabled', 1, true) == nil, files['config.local.lua'])
+    H.assertTrue(files['config.local.lua']:find('enabled', 1, true) == nil,
+        files['config.local.lua'])
     H.assertEqual(files['config.local.lua.bak'], '')
 end)
 
@@ -558,9 +506,7 @@ H.test('a refused apply hook restores the prior backup', function()
     registered = {}
     local config = makeConfig(library)
     config.define({ enabled = config.boolean(true, { live = true }) })
-    config.onApply(function()
-        return false
-    end)
+    config.onApply(function() return false end)
 
     local result = registered.kora_lib_configCommit({ path = { 'enabled' }, value = false, revision = 1 })
     H.assertFalse(result.ok)
@@ -606,8 +552,8 @@ H.test('unknown nested paths return a normal validation error', function()
     local config = makeConfig(library)
     config.define({ nested = { enabled = true } })
 
-    local ok, result =
-        pcall(registered.kora_lib_configCommit, { path = { 'missing', 'enabled' }, value = false, revision = 1 })
+    local ok, result = pcall(registered.kora_lib_configCommit,
+        { path = { 'missing', 'enabled' }, value = false, revision = 1 })
     H.assertTrue(ok, 'an unknown nested path must not crash the configuration bridge')
     H.assertFalse(result.ok)
     H.assertEqual(result.error, 'Unknown configuration option.')
@@ -629,19 +575,13 @@ H.test('a numeric server flag preserves validation, live hooks, and commit autho
     files = {}
     registered = {}
     local previousIsDuplicityVersion = _G.IsDuplicityVersion
-    _G.IsDuplicityVersion = function()
-        return 1
-    end
+    _G.IsDuplicityVersion = function() return 1 end
     local config = makeConfig(library)
     _G.IsDuplicityVersion = previousIsDuplicityVersion
     local values = config.define({ count = config.integer(1, { live = true, scope = 'server' }) })
-    config.onValidate(function(proposed)
-        return proposed.count > 0, 'count must be positive'
-    end)
+    config.onValidate(function(proposed) return proposed.count > 0, 'count must be positive' end)
     local applied
-    config.onApply(function(proposed)
-        applied = proposed.count
-    end)
+    config.onApply(function(proposed) applied = proposed.count end)
 
     local refused = registered.kora_lib_configCommit({ path = { 'count' }, value = 0, revision = 1 })
     H.assertFalse(refused.ok)
@@ -653,9 +593,7 @@ H.test('a numeric server flag preserves validation, live hooks, and commit autho
     H.assertEqual(applied, 2)
 
     local previousGetInvokingResource = _G.GetInvokingResource
-    _G.GetInvokingResource = function()
-        return 'other'
-    end
+    _G.GetInvokingResource = function() return 'other' end
     local unauthorized = registered.kora_lib_configCommit({ path = { 'count' }, value = 3, revision = 2 })
     _G.GetInvokingResource = previousGetInvokingResource
     H.assertFalse(unauthorized.ok)
@@ -665,18 +603,10 @@ end)
 H.test('client flags cannot register server validation or application hooks', function()
     local previousIsDuplicityVersion = _G.IsDuplicityVersion
     for _, flag in ipairs({ false, 0 }) do
-        _G.IsDuplicityVersion = function()
-            return flag
-        end
+        _G.IsDuplicityVersion = function() return flag end
         local config = makeConfig(library)
-        H.assertThrows(function()
-            config.onValidate(function()
-                return true
-            end)
-        end)
-        H.assertThrows(function()
-            config.onApply(function() end)
-        end)
+        H.assertThrows(function() config.onValidate(function() return true end) end)
+        H.assertThrows(function() config.onApply(function() end) end)
     end
     _G.IsDuplicityVersion = previousIsDuplicityVersion
 end)
@@ -696,12 +626,8 @@ H.test('owner validation, application, and bindings use the active snapshot', fu
     config = makeConfig(library)
     values = config.register({ enabled = config.boolean(true, { live = true }) })
     local applied, observed
-    config.onApply(function(proposed, active)
-        applied = { proposed.enabled, active.enabled }
-    end)
-    config.bind('sample', { 'enabled' }, function(value, previous, change)
-        observed = { value, previous, change }
-    end)
+    config.onApply(function(proposed, active) applied = { proposed.enabled, active.enabled } end)
+    config.bind('sample', { 'enabled' }, function(value, previous, change) observed = { value, previous, change } end)
     local result = registered.kora_lib_configCommit({ path = { 'enabled' }, value = false, revision = 1 })
     H.assertTrue(result.ok, result.error)
     H.assertFalse(applied[1])
@@ -718,12 +644,8 @@ H.test('clients re-request their active snapshot when kora_lib restarts', functi
     local previousTriggerServerEvent = _G.TriggerServerEvent
     local handlers, requests = {}, {}
 
-    _G.IsDuplicityVersion = function()
-        return false
-    end
-    _G.AddEventHandler = function(name, handler)
-        handlers[name] = handler
-    end
+    _G.IsDuplicityVersion = function() return false end
+    _G.AddEventHandler = function(name, handler) handlers[name] = handler end
     _G.RegisterNetEvent = function() end
     _G.TriggerServerEvent = function(name, resource)
         requests[#requests + 1] = { name = name, resource = resource }
@@ -731,12 +653,9 @@ H.test('clients re-request their active snapshot when kora_lib restarts', functi
 
     local worked, failure = pcall(function()
         local clientConfig = makeConfig({})
-        clientConfig.define({
-            speedUnit = clientConfig.enum('kmh', {
-                options = { 'kmh', 'mph' },
-                live = true,
-            }),
-        })
+        clientConfig.define({ speedUnit = clientConfig.enum('kmh', {
+            options = { 'kmh', 'mph' }, live = true,
+        }) })
         handlers.onClientResourceStart('unrelated')
         handlers.onClientResourceStart('kora_lib')
         handlers.onClientResourceStart('sample')
@@ -805,9 +724,7 @@ H.test('snapshots preserve false values in every container and numeric map keys'
     H.assertEqual(snapshot.client.private, nil)
 end)
 
-for name, value in pairs(previousGlobals) do
-    _G[name] = value
-end
+for name, value in pairs(previousGlobals) do _G[name] = value end
 
 H.test('the deprecated kora_lib_config* bridge exports stay registered', function()
     registered = {}

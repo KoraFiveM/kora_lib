@@ -7,9 +7,7 @@ local harness = require('harness')
 
 local function readFile(path)
     local file, err = io.open(path, 'r')
-    if not file then
-        error(err, 2)
-    end
+    if not file then error(err, 2) end
     local contents = file:read('*a')
     file:close()
     return contents
@@ -17,45 +15,34 @@ end
 
 local function discover(command)
     local pipe = io.popen(command, 'r')
-    if not pipe then
-        return nil
-    end
+    if not pipe then return nil end
 
     local files = {}
-    for path in pipe:lines() do
-        files[#files + 1] = path
-    end
+    for path in pipe:lines() do files[#files + 1] = path end
 
     pipe:close()
 
-    if #files == 0 then
-        return nil
-    end
+    if #files == 0 then return nil end
     return files
 end
 
 local function sourceFiles()
-    local files = discover(
-        ('cd %q && rg -l %q local modules --glob %q 2>/dev/null'):format(repoRoot, '^function Kora\\.', '*.lua')
-    ) or discover(
-        ('cd %q && grep -rlE %q --include=%q local modules 2>/dev/null'):format(repoRoot, '^function Kora\\.', '*.lua')
-    )
+    local files = discover(('cd %q && rg -l %q local modules --glob %q 2>/dev/null'):format(
+        repoRoot, '^function Kora\\.', '*.lua'
+    )) or discover(('cd %q && grep -rlE %q --include=%q local modules 2>/dev/null'):format(
+        repoRoot, '^function Kora\\.', '*.lua'
+    ))
 
-    if not files then
-        error('failed to discover public Kora functions', 2)
-    end
+    if not files then error('failed to discover public Kora functions', 2) end
 
     table.sort(files)
     return files
 end
 
 local function guideDirectories(root)
-    local directories = discover(
-        ('cd %q && find %q -mindepth 1 -maxdepth 1 -type d -exec basename {} \\; 2>/dev/null'):format(repoRoot, root)
-    )
-    if not directories then
-        error(('failed to discover %s guides'):format(root), 2)
-    end
+    local directories = discover(('cd %q && find %q -mindepth 1 -maxdepth 1 -type d -exec basename {} \\; 2>/dev/null')
+        :format(repoRoot, root))
+    if not directories then error(('failed to discover %s guides'):format(root), 2) end
     table.sort(directories)
     return directories
 end
@@ -97,11 +84,10 @@ for _, sourcePath in ipairs(sourceFiles()) do
                 harness.test(symbol .. ' is typed and documented', function()
                     local className = moduleClasses[moduleName]
                     harness.assertTrue(className ~= nil, moduleName .. ' is missing from the kora_lib type')
-                    harness.assertTrue(
-                        classFields[className] and classFields[className][functionName],
-                        symbol .. ' is missing from ' .. tostring(className)
-                    )
-                    harness.assertTrue(docs:find(symbol, 1, true) ~= nil, symbol .. ' is missing from ' .. docsPath)
+                    harness.assertTrue(classFields[className] and classFields[className][functionName],
+                        symbol .. ' is missing from ' .. tostring(className))
+                    harness.assertTrue(docs:find(symbol, 1, true) ~= nil,
+                        symbol .. ' is missing from ' .. docsPath)
                 end)
             end
         end
@@ -125,9 +111,7 @@ harness.test('every module and local core has a reference guide', function()
             local docsPath = ('%s%s/%s/docs.md'):format(repoRoot, root, directory)
             local file = io.open(docsPath, 'r')
             harness.assertTrue(file ~= nil, ('%s/%s is missing docs.md'):format(root, directory))
-            if file then
-                file:close()
-            end
+            if file then file:close() end
         end
     end
 end)
@@ -136,10 +120,8 @@ harness.test('the API index links every module and local core reference page', f
     for _, root in ipairs({ 'modules', 'local' }) do
         for _, directory in ipairs(guideDirectories(root)) do
             local referencePath = ('/reference/%s/'):format(directory)
-            harness.assertTrue(
-                referenceIndex:find(referencePath, 1, true) ~= nil,
-                ('API index is missing %s'):format(referencePath)
-            )
+            harness.assertTrue(referenceIndex:find(referencePath, 1, true) ~= nil,
+                ('API index is missing %s'):format(referencePath))
         end
     end
 end)

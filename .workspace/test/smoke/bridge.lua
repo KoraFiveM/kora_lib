@@ -4,9 +4,7 @@ local root = scriptDir .. '../../../'
 if _VERSION == 'Lua 5.1' then
     _G.load = function(source, name, _, environment)
         local chunk, err = loadstring(source, name)
-        if chunk and environment then
-            setfenv(chunk, environment)
-        end
+        if chunk and environment then setfenv(chunk, environment) end
         return chunk, err
     end
 end
@@ -20,12 +18,8 @@ local paths = {}
 local registeredExports = {}
 
 _G.Config = config
-_G.IsDuplicityVersion = function()
-    return true
-end
-_G.exports = function(name, callback)
-    registeredExports[name] = callback
-end
+_G.IsDuplicityVersion = function() return true end
+_G.exports = function(name, callback) registeredExports[name] = callback end
 _G.LoadResourceFile = function(resource, path)
     assert(resource == 'kora_lib')
     paths[#paths + 1] = path

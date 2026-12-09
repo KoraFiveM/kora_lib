@@ -11,14 +11,10 @@ dofile(repoRoot .. 'build/initiate.lua')
 dofile(repoRoot .. 'modules/logging/shared.lua')
 
 local output = {}
-_G.print = function(message)
-    output[#output + 1] = message
-end
+_G.print = function(message) output[#output + 1] = message end
 _G.json = {
     encode = function(value)
-        if value.fail then
-            error('cannot encode')
-        end
+        if value.fail then error('cannot encode') end
         return '{"ok":true}'
     end,
 }

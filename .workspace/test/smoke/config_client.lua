@@ -16,16 +16,10 @@ local previousGlobals = {
     exports = exports,
 }
 
-_G.GetCurrentResourceName = function()
-    return 'sample'
-end
-_G.IsDuplicityVersion = function()
-    return false
-end
+_G.GetCurrentResourceName = function() return 'sample' end
+_G.IsDuplicityVersion = function() return false end
 _G.RegisterNetEvent = function(name, handler)
-    if handler then
-        netEvents[name] = handler
-    end
+    if handler then netEvents[name] = handler end
 end
 _G.AddEventHandler = function() end
 _G.TriggerServerEvent = function(name, ...)
@@ -97,9 +91,7 @@ H.test('snapshots clear optional scalar and object defaults and notify bindings'
         changes = changes + 1
     end)
     local bound = 'not updated'
-    config.bind('remote', 'note', function(value)
-        bound = value
-    end)
+    config.bind('remote', 'note', function(value) bound = value end)
     local remoteRequestId = serverEvents[#serverEvents].values[2]
     netEvents['kora_lib:client:configSnapshot']('remote', { note = 'enabled' }, 1, remoteRequestId)
     H.assertEqual(bound, 'enabled')
@@ -115,12 +107,8 @@ end)
 
 H.test('client bridge exports refuse commits and resets without persistence natives', function()
     local bridges = {}
-    _G.exports = function(name, handler)
-        bridges[name] = handler
-    end
-    _G.GetInvokingResource = function()
-        return 'sample'
-    end
+    _G.exports = function(name, handler) bridges[name] = handler end
+    _G.GetInvokingResource = function() return 'sample' end
     _G.SaveResourceFile = nil
     local consumer = makeConfig({})
     local settings = consumer.define({ enabled = consumer.boolean(true, { live = true }) })
@@ -132,8 +120,6 @@ H.test('client bridge exports refuse commits and resets without persistence nati
     H.assertEqual(bridges.kora_lib_configRead().revision, snapshot.revision)
 end)
 
-for name, value in pairs(previousGlobals) do
-    _G[name] = value
-end
+for name, value in pairs(previousGlobals) do _G[name] = value end
 
 H.report('config_client')
