@@ -21,33 +21,59 @@ local englishKeyCount = countKeys(assert(load(englishSource))())
 local function setup(isServer)
     local commands, output = {}, {}
     local env = setmetatable({
-        IsDuplicityVersion = function() return isServer end,
-        GetCurrentResourceName = function() return 'kora_lib' end,
-        GetInvokingResource = function() return nil end,
-        GetConvar = function(_, fallback) return fallback end,
-        GetGameTimer = function() return 0 end,
+        IsDuplicityVersion = function()
+            return isServer
+        end,
+        GetCurrentResourceName = function()
+            return 'kora_lib'
+        end,
+        GetInvokingResource = function()
+            return nil
+        end,
+        GetConvar = function(_, fallback)
+            return fallback
+        end,
+        GetGameTimer = function()
+            return 0
+        end,
         LoadResourceFile = function(resource, path)
-            if resource == 'kora_lib' and path == 'locales/en.lua' then return englishSource end
+            if resource == 'kora_lib' and path == 'locales/en.lua' then
+                return englishSource
+            end
         end,
         RegisterCommand = function(name, handler, restricted)
             commands[name] = { handler = handler, restricted = restricted }
         end,
-        CreateThread = function(fn) fn() end,
+        CreateThread = function(fn)
+            fn()
+        end,
         Wait = function() end,
-        print = function(line) output[#output + 1] = line end,
-        json = { decode = function(source)
-            harness.assertEqual(source, '{"value":7}')
-            return { value = 7 }
-        end },
+        print = function(line)
+            output[#output + 1] = line
+        end,
+        json = {
+            decode = function(source)
+                harness.assertEqual(source, '{"value":7}')
+                return { value = 7 }
+            end,
+        },
     }, { __index = _G })
     for _, path in ipairs({
-        'local/locales/shared.lua', 'build/initiate.lua', 'modules/util/shared.lua',
-        'modules/loops/shared.lua', 'modules/vehicle/shared.lua', 'modules/random/shared.lua',
-        'modules/rewards/shared.lua', 'modules/locales/shared.lua', 'modules/qa/audit.lua',
+        'local/locales/shared.lua',
+        'build/initiate.lua',
+        'modules/util/shared.lua',
+        'modules/loops/shared.lua',
+        'modules/vehicle/shared.lua',
+        'modules/random/shared.lua',
+        'modules/rewards/shared.lua',
+        'modules/locales/shared.lua',
+        'modules/qa/audit.lua',
     }) do
         assert(load(read(path), '@' .. path, 't', env))()
     end
-    env.Kora.auditFixture.unavailable = function() error('untested fixture must never run') end
+    env.Kora.auditFixture.unavailable = function()
+        error('untested fixture must never run')
+    end
     local name = isServer and 'kora_lib_audit_server' or 'kora_lib_audit_client'
     local command = commands[name]
     harness.assertEqual(command.restricted, isServer)
@@ -68,10 +94,14 @@ end)
 
 harness.test('server summary reports a failed assertion and missing locale without hiding either', function()
     local run, output, kora = setup(true)
-    kora.util.trim = function() return 'wrong' end
+    kora.util.trim = function()
+        return 'wrong'
+    end
     local translate = kora.locale.translate
     kora.locale.translate = function(resource, key, ...)
-        if key == 'app.cancel' then return key end
+        if key == 'app.cancel' then
+            return key
+        end
         return translate(resource, key, ...)
     end
     run(0, { 'summary' })

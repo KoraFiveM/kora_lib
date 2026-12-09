@@ -5,11 +5,15 @@ package.path = scriptDir .. '../?.lua;' .. package.path
 local harness = require('harness')
 
 _G.exports = { kora_lib = {} }
-_G.GetCurrentResourceName = function() return 'consumer' end
+_G.GetCurrentResourceName = function()
+    return 'consumer'
+end
 _G.GetResourceMetadata = function() end -- unpatched consumer: no kora_compat marker
 _G.AddEventHandler = function() end
 _G.LoadResourceFile = function(resource, path)
-    if resource ~= 'kora_lib' then return nil end
+    if resource ~= 'kora_lib' then
+        return nil
+    end
     local file = assert(io.open(repoRoot .. path, 'r'))
     local source = file:read('*a')
     file:close()

@@ -23,23 +23,32 @@ local function defaultRateLimit(name)
     local cfg = Config and Config.guard
     local default
     if type(cfg) == 'table' then
-        if cfg.rateLimits == false then return nil end
+        if cfg.rateLimits == false then
+            return nil
+        end
         default = cfg.defaultRateLimit
     end
-    if default == nil then default = DEFAULT_RATE_LIMIT end
-    if type(default) ~= 'table' then return nil end
+    if default == nil then
+        default = DEFAULT_RATE_LIMIT
+    end
+    if type(default) ~= 'table' then
+        return nil
+    end
     if type(default.exempt) == 'table' then
         for _, exempt in ipairs(default.exempt) do
-            if exempt == name then return nil end
+            if exempt == name then
+                return nil
+            end
         end
     end
     if type(default.exemptPrefixes) == 'table' then
         for _, prefix in ipairs(default.exemptPrefixes) do
-            if name:sub(1, #prefix) == prefix then return nil end
+            if name:sub(1, #prefix) == prefix then
+                return nil
+            end
         end
     end
-    return { max = default.max or DEFAULT_RATE_LIMIT.max, window = default.window or DEFAULT_RATE_LIMIT.window },
-        true
+    return { max = default.max or DEFAULT_RATE_LIMIT.max, window = default.window or DEFAULT_RATE_LIMIT.window }, true
 end
 
 local function normalizeRateLimit(opts, name)
@@ -47,13 +56,21 @@ local function normalizeRateLimit(opts, name)
         assert(type(opts) == 'table', KoraLang('Local.Events.registration_options_must_be_table'))
     end
     local limit = opts and opts.rateLimit
-    if limit == nil then return defaultRateLimit(name) end
-    if limit == false then return nil end
+    if limit == nil then
+        return defaultRateLimit(name)
+    end
+    if limit == false then
+        return nil
+    end
     assert(type(limit) == 'table', KoraLang('Local.Events.rate_limit_table_or_false'))
-    assert(isInteger(limit.max) and limit.max >= 1 and limit.max <= MAX_RATE_LIMIT,
-        KoraLang('Local.Events.rate_limit_max', MAX_RATE_LIMIT))
-    assert(isInteger(limit.window) and limit.window > 0 and limit.window <= MAX_RATE_WINDOW,
-        KoraLang('Local.Events.rate_limit_window', MAX_RATE_WINDOW))
+    assert(
+        isInteger(limit.max) and limit.max >= 1 and limit.max <= MAX_RATE_LIMIT,
+        KoraLang('Local.Events.rate_limit_max', MAX_RATE_LIMIT)
+    )
+    assert(
+        isInteger(limit.window) and limit.window > 0 and limit.window <= MAX_RATE_WINDOW,
+        KoraLang('Local.Events.rate_limit_window', MAX_RATE_WINDOW)
+    )
     return { max = limit.max, window = limit.window }
 end
 
@@ -71,30 +88,46 @@ local function pruneTimestamps(bucket, cutoff)
 end
 
 local function scheduleBucketCleanup(name, src, bucket, limit, delay)
-    if bucket.cleanupScheduled then return end
+    if bucket.cleanupScheduled then
+        return
+    end
     bucket.cleanupScheduled = true
 
     SetTimeout(delay, function()
         local bySource = rateBuckets[name]
-        if not bySource or bySource[src] ~= bucket then return end
+        if not bySource or bySource[src] ~= bucket then
+            return
+        end
 
         local count = pruneTimestamps(bucket, GetGameTimer() - limit.window)
         if count == 0 then
             bySource[src] = nil
-            if next(bySource) == nil then rateBuckets[name] = nil end
+            if next(bySource) == nil then
+                rateBuckets[name] = nil
+            end
             return
         end
 
         bucket.cleanupScheduled = false
-        scheduleBucketCleanup(name, src, bucket, limit,
-            math.max(1, math.ceil(limit.window - (GetGameTimer() - bucket.timestamps[bucket.head]))))
+        scheduleBucketCleanup(
+            name,
+            src,
+            bucket,
+            limit,
+            math.max(1, math.ceil(limit.window - (GetGameTimer() - bucket.timestamps[bucket.head])))
+        )
     end)
 end
 
 local function consumeRateLimit(name, src, limit)
-    if not limit then return true end
+    if not limit then
+        return true
+    end
     local bySource = rateBuckets[name]
-    if not bySource then bySource = {}; rateBuckets[name] = bySource end
+    if not bySource then
+        bySource = {}
+        rateBuckets[name] = bySource
+    end
 
     local bucket = bySource[src]
     if not bucket then
@@ -140,8 +173,7 @@ function Kora.events.register(name, handler, opts)
 
     local previousOwner = eventOwnership.owner(name)
     if previousOwner and previousOwner ~= owner then
-        Kora.logging.warn('lib.server.diagnostic', KoraLang(
-            'Local.Events.overwritten', name, previousOwner, owner))
+        Kora.logging.warn('lib.server.diagnostic', KoraLang('Local.Events.overwritten', name, previousOwner, owner))
     end
 
     registry[name] = { handler = handler, rateLimit = rateLimit, defaulted = isDefaultLimit }
@@ -155,7 +187,9 @@ end
 function Kora.events.unregister(name)
     Kora.events.assertName(name)
     local invoker = GetInvokingResource()
-    if invoker and eventOwnership.owner(name) ~= invoker then return false end
+    if invoker and eventOwnership.owner(name) ~= invoker then
+        return false
+    end
     registry[name] = nil
     clearRateLimit(name)
     eventOwnership.untrack(name)
@@ -164,11 +198,12 @@ end
 
 local function acceptHandshake(responseEvent)
     local src = source
-    if type(src) ~= "number" or src < 1 or src % 1 ~= 0 or src ~= src
-        or src == math.huge or src == -math.huge then
+    if type(src) ~= 'number' or src < 1 or src % 1 ~= 0 or src ~= src or src == math.huge or src == -math.huge then
         return
     end
-    if not consumeRateLimit(events.handshake, src, HANDSHAKE_LIMIT) then return end
+    if not consumeRateLimit(events.handshake, src, HANDSHAKE_LIMIT) then
+        return
+    end
     local token = generateToken()
 
     tokens[src] = token
@@ -176,29 +211,37 @@ local function acceptHandshake(responseEvent)
     TriggerClientEvent(responseEvent, src, token)
 end
 
-RegisterNetEvent(events.handshake, function() acceptHandshake(events.handshakeResponse) end)
+RegisterNetEvent(events.handshake, function()
+    acceptHandshake(events.handshakeResponse)
+end)
 
 local function dispatchGateway(token, name, ...)
     local src = source
 
-    if type(src) ~= "number" or src < 1 or src % 1 ~= 0 or src ~= src
-        or src == math.huge or src == -math.huge then
+    if type(src) ~= 'number' or src < 1 or src % 1 ~= 0 or src ~= src or src == math.huge or src == -math.huge then
         return
     end
-    if type(token) ~= "string" or type(name) ~= "string" or #name > 128 then return end
-    if tokens[src] ~= token then return end
+    if type(token) ~= 'string' or type(name) ~= 'string' or #name > 128 then
+        return
+    end
+    if tokens[src] ~= token then
+        return
+    end
 
     local definition = registry[name]
-    if definition == nil then return end
+    if definition == nil then
+        return
+    end
     if not consumeRateLimit(name, src, definition.rateLimit) then
-        if definition.defaulted then Kora.guard.violation(src, 'rate_limit', name) end
+        if definition.defaulted then
+            Kora.guard.violation(src, 'rate_limit', name)
+        end
         return
     end
 
     local ok, err = pcall(definition.handler, src, ...)
     if not ok then
-        Kora.logging.error('lib.server.handler_for', KoraLang(
-            'Local.Events.handler_errored', name, tostring(err)))
+        Kora.logging.error('lib.server.handler_for', KoraLang('Local.Events.handler_errored', name, tostring(err)))
     end
 end
 
@@ -208,7 +251,9 @@ AddEventHandler('playerDropped', function()
     tokens[source] = nil
     for name, bySource in pairs(rateBuckets) do
         bySource[source] = nil
-        if next(bySource) == nil then rateBuckets[name] = nil end
+        if next(bySource) == nil then
+            rateBuckets[name] = nil
+        end
     end
 end)
 
@@ -220,8 +265,7 @@ end)
 ---@param ... any
 function Kora.events.push(target, name, ...)
     Kora.events.assertName(name)
-    assert(target == -1 or (isInteger(target) and target >= 1),
-        KoraLang('Local.Events.target_must_be_valid'))
+    assert(target == -1 or (isInteger(target) and target >= 1), KoraLang('Local.Events.target_must_be_valid'))
 
     TriggerClientEvent(events.push, target, name, ...)
 end

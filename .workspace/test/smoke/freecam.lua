@@ -7,28 +7,62 @@ local mocks = require('mocks')
 local net = mocks.install()
 
 local input, frozen, rendered = {}, false, false
-function _G.GetGameplayCamCoord() return { x = 0, y = 0, z = 0 } end
-function _G.GetGameplayCamRot() return { x = 0, y = 0, z = 0 } end
-function _G.GetGameplayCamFov() return 60.0 end
-function _G.PlayerPedId() return 1 end
-function _G.CreateCamWithParams() return 1 end
-function _G.DoesCamExist() return true end
+function _G.GetGameplayCamCoord()
+    return { x = 0, y = 0, z = 0 }
+end
+function _G.GetGameplayCamRot()
+    return { x = 0, y = 0, z = 0 }
+end
+function _G.GetGameplayCamFov()
+    return 60.0
+end
+function _G.PlayerPedId()
+    return 1
+end
+function _G.CreateCamWithParams()
+    return 1
+end
+function _G.DoesCamExist()
+    return true
+end
 function _G.DestroyCam() end
 function _G.SetCamActive() end
 function _G.SetCamCoord() end
 function _G.SetCamRot() end
-function _G.RenderScriptCams(value) rendered = value end
-function _G.FreezeEntityPosition(_, value) frozen = value end
+function _G.RenderScriptCams(value)
+    rendered = value
+end
+function _G.FreezeEntityPosition(_, value)
+    frozen = value
+end
 local airborne = false
-function _G.IsPedFalling() return airborne end
-function _G.IsPedJumping() return false end
-function _G.IsPedRagdoll() return false end
-function _G.IsEntityInAir() return false end
-function _G.IsPedInParachuteFreeFall() return false end
-function _G.GetDisabledControlNormal(_, control) return input[control] or 0.0 end
-function _G.IsControlPressed() return false end
-function _G.GetFrameTime() return 0.1 end
-function _G.IsDisabledControlPressed(_, control) return input[control] == true end
+function _G.IsPedFalling()
+    return airborne
+end
+function _G.IsPedJumping()
+    return false
+end
+function _G.IsPedRagdoll()
+    return false
+end
+function _G.IsEntityInAir()
+    return false
+end
+function _G.IsPedInParachuteFreeFall()
+    return false
+end
+function _G.GetDisabledControlNormal(_, control)
+    return input[control] or 0.0
+end
+function _G.IsControlPressed()
+    return false
+end
+function _G.GetFrameTime()
+    return 0.1
+end
+function _G.IsDisabledControlPressed(_, control)
+    return input[control] == true
+end
 function _G.DisableControlAction() end
 
 dofile(repoRoot .. 'config.lua')
@@ -77,8 +111,15 @@ harness.test('freecam never freezes an airborne ped and honours Config.freecam.f
 end)
 
 harness.test('freecam validates zones and cleans up when its owner stops', function()
-    harness.assertThrows(function() Kora.freecam.start({ zone = {} }) end)
-    local cam = assert(Kora.freecam.start({ zone = { contains = function() return true end } }))
+    harness.assertThrows(function()
+        Kora.freecam.start({ zone = {} })
+    end)
+    local cam =
+        assert(Kora.freecam.start({ zone = {
+            contains = function()
+                return true
+            end,
+        } }))
     harness.assertFalse(Kora.freecam.start())
     net.fire('onClientResourceStop', 'kora_lib_test')
     harness.assertFalse(cam.isActive())
@@ -88,7 +129,8 @@ end)
 harness.test('focus can be cleared and reacquired without changing handle contracts', function()
     input[1], input[2] = 0.5, 0.2
     local cam = assert(Kora.freecam.start({
-        focusCoords = { x = 0, y = 1, z = 0 }, lookSensitivity = 10,
+        focusCoords = { x = 0, y = 1, z = 0 },
+        lookSensitivity = 10,
     }))
     harness.assertEqual(cam.getRotation().yaw, 0)
     harness.assertEqual(cam.getRotation().pitch, 0)
@@ -96,9 +138,15 @@ harness.test('focus can be cleared and reacquired without changing handle contra
     local focus = { x = 1, y = 0, z = 0 }
     harness.assertTrue(cam.setFocus(focus))
     focus.x, focus.y = 0, 1
-    harness.assertThrows(function() cam.setFocus(false) end)
-    harness.assertThrows(function() cam.setFocus({ x = 0, y = 1 }) end)
-    harness.assertThrows(function() cam.setFocus({ x = 0 / 0, y = 1, z = 0 }) end)
+    harness.assertThrows(function()
+        cam.setFocus(false)
+    end)
+    harness.assertThrows(function()
+        cam.setFocus({ x = 0, y = 1 })
+    end)
+    harness.assertThrows(function()
+        cam.setFocus({ x = 0 / 0, y = 1, z = 0 })
+    end)
     net.step()
     harness.assertEqual(cam.getRotation().yaw, 270, 'focus coordinates must remain a validated copy')
     harness.assertEqual(cam.getRotation().pitch, 0)

@@ -1,9 +1,23 @@
-if type(Config) == 'table' and type(GetCurrentResourceName) == 'function' and GetCurrentResourceName() == 'kora_lib' then
+if
+    type(Config) == 'table'
+    and type(GetCurrentResourceName) == 'function'
+    and GetCurrentResourceName() == 'kora_lib'
+then
     local source = assert(LoadResourceFile('kora_lib', 'modules/config/consumer.lua'))
     local factory = assert(load(source, '@@kora_lib/modules/config/consumer.lua', 't', _ENV))()
     local bridge = factory(exports.kora_lib)
     if type(Config.Bridge) == 'table' then
-        for _, area in ipairs({ 'banking', 'bossmenu', 'clothing', 'dispatch', 'doorlock', 'fuel', 'helptext', 'notify', 'vehiclekeys' }) do
+        for _, area in ipairs({
+            'banking',
+            'bossmenu',
+            'clothing',
+            'dispatch',
+            'doorlock',
+            'fuel',
+            'helptext',
+            'notify',
+            'vehiclekeys',
+        }) do
             local provider = Config.Bridge[area]
             if type(provider) == 'string' then
                 Config.Bridge[area] = bridge.string(provider, {

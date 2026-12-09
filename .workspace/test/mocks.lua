@@ -15,7 +15,9 @@ M.SOURCE = 1
 ---@return table | nil entry
 function M.lastEntry(entries, name)
     for i = #entries, 1, -1 do
-        if entries[i].name == name then return entries[i] end
+        if entries[i].name == name then
+            return entries[i]
+        end
     end
     return nil
 end
@@ -52,7 +54,9 @@ function M.install()
 
     function _G.RemoveEventHandler(id)
         local handler = eventHandlerIds[id]
-        if not handler then return end
+        if not handler then
+            return
+        end
         eventHandlerIds[id] = nil
         local handlers = eventHandlers[handler.name]
         for index = 1, #handlers do
@@ -73,14 +77,22 @@ function M.install()
     function _G.ExecuteCommand(command)
         table.insert(executedCommands, command)
         local args = {}
-        for word in tostring(command):gmatch("%S+") do args[#args + 1] = word end
+        for word in tostring(command):gmatch('%S+') do
+            args[#args + 1] = word
+        end
         local handler = commands[args[1]]
-        if handler then handler(_G.source or 0, { table.unpack(args, 2) }, command) end
+        if handler then
+            handler(_G.source or 0, { table.unpack(args, 2) }, command)
+        end
     end
 
     function _G.TriggerEvent(name, ...)
-        for _, fn in ipairs(eventHandlers[name] or {}) do fn(...) end
-        for _, fn in ipairs(netHandlers[name] or {}) do fn(...) end
+        for _, fn in ipairs(eventHandlers[name] or {}) do
+            fn(...)
+        end
+        for _, fn in ipairs(netHandlers[name] or {}) do
+            fn(...)
+        end
     end
 
     function _G.TriggerServerEvent(name, ...)
@@ -89,7 +101,9 @@ function M.install()
         local previousSource = _G.source
         _G.source = M.SOURCE
 
-        for _, fn in ipairs(netHandlers[name] or {}) do fn(...) end
+        for _, fn in ipairs(netHandlers[name] or {}) do
+            fn(...)
+        end
 
         _G.source = previousSource
     end
@@ -101,7 +115,9 @@ function M.install()
     function _G.TriggerClientEvent(name, target, ...)
         table.insert(triggeredClientEvents, { name = name, target = target, ... })
 
-        for _, fn in ipairs(netHandlers[name] or {}) do fn(...) end
+        for _, fn in ipairs(netHandlers[name] or {}) do
+            fn(...)
+        end
     end
 
     function _G.CreateThread(fn)
@@ -110,7 +126,7 @@ function M.install()
 
         local ok, err = coroutine.resume(co)
         if not ok then
-            error(("CreateThread body errored: %s"):format(tostring(err)), 0)
+            error(('CreateThread body errored: %s'):format(tostring(err)), 0)
         end
     end
 
@@ -132,12 +148,20 @@ function M.install()
     end
 
     function _G.GetCurrentResourceName()
-        return "kora_lib_test"
+        return 'kora_lib_test'
     end
 
-    function _G.GetConvar(_, default) return default end
-    function _G.IsDuplicityVersion() return false end
-    _G.json = { encode = function() return '{}' end }
+    function _G.GetConvar(_, default)
+        return default
+    end
+    function _G.IsDuplicityVersion()
+        return false
+    end
+    _G.json = {
+        encode = function()
+            return '{}'
+        end,
+    }
 
     function _G.GetConvarInt(_, default)
         return default
@@ -155,27 +179,43 @@ function M.install()
     promiseMt.__index = promiseMt
 
     function promiseMt:resolve(value)
-        if self.state ~= "pending" then return end
-        self.state = "resolved"
+        if self.state ~= 'pending' then
+            return
+        end
+        self.state = 'resolved'
         self.value = value
-        for _, cb in ipairs(self.onResolved) do cb(value) end
+        for _, cb in ipairs(self.onResolved) do
+            cb(value)
+        end
     end
 
     function promiseMt:reject(err)
-        if self.state ~= "pending" then return end
-        self.state = "rejected"
+        if self.state ~= 'pending' then
+            return
+        end
+        self.state = 'rejected'
         self.value = err
-        for _, cb in ipairs(self.onRejected) do cb(err) end
+        for _, cb in ipairs(self.onRejected) do
+            cb(err)
+        end
     end
 
     function promiseMt:next(onResolved, onRejected)
-        if self.state == "resolved" then
-            if onResolved then onResolved(self.value) end
-        elseif self.state == "rejected" then
-            if onRejected then onRejected(self.value) end
+        if self.state == 'resolved' then
+            if onResolved then
+                onResolved(self.value)
+            end
+        elseif self.state == 'rejected' then
+            if onRejected then
+                onRejected(self.value)
+            end
         else
-            if onResolved then table.insert(self.onResolved, onResolved) end
-            if onRejected then table.insert(self.onRejected, onRejected) end
+            if onResolved then
+                table.insert(self.onResolved, onResolved)
+            end
+            if onRejected then
+                table.insert(self.onRejected, onRejected)
+            end
         end
 
         return self
@@ -187,25 +227,39 @@ function M.install()
 
     _G.promise = {
         new = function()
-            return setmetatable({ state = "pending", onResolved = {}, onRejected = {} }, promiseMt)
+            return setmetatable({ state = 'pending', onResolved = {}, onRejected = {} }, promiseMt)
         end,
     }
 
-    for _, name in ipairs({ 'IsPedFalling', 'IsPedJumping', 'IsPedRagdoll', 'IsEntityInAir', 'IsPedInParachuteFreeFall' }) do
-        _G[name] = _G[name] or function() return false end
+    for _, name in ipairs({
+        'IsPedFalling',
+        'IsPedJumping',
+        'IsPedRagdoll',
+        'IsEntityInAir',
+        'IsPedInParachuteFreeFall',
+    }) do
+        _G[name] = _G[name] or function()
+            return false
+        end
     end
 
     _G.Citizen = {
         Await = function(p)
-            if p.state == "resolved" then return p.value end
-            if p.state == "rejected" then error(p.value, 0) end
-            error("mock Citizen.Await: promise never settled synchronously", 0)
+            if p.state == 'resolved' then
+                return p.value
+            end
+            if p.state == 'rejected' then
+                error(p.value, 0)
+            end
+            error('mock Citizen.Await: promise never settled synchronously', 0)
         end,
         -- Runs the function now, up to its first yield, like the real scheduler.
         CreateThreadNow = function(fn)
             local co = coroutine.create(fn)
             local ok, err = coroutine.resume(co)
-            if not ok then error(err, 0) end
+            if not ok then
+                error(err, 0)
+            end
         end,
     }
 
@@ -221,10 +275,10 @@ function M.install()
         end,
         step = function()
             for _, co in ipairs(threads) do
-                if coroutine.status(co) == "suspended" then
+                if coroutine.status(co) == 'suspended' then
                     local ok, err = coroutine.resume(co)
                     if not ok then
-                        error(("stepped thread errored: %s"):format(tostring(err)), 0)
+                        error(('stepped thread errored: %s'):format(tostring(err)), 0)
                     end
                 end
             end

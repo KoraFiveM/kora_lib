@@ -21,11 +21,15 @@ local function applyControls()
     if firingCount > 0 then
         DisablePlayerFiring(PlayerId(), true)
     end
-    if weaponWheelCount > 0 then HudWeaponWheelIgnoreSelection() end
+    if weaponWheelCount > 0 then
+        HudWeaponWheelIgnoreSelection()
+    end
 end
 
 local function ensureThread()
-    if threadRunning then return end
+    if threadRunning then
+        return
+    end
     threadRunning = true
 
     CreateThread(function()
@@ -39,8 +43,10 @@ local function ensureThread()
         threadRunning = false
 
         if not ok then
-            Kora.logging.error('lib.client.control_loop_stopped_after_an_error', KoraLang(
-                'Modules.Controls.loop_error', tostring(err)))
+            Kora.logging.error(
+                'lib.client.control_loop_stopped_after_an_error',
+                KoraLang('Modules.Controls.loop_error', tostring(err))
+            )
         end
     end)
 end
@@ -54,10 +60,14 @@ end
 ---@return boolean released
 releaseLease = function(leaseId, alreadyUntracked)
     local lease = leases[leaseId]
-    if not lease then return false end
+    if not lease then
+        return false
+    end
 
     leases[leaseId] = nil
-    if not alreadyUntracked then leaseRegistry.untrack(leaseId) end
+    if not alreadyUntracked then
+        leaseRegistry.untrack(leaseId)
+    end
 
     local counts = controlCounts[lease.inputGroup]
     for controlIndex = 1, #lease.controls do
@@ -70,24 +80,34 @@ releaseLease = function(leaseId, alreadyUntracked)
         end
     end
 
-    if next(counts) == nil then controlCounts[lease.inputGroup] = nil end
-    if lease.disablePlayerFiring then firingCount = firingCount - 1 end
-    if lease.ignoreWeaponWheel then weaponWheelCount = weaponWheelCount - 1 end
+    if next(counts) == nil then
+        controlCounts[lease.inputGroup] = nil
+    end
+    if lease.disablePlayerFiring then
+        firingCount = firingCount - 1
+    end
+    if lease.ignoreWeaponWheel then
+        weaponWheelCount = weaponWheelCount - 1
+    end
 
     return true
 end
 
 local function acquire(controlIds, options, owner)
     options = options == nil and {} or options
-    assert(type(options) == "table", KoraLang('Modules.Controls.options_table'))
-    assert(type(controlIds) == "table", KoraLang('Modules.Controls.ids_array'))
+    assert(type(options) == 'table', KoraLang('Modules.Controls.options_table'))
+    assert(type(controlIds) == 'table', KoraLang('Modules.Controls.ids_array'))
 
     local inputGroup = options.inputGroup == nil and 0 or options.inputGroup
     assertInteger(inputGroup, KoraLang('Modules.Controls.input_group'))
-    assert(options.disablePlayerFiring == nil or type(options.disablePlayerFiring) == "boolean",
-        KoraLang('Modules.Controls.firing_boolean'))
-    assert(options.ignoreWeaponWheel == nil or type(options.ignoreWeaponWheel) == "boolean",
-        KoraLang('Modules.Controls.weapon_wheel_boolean'))
+    assert(
+        options.disablePlayerFiring == nil or type(options.disablePlayerFiring) == 'boolean',
+        KoraLang('Modules.Controls.firing_boolean')
+    )
+    assert(
+        options.ignoreWeaponWheel == nil or type(options.ignoreWeaponWheel) == 'boolean',
+        KoraLang('Modules.Controls.weapon_wheel_boolean')
+    )
 
     local controls = {}
     local seen = {}
@@ -102,16 +122,14 @@ local function acquire(controlIds, options, owner)
 
     local keyCount = 0
     for key in pairs(controlIds) do
-        assert(type(key) == "number" and key % 1 == 0 and key >= 1,
-            KoraLang('Modules.Controls.ids_dense'))
+        assert(type(key) == 'number' and key % 1 == 0 and key >= 1, KoraLang('Modules.Controls.ids_dense'))
         keyCount = keyCount + 1
     end
     assert(keyCount == #controlIds, KoraLang('Modules.Controls.ids_dense'))
 
     local disablePlayerFiring = options.disablePlayerFiring == true
     local ignoreWeaponWheel = options.ignoreWeaponWheel == true
-    assert(#controls > 0 or disablePlayerFiring or ignoreWeaponWheel,
-        KoraLang('Modules.Controls.suppression_required'))
+    assert(#controls > 0 or disablePlayerFiring or ignoreWeaponWheel, KoraLang('Modules.Controls.suppression_required'))
 
     nextLeaseId = nextLeaseId + 1
     local leaseId = nextLeaseId
@@ -133,8 +151,12 @@ local function acquire(controlIds, options, owner)
         counts[control] = (counts[control] or 0) + 1
     end
 
-    if disablePlayerFiring then firingCount = firingCount + 1 end
-    if ignoreWeaponWheel then weaponWheelCount = weaponWheelCount + 1 end
+    if disablePlayerFiring then
+        firingCount = firingCount + 1
+    end
+    if ignoreWeaponWheel then
+        weaponWheelCount = weaponWheelCount + 1
+    end
 
     leaseRegistry.track(owner or GetInvokingResource() or GetCurrentResourceName(), leaseId)
 
@@ -174,7 +196,9 @@ end
 ---@param leaseId integer
 ---@return boolean released False when the lease was unknown or already released.
 function Kora.controls.release(leaseId)
-    if not isInteger(leaseId) or leaseId < 1 then return false end
+    if not isInteger(leaseId) or leaseId < 1 then
+        return false
+    end
     if leaseRegistry.owner(leaseId) ~= (GetInvokingResource() or GetCurrentResourceName()) then
         return false
     end
@@ -186,6 +210,8 @@ end
 ---@return boolean released
 function Kora.compat.releaseControlLease(leaseId, owner)
     assert(type(owner) == 'string' and owner ~= '', KoraLang('Modules.Controls.owner_invalid'))
-    if not isInteger(leaseId) or leaseId < 1 or leaseRegistry.owner(leaseId) ~= owner then return false end
+    if not isInteger(leaseId) or leaseId < 1 or leaseRegistry.owner(leaseId) ~= owner then
+        return false
+    end
     return releaseLease(leaseId)
 end

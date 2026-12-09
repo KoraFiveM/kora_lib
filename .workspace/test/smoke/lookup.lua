@@ -21,21 +21,34 @@ end
 
 local function jsonEncode(value)
     local kind = type(value)
-    if kind == 'nil' then return 'null' end
-    if kind == 'number' or kind == 'boolean' then return tostring(value) end
-    if kind == 'string' then return string.format('%q', value) end
-    if kind ~= 'table' then error('unsupported JSON fixture value') end
+    if kind == 'nil' then
+        return 'null'
+    end
+    if kind == 'number' or kind == 'boolean' then
+        return tostring(value)
+    end
+    if kind == 'string' then
+        return string.format('%q', value)
+    end
+    if kind ~= 'table' then
+        error('unsupported JSON fixture value')
+    end
 
     local count, highest, array = 0, 0, true
     for key in pairs(value) do
         count = count + 1
-        if type(key) ~= 'number' or key % 1 ~= 0 or key < 1 then array = false
-        else highest = math.max(highest, key) end
+        if type(key) ~= 'number' or key % 1 ~= 0 or key < 1 then
+            array = false
+        else
+            highest = math.max(highest, key)
+        end
     end
     array = array and highest == count
     local parts = {}
     if array then
-        for index = 1, highest do parts[#parts + 1] = jsonEncode(value[index]) end
+        for index = 1, highest do
+            parts[#parts + 1] = jsonEncode(value[index])
+        end
         return '[' .. table.concat(parts, ',') .. ']'
     end
     for key, entry in pairs(value) do
@@ -51,7 +64,9 @@ dofile(repoRoot .. 'modules/logging/shared.lua')
 dofile(repoRoot .. 'modules/util/shared.lua')
 dofile(repoRoot .. 'modules/loops/shared.lua')
 
-local function hash(name) return joaat(name:lower()) % 4294967296 end
+local function hash(name)
+    return joaat(name:lower()) % 4294967296
+end
 local hashes = {
     vehicle = hash('test_vehicle'),
     ped = hash('test_ped'),
@@ -64,18 +79,27 @@ local hashes = {
 }
 
 local bundles = {
-    ['modules/lookup/data/vehicle.lua'] = ('return {[%d]={"test_vehicle","Test Vehicle","TEST_VEHICLE","sports","fixture","TEST","car",2},[%d]={"shared_model"},[4294967295]={"signed_test"}}')
-        :format(hashes.vehicle, hashes.shared),
-    ['modules/lookup/data/ped.lua'] = ('return {[%d]={"test_ped","Test Ped","TEST_PED","civilian","fixture","CIVMALE"},[%d]={"shared_model_ped"}}')
-        :format(hashes.ped, hashes.shared),
-    ['modules/lookup/data/object.lua'] = ('return {[%d]={"test_object"},[%d]={{"collision_one"},{"collision_two"}}}')
-        :format(hashes.object, hashes.collision),
-    ['modules/lookup/data/weapon.lua'] = ('return {[%d]={"WEAPON_TEST","Test Weapon","WT_TEST","GROUP_TEST","fixture","W_TEST","BULLET"}}')
-        :format(hashes.weapon),
-    ['modules/lookup/data/weapon_component.lua'] = ('return {[%d]={"COMPONENT_TEST","Test Component","WCT_TEST",nil,"fixture",{"WEAPON_TEST"},"clip","gun_root"}}')
-        :format(hashes.component),
-    ['modules/lookup/data/pickup.lua'] = ('return {[%d]={"PICKUP_TEST",nil,nil,nil,nil,"P_TEST"}}')
-        :format(hashes.pickup),
+    ['modules/lookup/data/vehicle.lua'] = ('return {[%d]={"test_vehicle","Test Vehicle","TEST_VEHICLE","sports","fixture","TEST","car",2},[%d]={"shared_model"},[4294967295]={"signed_test"}}'):format(
+        hashes.vehicle,
+        hashes.shared
+    ),
+    ['modules/lookup/data/ped.lua'] = ('return {[%d]={"test_ped","Test Ped","TEST_PED","civilian","fixture","CIVMALE"},[%d]={"shared_model_ped"}}'):format(
+        hashes.ped,
+        hashes.shared
+    ),
+    ['modules/lookup/data/object.lua'] = ('return {[%d]={"test_object"},[%d]={{"collision_one"},{"collision_two"}}}'):format(
+        hashes.object,
+        hashes.collision
+    ),
+    ['modules/lookup/data/weapon.lua'] = ('return {[%d]={"WEAPON_TEST","Test Weapon","WT_TEST","GROUP_TEST","fixture","W_TEST","BULLET"}}'):format(
+        hashes.weapon
+    ),
+    ['modules/lookup/data/weapon_component.lua'] = ('return {[%d]={"COMPONENT_TEST","Test Component","WCT_TEST",nil,"fixture",{"WEAPON_TEST"},"clip","gun_root"}}'):format(
+        hashes.component
+    ),
+    ['modules/lookup/data/pickup.lua'] = ('return {[%d]={"PICKUP_TEST",nil,nil,nil,nil,"P_TEST"}}'):format(
+        hashes.pickup
+    ),
 }
 local loadCounts = {}
 _G.LoadResourceFile = function(_, path)
@@ -152,27 +176,54 @@ harness.test('model and hash collisions return sorted candidates', function()
 end)
 
 harness.test('invalid inputs assert instead of becoming accidental names', function()
-    harness.assertThrows(function() Kora.lookup.get('unknown', 1) end)
-    harness.assertThrows(function() Kora.lookup.get('vehicle', '') end)
-    harness.assertThrows(function() Kora.lookup.get('vehicle', '0xZZ') end)
-    harness.assertThrows(function() Kora.lookup.get('vehicle', '1.5') end)
-    harness.assertThrows(function() Kora.lookup.get('vehicle', 1.5) end)
-    harness.assertThrows(function() Kora.lookup.get('vehicle', 4294967296) end)
-    harness.assertThrows(function() Kora.lookup.model('x', 'weapon') end)
-    harness.assertThrows(function() Kora.lookup.preload('unknown') end)
-    harness.assertThrows(function() Kora.lookup.preload({ [2] = 'vehicle' }) end)
-    harness.assertThrows(function() Kora.lookup.preload({ vehicle = true }) end)
+    harness.assertThrows(function()
+        Kora.lookup.get('unknown', 1)
+    end)
+    harness.assertThrows(function()
+        Kora.lookup.get('vehicle', '')
+    end)
+    harness.assertThrows(function()
+        Kora.lookup.get('vehicle', '0xZZ')
+    end)
+    harness.assertThrows(function()
+        Kora.lookup.get('vehicle', '1.5')
+    end)
+    harness.assertThrows(function()
+        Kora.lookup.get('vehicle', 1.5)
+    end)
+    harness.assertThrows(function()
+        Kora.lookup.get('vehicle', 4294967296)
+    end)
+    harness.assertThrows(function()
+        Kora.lookup.model('x', 'weapon')
+    end)
+    harness.assertThrows(function()
+        Kora.lookup.preload('unknown')
+    end)
+    harness.assertThrows(function()
+        Kora.lookup.preload({ [2] = 'vehicle' })
+    end)
+    harness.assertThrows(function()
+        Kora.lookup.preload({ vehicle = true })
+    end)
 end)
 
 harness.test('overlay publication changes pending misses to not_found and enriches base records', function()
     local custom = {
         vehicle = {
-            [hashes.vehicle] = {{
-                namespace = 'vehicle', hash = hashes.vehicle, signedHash = hashes.vehicle,
-                hexHash = ('0x%08X'):format(hashes.vehicle), name = 'test_vehicle',
-                label = 'Overridden Vehicle', source = 'custom', resources = { 'fixture_resource' },
-                metadata = { seats = 4 },
-            }},
+            [hashes.vehicle] = {
+                {
+                    namespace = 'vehicle',
+                    hash = hashes.vehicle,
+                    signedHash = hashes.vehicle,
+                    hexHash = ('0x%08X'):format(hashes.vehicle),
+                    name = 'test_vehicle',
+                    label = 'Overridden Vehicle',
+                    source = 'custom',
+                    resources = { 'fixture_resource' },
+                    metadata = { seats = 4 },
+                },
+            },
         },
     }
     coreState.setOverlay(custom, 1)
@@ -214,7 +265,9 @@ local directories = {
 }
 io.readdir = function(path)
     local entries = directories[path]
-    if entries == nil then error('not a directory') end
+    if entries == nil then
+        error('not a directory')
+    end
     local position = 0
     return {
         lines = function()
@@ -238,7 +291,9 @@ local resourceFiles = {
 
 local oldLoadResourceFile = LoadResourceFile
 _G.LoadResourceFile = function(resource, path)
-    if resource == 'kora_lib_test' then return bundles[path] end
+    if resource == 'kora_lib_test' then
+        return bundles[path]
+    end
     return resourceFiles[resource .. ':' .. path]
 end
 
@@ -255,18 +310,28 @@ local overrides = {
     },
 }
 _G.json = {
-    decode = function(raw) return overrides[raw] end,
+    decode = function(raw)
+        return overrides[raw]
+    end,
     encode = jsonEncode,
 }
-_G.GetNumResources = function() return 2 end
-_G.GetResourceByFindIndex = function(index) return ({ 'fixture_a', 'fixture_b' })[index + 1] end
+_G.GetNumResources = function()
+    return 2
+end
+_G.GetResourceByFindIndex = function(index)
+    return ({ 'fixture_a', 'fixture_b' })[index + 1]
+end
 
 local registeredRequest
-Kora.events.register = function(_, handler) registeredRequest = handler end
+Kora.events.register = function(_, handler)
+    registeredRequest = handler
+end
 Kora.events.push = function() end
 
 local warnings, realPrint = {}, print
-_G.print = function(message) warnings[#warnings + 1] = tostring(message) end
+_G.print = function(message)
+    warnings[#warnings + 1] = tostring(message)
+end
 dofile(repoRoot .. 'modules/lookup/server.lua')
 local scannerState = Kora.lookup._state
 local scannedOverlay, scannedTotal = scannerState.scanAll()
@@ -275,7 +340,9 @@ _G.print = realPrint
 
 local function warningContains(fragment)
     for _, warning in ipairs(warnings) do
-        if warning:find(fragment, 1, true) then return true end
+        if warning:find(fragment, 1, true) then
+            return true
+        end
     end
     return false
 end
@@ -333,11 +400,15 @@ end)
 harness.test('scanner caps directory traversal for an oversized resource', function()
     local originalEntries = directories['@fixture_b/stream']
     local oversizedEntries = {}
-    for index = 1, 4097 do oversizedEntries[index] = ('large_%d.ydr'):format(index) end
+    for index = 1, 4097 do
+        oversizedEntries[index] = ('large_%d.ydr'):format(index)
+    end
     directories['@fixture_b/stream'] = oversizedEntries
 
     local scanWarnings, currentPrint = {}, print
-    _G.print = function(message) scanWarnings[#scanWarnings + 1] = tostring(message) end
+    _G.print = function(message)
+        scanWarnings[#scanWarnings + 1] = tostring(message)
+    end
     local records = scannerState.scanResource('fixture_b')
     _G.print = currentPrint
     directories['@fixture_b/stream'] = originalEntries
@@ -355,20 +426,31 @@ end)
 
 harness.test('server batches remain below 24 KiB with payload headroom', function()
     local largeOverlay = {}
-    for _, namespace in ipairs(scannerState.namespaceOrder) do largeOverlay[namespace] = {} end
+    for _, namespace in ipairs(scannerState.namespaceOrder) do
+        largeOverlay[namespace] = {}
+    end
     for index = 1, 400 do
         local name = 'large_custom_' .. index
         local modelHash = actualJoaat(name)
         local resources = { 'fixture_a' }
         if index == 1 then
             resources = {}
-            for resourceIndex = 1, 80 do resources[resourceIndex] = 'fixture_' .. resourceIndex end
+            for resourceIndex = 1, 80 do
+                resources[resourceIndex] = 'fixture_' .. resourceIndex
+            end
         end
-        largeOverlay.object[modelHash] = {{
-            namespace = 'object', hash = modelHash, signedHash = modelHash,
-            hexHash = ('0x%08X'):format(modelHash), name = name,
-            label = string.rep('x', 180), source = 'custom', resources = resources,
-        }}
+        largeOverlay.object[modelHash] = {
+            {
+                namespace = 'object',
+                hash = modelHash,
+                signedHash = modelHash,
+                hexHash = ('0x%08X'):format(modelHash),
+                name = name,
+                label = string.rep('x', 180),
+                source = 'custom',
+                resources = resources,
+            },
+        }
     end
     scannerState.setOverlay(largeOverlay, 4)
     local batches = scannerState.buildBatches()
@@ -404,11 +486,18 @@ for _, namespace in ipairs({ 'vehicle', 'ped', 'object', 'weapon', 'weapon_compo
     clientBundles['modules/lookup/data/' .. namespace .. '.lua'] = 'return {}'
 end
 clientBundles['modules/lookup/data/object.lua'] = ('return {[%d]={"client_base"}}'):format(clientBaseHash)
-_G.LoadResourceFile = function(_, path) return clientBundles[path] end
+_G.LoadResourceFile = function(_, path)
+    return clientBundles[path]
+end
 
 local pushHandler, requests = nil, 0
-Kora.events.onPush = function(_, handler) pushHandler = handler end
-Kora.events.trigger = function() requests = requests + 1; return true end
+Kora.events.onPush = function(_, handler)
+    pushHandler = handler
+end
+Kora.events.trigger = function()
+    requests = requests + 1
+    return true
+end
 dofile(repoRoot .. 'modules/lookup/shared.lua')
 dofile(repoRoot .. 'modules/lookup/client.lua')
 local clientState = Kora.lookup._state
@@ -416,8 +505,12 @@ local clientState = Kora.lookup._state
 local function customRecord(namespace, name, label)
     local modelHash = joaat(name:lower()) % 4294967296
     return {
-        namespace = namespace, hash = modelHash, name = name, label = label,
-        source = 'custom', resources = { 'server_fixture' },
+        namespace = namespace,
+        hash = modelHash,
+        name = name,
+        label = label,
+        source = 'custom',
+        resources = { 'server_fixture' },
     }
 end
 
@@ -467,7 +560,7 @@ end)
 harness.test('conflicting framing and invalid records never replace the live snapshot', function()
     pushHandler(4, 1, 2, { customRecord('object', 'partial_entry', 'Partial') })
     pushHandler(4, 2, 3, { customRecord('object', 'bad_frame', 'Bad') })
-    pushHandler(4, 2, 2, {{ namespace = 'object', name = 'wrong_hash', hash = 1 }})
+    pushHandler(4, 2, 2, { { namespace = 'object', name = 'wrong_hash', hash = 1 } })
     harness.assertEqual(clientState.overlayVersion, 3)
     harness.assertEqual(Kora.lookup.model('replacement_ped', 'ped').label, 'Replacement')
 end)

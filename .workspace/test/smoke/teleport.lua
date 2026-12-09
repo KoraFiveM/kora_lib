@@ -15,43 +15,89 @@ dofile(repoRoot .. 'modules/util/shared.lua')
 local currentPed, moved, heading, fadeOut, fadeIn = 42, nil, nil, 0, 0
 local moves, freezes, focusCleared = {}, {}, 0
 local waypoint, ground, waitingForCollision = nil, nil, false
-_G.PlayerId = function() return 1 end
-_G.GetPlayerServerId = function() return 1 end
-_G.PlayerPedId = function() return currentPed end
-_G.IsPedInAnyVehicle = function() return false end
-_G.GetVehiclePedIsIn = function() return 0 end
-_G.GetVehicleMaxNumberOfPassengers = function() return 0 end
-_G.GetPedInVehicleSeat = function() return 0 end
-_G.GetSelectedPedWeapon = function() return 0 end
-_G.GetEntityHealth = function() return 200 end
-_G.GetPedArmour = function() return 0 end
-_G.GetPlayerStamina = function() return 100 end
-_G.GetEntityCoords = function() return { x = 0, y = 0, z = 0 } end
-_G.GetEntityHeading = function() return 33 end
-_G.DoesEntityExist = function(entity) return entity == currentPed or entity == 99 end
+_G.PlayerId = function()
+    return 1
+end
+_G.GetPlayerServerId = function()
+    return 1
+end
+_G.PlayerPedId = function()
+    return currentPed
+end
+_G.IsPedInAnyVehicle = function()
+    return false
+end
+_G.GetVehiclePedIsIn = function()
+    return 0
+end
+_G.GetVehicleMaxNumberOfPassengers = function()
+    return 0
+end
+_G.GetPedInVehicleSeat = function()
+    return 0
+end
+_G.GetSelectedPedWeapon = function()
+    return 0
+end
+_G.GetEntityHealth = function()
+    return 200
+end
+_G.GetPedArmour = function()
+    return 0
+end
+_G.GetPlayerStamina = function()
+    return 100
+end
+_G.GetEntityCoords = function()
+    return { x = 0, y = 0, z = 0 }
+end
+_G.GetEntityHeading = function()
+    return 33
+end
+_G.DoesEntityExist = function(entity)
+    return entity == currentPed or entity == 99
+end
 _G.SetEntityCoords = function(entity, x, y, z)
     moved = { entity = entity, x = x, y = y, z = z }
     moves[#moves + 1] = moved
 end
-_G.SetEntityHeading = function(entity, value) heading = { entity = entity, value = value } end
-_G.FreezeEntityPosition = function(entity, toggle) freezes[#freezes + 1] = { entity = entity, toggle = toggle } end
+_G.SetEntityHeading = function(entity, value)
+    heading = { entity = entity, value = value }
+end
+_G.FreezeEntityPosition = function(entity, toggle)
+    freezes[#freezes + 1] = { entity = entity, toggle = toggle }
+end
 _G.RequestCollisionAtCoord = function() end
-_G.IsEntityWaitingForWorldCollision = function() return waitingForCollision end
+_G.IsEntityWaitingForWorldCollision = function()
+    return waitingForCollision
+end
 _G.SetFocusPosAndVel = function() end
-_G.ClearFocus = function() focusCleared = focusCleared + 1 end
-_G.DoScreenFadeOut = function() fadeOut = fadeOut + 1 end
-_G.DoScreenFadeIn = function() fadeIn = fadeIn + 1 end
-_G.IsScreenFadedOut = function() return true end
+_G.ClearFocus = function()
+    focusCleared = focusCleared + 1
+end
+_G.DoScreenFadeOut = function()
+    fadeOut = fadeOut + 1
+end
+_G.DoScreenFadeIn = function()
+    fadeIn = fadeIn + 1
+end
+_G.IsScreenFadedOut = function()
+    return true
+end
 
 dofile(repoRoot .. 'local/resources/client.lua')
 dofile(repoRoot .. 'modules/cache/client.lua')
 dofile(repoRoot .. 'modules/visuals/client.lua')
 Kora.world.getWaypointCoords = function()
-    if waypoint then return waypoint end
+    if waypoint then
+        return waypoint
+    end
     return false, 'No waypoint is set.'
 end
 Kora.world.getGroundCoords = function()
-    if ground then return ground end
+    if ground then
+        return ground
+    end
     return false, 'Ground was not found.'
 end
 dofile(repoRoot .. 'modules/teleport/client.lua')

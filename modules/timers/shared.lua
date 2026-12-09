@@ -66,14 +66,19 @@ local function scheduleTimeout(owner, fn, delay)
 
     CreateThread(function()
         Wait(delay)
-        if record.cancelled then return end
+        if record.cancelled then
+            return
+        end
 
         Kora.timers._records[id] = nil
         registry().untrack(id)
 
         local ok, err = pcall(fn)
         if not ok then
-            Kora.logging.error('lib.shared.kora_timers_timeout_errored', ("[kora_lib] Kora.timers timeout %d (%s) errored: %s"):format(id, owner, err))
+            Kora.logging.error(
+                'lib.shared.kora_timers_timeout_errored',
+                ('[kora_lib] Kora.timers timeout %d (%s) errored: %s'):format(id, owner, err)
+            )
         end
     end)
 
@@ -90,8 +95,8 @@ end
 function Kora.timers.setInterval(fn, interval)
     local owner = GetInvokingResource() or GetCurrentResourceName()
 
-    assert(isCallable(fn), "Kora.timers.setInterval requires a callable.")
-    interval = assertInterval(interval, "Kora.timers.setInterval")
+    assert(isCallable(fn), 'Kora.timers.setInterval requires a callable.')
+    interval = assertInterval(interval, 'Kora.timers.setInterval')
 
     local id = allocateId()
     local record = { cancelled = false }
@@ -101,11 +106,16 @@ function Kora.timers.setInterval(fn, interval)
     CreateThread(function()
         while not record.cancelled do
             Wait(interval)
-            if record.cancelled then return end
+            if record.cancelled then
+                return
+            end
 
             local ok, err = pcall(fn)
             if not ok then
-                Kora.logging.error('lib.shared.kora_timers_interval_errored', ("[kora_lib] Kora.timers interval %d (%s) errored: %s"):format(id, owner, err))
+                Kora.logging.error(
+                    'lib.shared.kora_timers_interval_errored',
+                    ('[kora_lib] Kora.timers interval %d (%s) errored: %s'):format(id, owner, err)
+                )
             end
         end
     end)
@@ -121,18 +131,24 @@ end
 function Kora.timers.setTimeout(fn, delay)
     local owner = GetInvokingResource() or GetCurrentResourceName()
 
-    assert(isCallable(fn), "Kora.timers.setTimeout requires a callable.")
+    assert(isCallable(fn), 'Kora.timers.setTimeout requires a callable.')
 
-    return scheduleTimeout(owner, fn, assertInterval(delay, "Kora.timers.setTimeout"))
+    return scheduleTimeout(owner, fn, assertInterval(delay, 'Kora.timers.setTimeout'))
 end
 
 local function clearTimer(id, owner)
-    if not Kora.util.isInteger(id) then return false end
+    if not Kora.util.isInteger(id) then
+        return false
+    end
     local record = Kora.timers._records[id]
-    if not record then return false end
+    if not record then
+        return false
+    end
 
     local caller = owner or GetInvokingResource()
-    if caller and registry().owner(id) ~= caller then return false end
+    if caller and registry().owner(id) ~= caller then
+        return false
+    end
 
     record.cancelled = true
     Kora.timers._records[id] = nil
@@ -166,7 +182,7 @@ function Kora.timers.debounce(fn, wait)
     local owner = GetInvokingResource() or GetCurrentResourceName()
 
     assert(isCallable(fn), KoraLang('Modules.Timers.timers_debounce_callable'))
-    wait = assertInterval(wait, "Kora.timers.debounce")
+    wait = assertInterval(wait, 'Kora.timers.debounce')
 
     local pendingId
     local pendingArgs
@@ -176,7 +192,9 @@ function Kora.timers.debounce(fn, wait)
     ---Drops any pending run without firing it.
     ---@return boolean cancelled
     function debounced.cancel()
-        if not pendingId then return false end
+        if not pendingId then
+            return false
+        end
         clearTimer(pendingId, owner)
         pendingId = nil
         pendingArgs = nil
@@ -195,7 +213,9 @@ function Kora.timers.debounce(fn, wait)
     function debounced.run(...)
         pendingArgs = table.pack(...)
 
-        if pendingId then clearTimer(pendingId, owner) end
+        if pendingId then
+            clearTimer(pendingId, owner)
+        end
 
         pendingId = scheduleTimeout(owner, function()
             pendingId = nil
@@ -208,7 +228,7 @@ function Kora.timers.debounce(fn, wait)
     return setmetatable(debounced, {
         __call = function(_, ...)
             return debounced.run(...)
-        end
+        end,
     })
 end
 
@@ -219,7 +239,7 @@ end
 ---@return table throttled In-resource, call it like a function; from another resource use `.run(...)`. Either returns whether it ran. `.reset()` clears the cooldown.
 function Kora.timers.throttle(fn, interval)
     assert(isCallable(fn), KoraLang('Modules.Timers.timers_throttle_callable'))
-    interval = assertInterval(interval, "Kora.timers.throttle")
+    interval = assertInterval(interval, 'Kora.timers.throttle')
 
     local lastRun
 
@@ -233,7 +253,9 @@ function Kora.timers.throttle(fn, interval)
     ---Milliseconds until the next call would be allowed through; 0 when ready.
     ---@return integer
     function throttled.remaining()
-        if not lastRun then return 0 end
+        if not lastRun then
+            return 0
+        end
         local elapsed = GetGameTimer() - lastRun
         return elapsed >= interval and 0 or (interval - elapsed)
     end
@@ -245,7 +267,9 @@ function Kora.timers.throttle(fn, interval)
     function throttled.run(...)
         local now = GetGameTimer()
 
-        if lastRun and (now - lastRun) < interval then return false end
+        if lastRun and (now - lastRun) < interval then
+            return false
+        end
 
         lastRun = now
         fn(...)
@@ -255,7 +279,7 @@ function Kora.timers.throttle(fn, interval)
     return setmetatable(throttled, {
         __call = function(_, ...)
             return throttled.run(...)
-        end
+        end,
     })
 end
 
@@ -273,7 +297,9 @@ function Kora.timers.cooldown(interval)
         key = assertCooldownKey(key)
         local now = GetGameTimer()
         local previous = usedAt[key]
-        if previous and now - previous < interval then return false end
+        if previous and now - previous < interval then
+            return false
+        end
         usedAt[key] = now
         return true
     end
@@ -281,7 +307,9 @@ function Kora.timers.cooldown(interval)
     function cooldown.remaining(key)
         key = assertCooldownKey(key)
         local previous = usedAt[key]
-        if not previous then return 0 end
+        if not previous then
+            return 0
+        end
         return math.max(0, interval - (GetGameTimer() - previous))
     end
 
@@ -302,6 +330,8 @@ end
 ---@return integer
 function Kora.timers.count()
     local n = 0
-    for _ in pairs(Kora.timers._records) do n = n + 1 end
+    for _ in pairs(Kora.timers._records) do
+        n = n + 1
+    end
     return n
 end

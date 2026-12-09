@@ -10,6 +10,6 @@ function Kora.bridge.hideText(id)
     return Kora.textui.hide(id)
 end
 
-exports("bridge_drawText", Kora.bridge.drawText)
-exports("bridge_updateText", Kora.bridge.updateText)
-exports("bridge_hideText", Kora.bridge.hideText)
+exports('bridge_drawText', Kora.bridge.drawText)
+exports('bridge_updateText', Kora.bridge.updateText)
+exports('bridge_hideText', Kora.bridge.hideText)

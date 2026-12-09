@@ -1,1 +1,3 @@
-function lib.hasLoaded() return true end
+function lib.hasLoaded()
+    return true
+end

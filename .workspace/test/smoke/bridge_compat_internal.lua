@@ -34,7 +34,9 @@ harness.test('internal token generation stays opaque and validates length', func
     harness.assertEqual(#token, 32)
     harness.assertTrue(token:match('^[%w]+$') ~= nil)
     harness.assertEqual(#Kora.compat.generateToken(12), 12)
-    harness.assertThrows(function() Kora.compat.generateToken(0) end)
+    harness.assertThrows(function()
+        Kora.compat.generateToken(0)
+    end)
 end)
 
 harness.test('internal token generation does not repeat and works without os', function()

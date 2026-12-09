@@ -27,23 +27,32 @@ local function defaultRateLimit(name)
     local cfg = Config and Config.guard
     local default
     if type(cfg) == 'table' then
-        if cfg.rateLimits == false then return nil end
+        if cfg.rateLimits == false then
+            return nil
+        end
         default = cfg.defaultRateLimit
     end
-    if default == nil then default = DEFAULT_RATE_LIMIT end
-    if type(default) ~= 'table' then return nil end
+    if default == nil then
+        default = DEFAULT_RATE_LIMIT
+    end
+    if type(default) ~= 'table' then
+        return nil
+    end
     if type(default.exempt) == 'table' then
         for _, exempt in ipairs(default.exempt) do
-            if exempt == name then return nil end
+            if exempt == name then
+                return nil
+            end
         end
     end
     if type(default.exemptPrefixes) == 'table' then
         for _, prefix in ipairs(default.exemptPrefixes) do
-            if name:sub(1, #prefix) == prefix then return nil end
+            if name:sub(1, #prefix) == prefix then
+                return nil
+            end
         end
     end
-    return { max = default.max or DEFAULT_RATE_LIMIT.max, window = default.window or DEFAULT_RATE_LIMIT.window },
-        true
+    return { max = default.max or DEFAULT_RATE_LIMIT.max, window = default.window or DEFAULT_RATE_LIMIT.window }, true
 end
 
 local function normalizeRateLimit(opts, name)
@@ -51,13 +60,21 @@ local function normalizeRateLimit(opts, name)
         assert(type(opts) == 'table', KoraLang('Local.Callback.registration_options_must_be_table'))
     end
     local limit = opts and opts.rateLimit
-    if limit == nil then return defaultRateLimit(name) end
-    if limit == false then return nil end
+    if limit == nil then
+        return defaultRateLimit(name)
+    end
+    if limit == false then
+        return nil
+    end
     assert(type(limit) == 'table', KoraLang('Local.Callback.rate_limit_table_or_false'))
-    assert(isInteger(limit.max) and limit.max >= 1 and limit.max <= MAX_RATE_LIMIT,
-        KoraLang('Local.Callback.rate_limit_max', MAX_RATE_LIMIT))
-    assert(isInteger(limit.window) and limit.window > 0 and limit.window <= MAX_RATE_WINDOW,
-        KoraLang('Local.Callback.rate_limit_window', MAX_RATE_WINDOW))
+    assert(
+        isInteger(limit.max) and limit.max >= 1 and limit.max <= MAX_RATE_LIMIT,
+        KoraLang('Local.Callback.rate_limit_max', MAX_RATE_LIMIT)
+    )
+    assert(
+        isInteger(limit.window) and limit.window > 0 and limit.window <= MAX_RATE_WINDOW,
+        KoraLang('Local.Callback.rate_limit_window', MAX_RATE_WINDOW)
+    )
     return { max = limit.max, window = limit.window }
 end
 
@@ -75,30 +92,46 @@ local function pruneTimestamps(bucket, cutoff)
 end
 
 local function scheduleBucketCleanup(name, src, bucket, limit, delay)
-    if bucket.cleanupScheduled then return end
+    if bucket.cleanupScheduled then
+        return
+    end
     bucket.cleanupScheduled = true
 
     SetTimeout(delay, function()
         local bySource = rateBuckets[name]
-        if not bySource or bySource[src] ~= bucket then return end
+        if not bySource or bySource[src] ~= bucket then
+            return
+        end
 
         local count = pruneTimestamps(bucket, GetGameTimer() - limit.window)
         if count == 0 then
             bySource[src] = nil
-            if next(bySource) == nil then rateBuckets[name] = nil end
+            if next(bySource) == nil then
+                rateBuckets[name] = nil
+            end
             return
         end
 
         bucket.cleanupScheduled = false
-        scheduleBucketCleanup(name, src, bucket, limit,
-            math.max(1, math.ceil(limit.window - (GetGameTimer() - bucket.timestamps[bucket.head]))))
+        scheduleBucketCleanup(
+            name,
+            src,
+            bucket,
+            limit,
+            math.max(1, math.ceil(limit.window - (GetGameTimer() - bucket.timestamps[bucket.head])))
+        )
     end)
 end
 
 local function consumeRateLimit(name, src, limit)
-    if not limit then return true end
+    if not limit then
+        return true
+    end
     local bySource = rateBuckets[name]
-    if not bySource then bySource = {}; rateBuckets[name] = bySource end
+    if not bySource then
+        bySource = {}
+        rateBuckets[name] = bySource
+    end
 
     local bucket = bySource[src]
     if not bucket then
@@ -132,7 +165,9 @@ local function settleForExport(p)
     if GetInvokingResource() then
         Citizen.Await(p)
         local packed = p.koraLibCallbackResults
-        if packed == nil then return p.value end
+        if packed == nil then
+            return p.value
+        end
         return table.unpack(packed, 1, packed.n)
     end
     return p
@@ -161,8 +196,7 @@ function Kora.callback.register(name, handler, opts)
 
     local previousOwner = callbackOwnership.owner(name)
     if previousOwner and previousOwner ~= owner and not replace then
-        Kora.logging.warn('lib.server.diagnostic', KoraLang(
-            'Local.Callback.overwritten', name, previousOwner, owner))
+        Kora.logging.warn('lib.server.diagnostic', KoraLang('Local.Callback.overwritten', name, previousOwner, owner))
     end
 
     registry[name] = { handler = handler, rateLimit = rateLimit, defaulted = isDefaultLimit }
@@ -176,7 +210,9 @@ end
 function Kora.callback.unregister(name)
     Kora.callback.assertName(name)
     local invoker = GetInvokingResource()
-    if invoker and callbackOwnership.owner(name) ~= invoker then return false end
+    if invoker and callbackOwnership.owner(name) ~= invoker then
+        return false
+    end
     registry[name] = nil
     clearRateLimit(name)
     callbackOwnership.untrack(name)
@@ -196,7 +232,9 @@ local function request(target, name, ...)
 
     SetTimeout(Config.callback.timeout, function()
         local pending = pendingClientCallbacks[requestId]
-        if pending == nil then return end
+        if pending == nil then
+            return
+        end
 
         pendingClientCallbacks[requestId] = nil
         pending.promise:reject(KoraLang('Local.Callback.timed_out'))
@@ -236,11 +274,12 @@ end
 
 RegisterNetEvent(events.handshake, function()
     local src = source
-    if type(src) ~= "number" or src < 1 or src % 1 ~= 0 or src ~= src
-        or src == math.huge or src == -math.huge then
+    if type(src) ~= 'number' or src < 1 or src % 1 ~= 0 or src ~= src or src == math.huge or src == -math.huge then
         return
     end
-    if not consumeRateLimit(events.handshake, src, HANDSHAKE_LIMIT) then return end
+    if not consumeRateLimit(events.handshake, src, HANDSHAKE_LIMIT) then
+        return
+    end
     local token = generateToken()
 
     tokens[src] = token
@@ -251,28 +290,42 @@ end)
 RegisterNetEvent(events.invoke, function(token, requestId, name, ...)
     local src = source
 
-    if type(src) ~= "number" or src < 1 or src % 1 ~= 0 or src ~= src
-        or src == math.huge or src == -math.huge then
+    if type(src) ~= 'number' or src < 1 or src % 1 ~= 0 or src ~= src or src == math.huge or src == -math.huge then
         return
     end
-    if type(token) ~= "string" or type(requestId) ~= "number" or type(name) ~= "string" or #name > 128 then return end
-    if requestId < 1 or requestId % 1 ~= 0 or requestId ~= requestId
-        or requestId == math.huge or requestId == -math.huge then
+    if type(token) ~= 'string' or type(requestId) ~= 'number' or type(name) ~= 'string' or #name > 128 then
         return
     end
-    if tokens[src] ~= token then return end
+    if
+        requestId < 1
+        or requestId % 1 ~= 0
+        or requestId ~= requestId
+        or requestId == math.huge
+        or requestId == -math.huge
+    then
+        return
+    end
+    if tokens[src] ~= token then
+        return
+    end
 
     local definition = registry[name]
     if definition == nil then
-        TriggerClientEvent(events.response, src, requestId, false,
-            KoraLang('Local.Callback.not_registered', name))
+        TriggerClientEvent(events.response, src, requestId, false, KoraLang('Local.Callback.not_registered', name))
         return
     end
     local allowed, retryAfter = consumeRateLimit(name, src, definition.rateLimit)
     if not allowed then
-        if definition.defaulted then Kora.guard.violation(src, 'rate_limit', name) end
-        TriggerClientEvent(events.response, src, requestId, false,
-            KoraLang('Local.Callback.rate_limit_exceeded', retryAfter))
+        if definition.defaulted then
+            Kora.guard.violation(src, 'rate_limit', name)
+        end
+        TriggerClientEvent(
+            events.response,
+            src,
+            requestId,
+            false,
+            KoraLang('Local.Callback.rate_limit_exceeded', retryAfter)
+        )
         return
     end
 
@@ -280,8 +333,10 @@ RegisterNetEvent(events.invoke, function(token, requestId, name, ...)
     local ok = results[1]
 
     if not ok then
-        Kora.logging.error('lib.server.handler_for', KoraLang(
-            'Local.Callback.handler_errored_for_player', name, src, tostring(results[2])))
+        Kora.logging.error(
+            'lib.server.handler_for',
+            KoraLang('Local.Callback.handler_errored_for_player', name, src, tostring(results[2]))
+        )
         if type(results[2]) == 'string' then
             results[2] = (results[2]:gsub('^[^%s:]+%.lua:%d+: ', '', 1))
         end
@@ -292,15 +347,25 @@ end)
 
 RegisterNetEvent(events.clientResponse, function(requestId, ok, ...)
     local src = source
-    if type(requestId) ~= 'number' or requestId < 1 or requestId % 1 ~= 0 or requestId ~= requestId
-        or requestId == math.huge or requestId == -math.huge then
+    if
+        type(requestId) ~= 'number'
+        or requestId < 1
+        or requestId % 1 ~= 0
+        or requestId ~= requestId
+        or requestId == math.huge
+        or requestId == -math.huge
+    then
         return
     end
 
     local pending = pendingClientCallbacks[requestId]
 
-    if pending == nil then return end
-    if pending.target ~= src then return end
+    if pending == nil then
+        return
+    end
+    if pending.target ~= src then
+        return
+    end
 
     pendingClientCallbacks[requestId] = nil
 
@@ -318,7 +383,9 @@ AddEventHandler('playerDropped', function()
     tokens[src] = nil
     for name, bySource in pairs(rateBuckets) do
         bySource[src] = nil
-        if next(bySource) == nil then rateBuckets[name] = nil end
+        if next(bySource) == nil then
+            rateBuckets[name] = nil
+        end
     end
 
     for requestId, pending in pairs(pendingClientCallbacks) do

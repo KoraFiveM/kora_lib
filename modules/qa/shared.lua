@@ -1,14 +1,3 @@
--- Kora.qa: hooks for the kora_qa in-game test runner (see docs.md).
---
--- Everything here is a no-op until kora_qa registers a handler with
--- Kora.qa.onEvent (server) or marks the local player active (client). The
--- wrappers installed by client.lua/server.lua check one boolean before doing
--- anything else, so a server without kora_qa pays a single upvalue test per
--- wrapped call.
---
--- Internal state is shared between this file and the realm file through
--- Kora.compat.qa: build/finalise.lua never exports Kora.compat, so these
--- helpers stay private to kora_lib.
 
 local internal = {
     -- The only resource allowed to toggle run state. Handlers may be added by
@@ -24,7 +13,16 @@ local MAX_DEPTH = 4
 local MAX_KEYS = 32
 local MAX_STRING = 512
 
-internal.EVENT_TYPES = { mark = true, notify = true, nui = true, callback = true, command = true, error = true, progress = true, textui = true }
+internal.EVENT_TYPES = {
+    mark = true,
+    notify = true,
+    nui = true,
+    callback = true,
+    command = true,
+    error = true,
+    progress = true,
+    textui = true,
+}
 
 ---Returns a JSON-safe, bounded copy of `value`: no functions/userdata/cycles,
 ---vectors become {x,y,z[,w]}, strings are cut at 512 bytes, tables keep at most
@@ -35,24 +33,36 @@ internal.EVENT_TYPES = { mark = true, notify = true, nui = true, callback = true
 function internal.sanitize(value, depth)
     depth = depth or 0
     local kind = type(value)
-    if kind == 'nil' or kind == 'boolean' then return value end
+    if kind == 'nil' or kind == 'boolean' then
+        return value
+    end
     if kind == 'number' then
-        if value ~= value or value == math.huge or value == -math.huge then return nil end
+        if value ~= value or value == math.huge or value == -math.huge then
+            return nil
+        end
         return value
     end
     if kind == 'string' then
-        if #value > MAX_STRING then return value:sub(1, MAX_STRING) end
+        if #value > MAX_STRING then
+            return value:sub(1, MAX_STRING)
+        end
         return value
     end
     if kind == 'vector2' or kind == 'vector3' or kind == 'vector4' then
         return { x = value.x, y = value.y, z = value.z, w = kind == 'vector4' and value.w or nil }
     end
-    if kind ~= 'table' or depth >= MAX_DEPTH then return nil end
-    if rawget(value, '__cfx_functionReference') then return nil end
+    if kind ~= 'table' or depth >= MAX_DEPTH then
+        return nil
+    end
+    if rawget(value, '__cfx_functionReference') then
+        return nil
+    end
 
     local out, count = {}, 0
     for key, item in pairs(value) do
-        if count >= MAX_KEYS then break end
+        if count >= MAX_KEYS then
+            break
+        end
         local keyKind = type(key)
         if keyKind == 'string' or keyKind == 'number' then
             local copy = internal.sanitize(item, depth + 1)
@@ -73,7 +83,9 @@ end
 
 ---Calls every registered handler; one failing handler never blocks the others.
 function internal.dispatch(...)
-    if internal.handlerCount == 0 then return end
+    if internal.handlerCount == 0 then
+        return
+    end
     for id, handler in pairs(internal.handlers) do
         local ok, err = pcall(handler.fn, ...)
         if not ok then
@@ -102,7 +114,9 @@ end
 ---@param id integer
 ---@return boolean removed
 function Kora.qa.offEvent(id)
-    if internal.handlers[id] == nil then return false end
+    if internal.handlers[id] == nil then
+        return false
+    end
     internal.handlers[id] = nil
     internal.handlerCount = internal.handlerCount - 1
     return true
@@ -111,7 +125,9 @@ end
 ---Drops every handler owned by `resource` (called on resource stop).
 function internal.dropOwner(resource)
     for id, handler in pairs(internal.handlers) do
-        if handler.owner == resource then Kora.qa.offEvent(id) end
+        if handler.owner == resource then
+            Kora.qa.offEvent(id)
+        end
     end
 end
 

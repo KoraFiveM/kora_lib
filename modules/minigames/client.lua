@@ -8,20 +8,33 @@ local function minigameLabels()
     end
     return {
         titleAttempt = translate('Modules.Minigames.ui.title_attempt'),
-        titleLockpick = translate('Modules.Minigames.ui.title_lockpick'), titleSkillbar = translate('Modules.Minigames.ui.title_skillbar'),
-        titleCircuit = translate('Modules.Minigames.ui.title_circuit'), titleMash = translate('Modules.Minigames.ui.title_mash'),
-        titleFishing = translate('Modules.Minigames.ui.title_fishing'), titlePinpad = translate('Modules.Minigames.ui.title_pinpad'),
-        titleQuiz = translate('Modules.Minigames.ui.title_quiz'), titleWordguess = translate('Modules.Minigames.ui.title_wordguess'),
-        titleWordscramble = translate('Modules.Minigames.ui.title_wordscramble'), titleKeys = translate('Modules.Minigames.ui.title_keys'),
+        titleLockpick = translate('Modules.Minigames.ui.title_lockpick'),
+        titleSkillbar = translate('Modules.Minigames.ui.title_skillbar'),
+        titleCircuit = translate('Modules.Minigames.ui.title_circuit'),
+        titleMash = translate('Modules.Minigames.ui.title_mash'),
+        titleFishing = translate('Modules.Minigames.ui.title_fishing'),
+        titlePinpad = translate('Modules.Minigames.ui.title_pinpad'),
+        titleQuiz = translate('Modules.Minigames.ui.title_quiz'),
+        titleWordguess = translate('Modules.Minigames.ui.title_wordguess'),
+        titleWordscramble = translate('Modules.Minigames.ui.title_wordscramble'),
+        titleKeys = translate('Modules.Minigames.ui.title_keys'),
         titleHacking = translate('Modules.Minigames.ui.title_hacking'),
-        lastAttemptFailed = translate('Modules.Minigames.ui.last_attempt_failed'), cancelInstruction = translate('Modules.Minigames.ui.cancel_instruction'),
-        submit = translate('Modules.Minigames.ui.submit'), fishingSlipped = translate('Modules.Minigames.ui.fishing_slipped'),
-        keepMarker = translate('Modules.Minigames.ui.keep_marker'), gameCount = translate('Modules.Minigames.ui.game_count'),
-        fishingInstruction = translate('Modules.Minigames.ui.fishing_instruction'), lockpickInstruction = translate('Modules.Minigames.ui.lockpick_instruction'),
-        mashInstruction = translate('Modules.Minigames.ui.mash_instruction'), keysInstruction = translate('Modules.Minigames.ui.keys_instruction'),
-        skillbarInstruction = translate('Modules.Minigames.ui.skillbar_instruction'), typeLetterInstruction = translate('Modules.Minigames.ui.type_letter_instruction'),
-        hintPrefix = translate('Modules.Minigames.ui.hint_prefix'), guessedPrefix = translate('Modules.Minigames.ui.guessed_prefix'),
-        guessesLeft = translate('Modules.Minigames.ui.guesses_left'), secondsLeft = translate('Modules.Minigames.ui.seconds_left'),
+        lastAttemptFailed = translate('Modules.Minigames.ui.last_attempt_failed'),
+        cancelInstruction = translate('Modules.Minigames.ui.cancel_instruction'),
+        submit = translate('Modules.Minigames.ui.submit'),
+        fishingSlipped = translate('Modules.Minigames.ui.fishing_slipped'),
+        keepMarker = translate('Modules.Minigames.ui.keep_marker'),
+        gameCount = translate('Modules.Minigames.ui.game_count'),
+        fishingInstruction = translate('Modules.Minigames.ui.fishing_instruction'),
+        lockpickInstruction = translate('Modules.Minigames.ui.lockpick_instruction'),
+        mashInstruction = translate('Modules.Minigames.ui.mash_instruction'),
+        keysInstruction = translate('Modules.Minigames.ui.keys_instruction'),
+        skillbarInstruction = translate('Modules.Minigames.ui.skillbar_instruction'),
+        typeLetterInstruction = translate('Modules.Minigames.ui.type_letter_instruction'),
+        hintPrefix = translate('Modules.Minigames.ui.hint_prefix'),
+        guessedPrefix = translate('Modules.Minigames.ui.guessed_prefix'),
+        guessesLeft = translate('Modules.Minigames.ui.guesses_left'),
+        secondsLeft = translate('Modules.Minigames.ui.seconds_left'),
     }
 end
 
@@ -37,7 +50,7 @@ local minigameOwnership = Kora.resources.registry(function(token)
             activeRoundRequest = nil
         end
         activeSession = nil
-        Kora.nui.send("minigames:close", { result = "cancelled" })
+        Kora.nui.send('minigames:close', { result = 'cancelled' })
     end
 end)
 
@@ -52,12 +65,13 @@ local function beginPlay(gameType, opts, authorization, resource)
     CreateThread(function()
         local ok, result = pcall(function()
             return Kora.nui.withFocus(true, true, function()
-                local round = Citizen.Await(Kora.callback.trigger("kora_lib:minigames:start", gameType, opts, authorization))
+                local round =
+                    Citizen.Await(Kora.callback.trigger('kora_lib:minigames:start', gameType, opts, authorization))
                 serverSessionId = round.sessionId
                 local lastResult = nil
 
                 while true do
-                    local roundRequest = Kora.nui.requestAsync("minigames:round", {
+                    local roundRequest = Kora.nui.requestAsync('minigames:round', {
                         type = gameType,
                         sessionId = round.sessionId,
                         attempt = round.attempt,
@@ -67,17 +81,22 @@ local function beginPlay(gameType, opts, authorization, resource)
                         labels = minigameLabels(),
                         puzzle = round.public,
                     }, round.timeLimit + Config.minigames.roundTimeoutBuffer, resource)
-                    if activeSession == token then activeRoundRequest = roundRequest end
+                    if activeSession == token then
+                        activeRoundRequest = roundRequest
+                    end
                     local attempt = Citizen.Await(roundRequest)
-                    if activeRoundRequest == roundRequest then activeRoundRequest = nil end
+                    if activeRoundRequest == roundRequest then
+                        activeRoundRequest = nil
+                    end
 
                     if attempt ~= nil and attempt.cancelled then
-                        Citizen.Await(Kora.callback.trigger("kora_lib:minigames:cancel", round.sessionId))
+                        Citizen.Await(Kora.callback.trigger('kora_lib:minigames:cancel', round.sessionId))
                         serverSessionId = nil
                         return { success = false, cancelled = true, attempts = round.attempt - 1 }
                     end
 
-                    local submitResult = Citizen.Await(Kora.callback.trigger("kora_lib:minigames:submit", round.sessionId, attempt))
+                    local submitResult =
+                        Citizen.Await(Kora.callback.trigger('kora_lib:minigames:submit', round.sessionId, attempt))
 
                     if submitResult.done then
                         serverSessionId = nil
@@ -89,7 +108,7 @@ local function beginPlay(gameType, opts, authorization, resource)
                         }
                     end
 
-                    lastResult = "fail"
+                    lastResult = 'fail'
                     round = submitResult
                 end
             end, resource)
@@ -104,18 +123,22 @@ local function beginPlay(gameType, opts, authorization, resource)
         if not ok then
             if serverSessionId then
                 pcall(function()
-                    Citizen.Await(Kora.callback.trigger("kora_lib:minigames:cancel", serverSessionId))
+                    Citizen.Await(Kora.callback.trigger('kora_lib:minigames:cancel', serverSessionId))
                 end)
                 serverSessionId = nil
             end
-            Kora.nui.send("minigames:close", { result = "cancelled" })
+            Kora.nui.send('minigames:close', { result = 'cancelled' })
             p:reject(result)
             return
         end
 
-        local closeResult = "exhausted"
-        if result.success then closeResult = "success" elseif result.cancelled then closeResult = "cancelled" end
-        Kora.nui.send("minigames:close", { result = closeResult })
+        local closeResult = 'exhausted'
+        if result.success then
+            closeResult = 'success'
+        elseif result.cancelled then
+            closeResult = 'cancelled'
+        end
+        Kora.nui.send('minigames:close', { result = closeResult })
         p:resolve(result)
     end)
 
@@ -130,8 +153,14 @@ end
 ---`cancelled` is set (and `success` false) when the player backed out; `faults` is only present for "keys". No Citizen.Await needed.
 ---Errors if a minigame is already in progress, gameType is invalid, or the NUI/callback round trip fails.
 function Kora.minigames.play(gameType, opts, authorization, owner)
-    return Citizen.Await(Kora.minigames.playAsync(gameType, opts, authorization,
-        owner or GetInvokingResource() or GetCurrentResourceName()))
+    return Citizen.Await(
+        Kora.minigames.playAsync(
+            gameType,
+            opts,
+            authorization,
+            owner or GetInvokingResource() or GetCurrentResourceName()
+        )
+    )
 end
 
 ---Starts a minigame without awaiting through an enclosing export call. This is
@@ -143,8 +172,8 @@ end
 ---@return promise result
 function Kora.minigames.playAsync(gameType, opts, authorization, owner)
     assert(Kora.minigames.GAME_TYPES[gameType], KoraLang('Modules.Minigames.type_invalid'))
-    assert(opts == nil or type(opts) == "table", KoraLang('Modules.Minigames.options_invalid'))
-    assert(authorization == nil or type(authorization) == "string", KoraLang('Modules.Minigames.authorization_invalid'))
+    assert(opts == nil or type(opts) == 'table', KoraLang('Modules.Minigames.options_invalid'))
+    assert(authorization == nil or type(authorization) == 'string', KoraLang('Modules.Minigames.authorization_invalid'))
     assert(owner == nil or (type(owner) == 'string' and owner ~= ''), KoraLang('Modules.Minigames.owner_invalid'))
 
     if activeSession then
@@ -163,9 +192,13 @@ end
 ---@return boolean cancelled
 function Kora.minigames.cancel(owner)
     assert(owner == nil or (type(owner) == 'string' and owner ~= ''), KoraLang('Modules.Minigames.owner_invalid'))
-    if not activeSession or not activeRoundRequest then return false end
+    if not activeSession or not activeRoundRequest then
+        return false
+    end
     local resource = owner or GetInvokingResource() or GetCurrentResourceName()
-    if minigameOwnership.owner(activeSession) ~= resource then return false end
+    if minigameOwnership.owner(activeSession) ~= resource then
+        return false
+    end
     local request = activeRoundRequest
     activeRoundRequest = nil
     return Kora.nui.cancelRequest(request, { cancelled = true })

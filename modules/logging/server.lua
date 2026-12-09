@@ -1,5 +1,3 @@
--- Kora.logging (server): ring-buffered event log with an optional Discord webhook and aggregate counters.
--- Webhook messages are attributed to the resource that logged the event.
 
 local L = Kora.logging._internal
 L.clock = function(timestamp)

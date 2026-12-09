@@ -27,9 +27,15 @@ local function fixtures()
             assert(message ~= key and not ok and tostring(err):find(message, 1, true))
             return key .. ' => ' .. message
         end,
-        ['util.trim'] = function() equal(util.trim('  Kora  '), 'Kora') end,
-        ['util.cleanText'] = function() equal(util.cleanText('  Kora  '), 'Kora') end,
-        ['util.truncateUtf8'] = function() equal(util.truncateUtf8('Kora', 2), 'Ko') end,
+        ['util.trim'] = function()
+            equal(util.trim('  Kora  '), 'Kora')
+        end,
+        ['util.cleanText'] = function()
+            equal(util.cleanText('  Kora  '), 'Kora')
+        end,
+        ['util.truncateUtf8'] = function()
+            equal(util.truncateUtf8('Kora', 2), 'Ko')
+        end,
         ['util.isFiniteNumber'] = function()
             equal(util.isFiniteNumber(10), true)
             equal(util.isFiniteNumber(math.huge), false)
@@ -42,48 +48,89 @@ local function fixtures()
             equal(util.isCallable(equal), true)
             equal(util.isCallable(false), false)
         end,
-        ['util.decodeJson'] = function() equal(util.decodeJson('{"value":7}').value, 7) end,
-        ['util.clamp'] = function() equal(util.clamp(11, 0, 10), 10) end,
-        ['util.round'] = function() equal(util.round(1.236, 2), 1.24) end,
+        ['util.decodeJson'] = function()
+            equal(util.decodeJson('{"value":7}').value, 7)
+        end,
+        ['util.clamp'] = function()
+            equal(util.clamp(11, 0, 10), 10)
+        end,
+        ['util.round'] = function()
+            equal(util.round(1.236, 2), 1.24)
+        end,
         ['util.randomFloat'] = function()
             local value = util.randomFloat(2, 3)
             assert(value >= 2 and value <= 3)
         end,
-        ['util.weightedChoice'] = function() equal(util.weightedChoice({ { 'only', 1 } }), 'only') end,
+        ['util.weightedChoice'] = function()
+            equal(util.weightedChoice({ { 'only', 1 } }), 'only')
+        end,
         ['util.tableContains'] = function()
             equal(util.tableContains({ 1, 2 }, 2), true)
             equal(util.tableContains({ 1, 2 }, 3), false)
         end,
-        ['util.lerp'] = function() equal(util.lerp(0, 20, 0.25), 5) end,
-        ['util.vecAdd'] = function() equal(util.vecAdd(a, a).x, 6) end,
-        ['util.vecSub'] = function() equal(util.vecSub(a, a).y, 0) end,
-        ['util.vecScale'] = function() equal(util.vecScale(a, 2).y, 8) end,
-        ['util.vecLength'] = function() equal(util.vecLength(a), 5) end,
-        ['util.vecDistance'] = function() equal(util.vecDistance(origin, a), 5) end,
-        ['util.vecDistance2d'] = function() equal(util.vecDistance2d(origin, a), 5) end,
+        ['util.lerp'] = function()
+            equal(util.lerp(0, 20, 0.25), 5)
+        end,
+        ['util.vecAdd'] = function()
+            equal(util.vecAdd(a, a).x, 6)
+        end,
+        ['util.vecSub'] = function()
+            equal(util.vecSub(a, a).y, 0)
+        end,
+        ['util.vecScale'] = function()
+            equal(util.vecScale(a, 2).y, 8)
+        end,
+        ['util.vecLength'] = function()
+            equal(util.vecLength(a), 5)
+        end,
+        ['util.vecDistance'] = function()
+            equal(util.vecDistance(origin, a), 5)
+        end,
+        ['util.vecDistance2d'] = function()
+            equal(util.vecDistance2d(origin, a), 5)
+        end,
         ['util.nearest'] = function()
-            local nearest, distance = util.nearest({ a, origin }, origin, { coordsOf = function(point) return point end })
+            local nearest, distance = util.nearest({ a, origin }, origin, {
+                coordsOf = function(point)
+                    return point
+                end,
+            })
             equal(nearest, origin)
             equal(distance, 0)
         end,
-        ['util.vecNormalize'] = function() assert(math.abs(util.vecNormalize(a).x - 0.6) < 0.000001) end,
-        ['util.headingToDirection'] = function() equal(util.headingToDirection(0).y, 1) end,
-        ['util.directionToHeading'] = function() equal(util.directionToHeading({ x = 0, y = 1 }), 0) end,
-        ['util.bearing'] = function() equal(util.bearing(origin, { x = 0, y = 1 }), 0) end,
+        ['util.vecNormalize'] = function()
+            assert(math.abs(util.vecNormalize(a).x - 0.6) < 0.000001)
+        end,
+        ['util.headingToDirection'] = function()
+            equal(util.headingToDirection(0).y, 1)
+        end,
+        ['util.directionToHeading'] = function()
+            equal(util.directionToHeading({ x = 0, y = 1 }), 0)
+        end,
+        ['util.bearing'] = function()
+            equal(util.bearing(origin, { x = 0, y = 1 }), 0)
+        end,
         ['util.rateLimiter'] = function()
             local limiter = util.rateLimiter(1, 100)
             equal(limiter:consume('audit', 0), true)
             equal(limiter:consume('audit', 1), false)
             equal(limiter:consume('audit', 100), true)
         end,
-        ['random.pick'] = function() equal(Kora.random.pick({ 'only' }), 'only') end,
+        ['random.pick'] = function()
+            equal(Kora.random.pick({ 'only' }), 'only')
+        end,
         ['rewards.generate'] = function()
             local rewards = Kora.rewards.generate({ { name = 'audit', amount = 2, chance = 1 } })
             equal(#rewards, 1)
             equal(rewards[1].amount, 2)
         end,
         ['loops.controlled'] = function()
-            equal(Kora.loops.controlled(function() return 'ready' end, 1), 'ready')
+            equal(
+                Kora.loops.controlled(function()
+                    return 'ready'
+                end, 1),
+                'ready'
+            )
         end,
         ['vehicle.normalizePlate'] = function()
             equal(Kora.vehicle.normalizePlate('  ab 12 '), 'AB 12')
@@ -114,7 +161,9 @@ local function functionsInRealm()
             names[#names + 1] = name
         elseif type(entry) == 'table' then
             for member, value in pairs(entry) do
-                if type(value) == 'function' then names[#names + 1] = name .. '.' .. member end
+                if type(value) == 'function' then
+                    names[#names + 1] = name .. '.' .. member
+                end
             end
         end
     end
@@ -129,10 +178,21 @@ local function runAudit(summary)
     local written = 0
 
     local function emit(status, subject, detail)
-        if summary and status ~= 'FAIL' then return end
-        print(('[kora_lib audit/%s] [%s] %s%s'):format(realm, status, subject, detail and (' | ' .. tostring(detail)) or ''))
+        if summary and status ~= 'FAIL' then
+            return
+        end
+        print(
+            ('[kora_lib audit/%s] [%s] %s%s'):format(
+                realm,
+                status,
+                subject,
+                detail and (' | ' .. tostring(detail)) or ''
+            )
+        )
         written = written + 1
-        if written % 40 == 0 then Wait(0) end
+        if written % 40 == 0 then
+            Wait(0)
+        end
     end
 
     local function checkFunction(name, check)
@@ -142,8 +202,14 @@ local function runAudit(summary)
         emit(status:upper(), name, detail)
     end
 
-    print(('[kora_lib audit/%s] Kora functions in realm: %d | configured locale: %s | selected locale: %s')
-        :format(realm, #names, GetConvar('kora_locale', 'en'), Kora.locale.getLanguage()))
+    print(
+        ('[kora_lib audit/%s] Kora functions in realm: %d | configured locale: %s | selected locale: %s'):format(
+            realm,
+            #names,
+            GetConvar('kora_locale', 'en'),
+            Kora.locale.getLanguage()
+        )
+    )
     for _, name in ipairs(names) do
         local check = checks[name]
         if check then
@@ -155,14 +221,20 @@ local function runAudit(summary)
         end
     end
     for name in pairs(checks) do
-        checkFunction(name, function() error('expected function is missing from the live registry', 0) end)
+        checkFunction(name, function()
+            error('expected function is missing from the live registry', 0)
+        end)
     end
 
     local source = LoadResourceFile(resource, 'locales/en.lua')
     local loader, loadError
-    if source then loader, loadError = load(source, '@locales/en.lua', 't', {}) end
+    if source then
+        loader, loadError = load(source, '@locales/en.lua', 't', {})
+    end
     local loaded, catalog
-    if loader then loaded, catalog = pcall(loader) end
+    if loader then
+        loaded, catalog = pcall(loader)
+    end
     if not loaded or type(catalog) ~= 'table' then
         report.localeFail = report.localeFail + 1
         emit('FAIL', 'locales/en.lua', loadError or catalog or 'missing catalog')
@@ -171,7 +243,9 @@ local function runAudit(summary)
         local selectedEnglish = Kora.locale.getLanguage() == 'en'
         local function checkCatalog(values, prefix)
             local keys = {}
-            for key in pairs(values) do keys[#keys + 1] = key end
+            for key in pairs(values) do
+                keys[#keys + 1] = key
+            end
             table.sort(keys)
             for _, part in ipairs(keys) do
                 local key = prefix .. part
@@ -183,14 +257,20 @@ local function runAudit(summary)
                         local internal = KoraLang(key)
                         local public = Kora.locale.translate(resource, key)
                         local function checkText(value, label)
-                            assert(type(value) == 'string' and value:match('%S') and value ~= key,
-                                label .. ' locale has missing or blank text')
+                            assert(
+                                type(value) == 'string' and value:match('%S') and value ~= key,
+                                label .. ' locale has missing or blank text'
+                            )
                         end
                         checkText(english, 'English')
                         checkText(internal, 'configured')
                         checkText(public, 'selected')
-                        if configuredEnglish then equal(internal, english) end
-                        if selectedEnglish then equal(public, english) end
+                        if configuredEnglish then
+                            equal(internal, english)
+                        end
+                        if selectedEnglish then
+                            equal(public, english)
+                        end
                         if internal ~= english or public ~= english then
                             return ('en=%q configured=%q selected=%q'):format(english, internal, public)
                         end
@@ -206,8 +286,17 @@ local function runAudit(summary)
     end
 
     local outcome = (report.fail + report.localeFail > 0 and 'FAIL') or (report.untested > 0 and 'INCOMPLETE') or 'PASS'
-    print(('[kora_lib audit/%s] [%s] functions: %d passed, %d failed, %d untested | locale keys: %d passed, %d failed')
-        :format(realm, outcome, report.pass, report.fail, report.untested, report.localePass, report.localeFail))
+    print(
+        ('[kora_lib audit/%s] [%s] functions: %d passed, %d failed, %d untested | locale keys: %d passed, %d failed'):format(
+            realm,
+            outcome,
+            report.pass,
+            report.fail,
+            report.untested,
+            report.localePass,
+            report.localeFail
+        )
+    )
 end
 
 RegisterCommand(command, function(_, args)

@@ -1,4 +1,4 @@
-Kora.nui.registerCallback("kora_lib:nui:theme", function()
+Kora.nui.registerCallback('kora_lib:nui:theme', function()
     return { accentColor = Kora.theme.accentColor() }
 end)
 
@@ -13,9 +13,11 @@ end
 ---@param handler fun(fonts: table)
 ---@return fun() unsubscribe
 function Kora.theme.onFontsChanged(handler)
-    assert(type(handler) == "function", KoraLang('Modules.Theme.theme_onfontschanged_exp'))
-    local event = AddEventHandler("kora_theme:fontsChanged", function()
+    assert(type(handler) == 'function', KoraLang('Modules.Theme.theme_onfontschanged_exp'))
+    local event = AddEventHandler('kora_theme:fontsChanged', function()
         handler(Kora.theme.getFonts())
     end)
-    return function() RemoveEventHandler(event) end
+    return function()
+        RemoveEventHandler(event)
+    end
 end

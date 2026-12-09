@@ -24,10 +24,18 @@ local DEFINITIONS = {
     { key = 'Restaurant', name = 'Restaurant', label = KoraLang('Modules.Blips.categories.restaurant'), id = 34 },
     { key = 'Scrapyard', name = 'Scrapyard', label = KoraLang('Modules.Blips.categories.scrapyard'), id = 35 },
     { key = 'Tattoo', name = 'Tattoo', label = KoraLang('Modules.Blips.categories.tattoo'), id = 36 },
-    { key = 'Vehicle Dealer', name = 'Vehicle Dealer',
-        label = KoraLang('Modules.Blips.categories.vehicle_dealer'), id = 37 },
-    { key = 'Vehicle Tracking', name = 'Vehicle Tracking',
-        label = KoraLang('Modules.Blips.categories.vehicle_tracking'), id = 38 },
+    {
+        key = 'Vehicle Dealer',
+        name = 'Vehicle Dealer',
+        label = KoraLang('Modules.Blips.categories.vehicle_dealer'),
+        id = 37,
+    },
+    {
+        key = 'Vehicle Tracking',
+        name = 'Vehicle Tracking',
+        label = KoraLang('Modules.Blips.categories.vehicle_tracking'),
+        id = 38,
+    },
     { key = 'Weapons', name = 'Weapons', label = KoraLang('Modules.Blips.categories.weapons'), id = 39 },
     { key = 'Trucking', name = 'Trucking', label = KoraLang('Modules.Blips.categories.trucking'), id = 40 },
 }
@@ -73,17 +81,20 @@ end
 ---@param category? string|number
 ---@return table definition
 local function resolve(category)
-    if category == nil then return byLookup.other end
+    if category == nil then
+        return byLookup.other
+    end
 
     if type(category) == 'number' then
         assert(category >= 0 and category % 1 == 0, KoraLang('Modules.Blips.category_id_invalid'))
-        return byId[category] or {
-            key = ('native:%d'):format(category),
-            name = KoraLang('Modules.Blips.native_category', category),
-            label = KoraLang('Modules.Blips.native_category', category),
-            id = category,
-            native = true,
-        }
+        return byId[category]
+            or {
+                key = ('native:%d'):format(category),
+                name = KoraLang('Modules.Blips.native_category', category),
+                label = KoraLang('Modules.Blips.native_category', category),
+                id = category,
+                native = true,
+            }
     end
 
     assert(type(category) == 'string', KoraLang('Modules.Blips.category_invalid'))

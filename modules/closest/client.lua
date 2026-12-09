@@ -4,22 +4,32 @@ local function pedToPlayerId(ped)
     local players = GetActivePlayers()
     for playerIndex = 1, #players do
         local playerId = players[playerIndex]
-        if GetPlayerPed(playerId) == ped then return playerId end
+        if GetPlayerPed(playerId) == ped then
+            return playerId
+        end
     end
     return nil
 end
 
 local function resolveCoords(coords)
-    if coords == nil then coords = Kora.cache.get('coords') end
-    assert(coords and Kora.util.isFiniteNumber(coords.x) and Kora.util.isFiniteNumber(coords.y)
-        and Kora.util.isFiniteNumber(coords.z), KoraLang('Modules.Closest.coords_invalid'))
+    if coords == nil then
+        coords = Kora.cache.get('coords')
+    end
+    assert(
+        coords
+            and Kora.util.isFiniteNumber(coords.x)
+            and Kora.util.isFiniteNumber(coords.y)
+            and Kora.util.isFiniteNumber(coords.z),
+        KoraLang('Modules.Closest.coords_invalid')
+    )
     return coords
 end
 
 local function resolveDistance(distance)
-    if distance == nil then return 15.0 end
-    assert(Kora.util.isFiniteNumber(distance) and distance > 0,
-        KoraLang('Modules.Closest.distance_invalid'))
+    if distance == nil then
+        return 15.0
+    end
+    assert(Kora.util.isFiniteNumber(distance) and distance > 0, KoraLang('Modules.Closest.distance_invalid'))
     return distance
 end
 
@@ -30,9 +40,13 @@ function Kora.closest.player(coords, distance)
     local ped, _, dist = Kora.world.getClosestEntity('player', resolveCoords(coords), {
         radius = resolveDistance(distance),
     })
-    if not ped then return { id = nil, distance = nil } end
+    if not ped then
+        return { id = nil, distance = nil }
+    end
     local playerId = pedToPlayerId(ped)
-    if not playerId then return { id = nil, distance = nil } end
+    if not playerId then
+        return { id = nil, distance = nil }
+    end
     return { id = playerId, distance = dist }
 end
 

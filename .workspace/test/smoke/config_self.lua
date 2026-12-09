@@ -26,12 +26,22 @@ local previousGlobals = {
     TriggerClientEvent = TriggerClientEvent,
 }
 
-_G.GetCurrentResourceName = function() return 'kora_lib' end
-_G.GetGameTimer = function() return 1000 end
-_G.GetInvokingResource = function() return nil end
-_G.IsDuplicityVersion = function() return true end
+_G.GetCurrentResourceName = function()
+    return 'kora_lib'
+end
+_G.GetGameTimer = function()
+    return 1000
+end
+_G.GetInvokingResource = function()
+    return nil
+end
+_G.IsDuplicityVersion = function()
+    return true
+end
 _G.LoadResourceFile = function(_, path)
-    if path == 'modules/config/consumer.lua' then return consumerSource end
+    if path == 'modules/config/consumer.lua' then
+        return consumerSource
+    end
     return files[path]
 end
 _G.SaveResourceFile = function(_, path, contents)
@@ -39,14 +49,18 @@ _G.SaveResourceFile = function(_, path, contents)
     return true
 end
 _G.RegisterNetEvent = function(name, handler)
-    if handler then netEvents[name] = handler end
+    if handler then
+        netEvents[name] = handler
+    end
 end
 _G.AddEventHandler = function() end
 _G.TriggerClientEvent = function(name, target, ...)
     clientEvents[#clientEvents + 1] = { name = name, target = target, values = { ... } }
 end
 _G.exports = setmetatable({ kora_lib = bridge }, {
-    __call = function(_, name, handler) bridge[name] = handler end,
+    __call = function(_, name, handler)
+        bridge[name] = handler
+    end,
 })
 
 dofile(repoRoot .. 'build/initiate.lua')
@@ -77,10 +91,14 @@ end)
 H.test('configuration snapshot requests are rate limited per player', function()
     _G.source = 43
     local before = #clientEvents
-    for requestId = 1, 40 do netEvents['kora_lib:server:configRequested']('kora_lib', requestId) end
+    for requestId = 1, 40 do
+        netEvents['kora_lib:server:configRequested']('kora_lib', requestId)
+    end
     H.assertEqual(#clientEvents - before, 30)
 end)
 
-for name, value in pairs(previousGlobals) do _G[name] = value end
+for name, value in pairs(previousGlobals) do
+    _G[name] = value
+end
 
 H.report('config_self')

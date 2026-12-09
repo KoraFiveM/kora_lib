@@ -1,6 +1,9 @@
 return function(currentResource, translateLabel)
     local KoraLang = translateLabel or KoraLang
-    assert(type(currentResource) == 'string' and currentResource ~= '', KoraLang('Modules.Require.validation_current_resource_name_not_found'))
+    assert(
+        type(currentResource) == 'string' and currentResource ~= '',
+        KoraLang('Modules.Require.validation_current_resource_name_not_found')
+    )
 
     local LOADING = {}
     local loaded = {}
@@ -21,8 +24,13 @@ return function(currentResource, translateLabel)
             error(('module path must be a non-empty string (received %s)'):format(type(path)), 3)
         end
 
-        if path:sub(1, 1) == '/' or path:sub(-1) == '/' or path:find('\\', 1, true)
-            or path:find('//', 1, true) or path:find('%c') then
+        if
+            path:sub(1, 1) == '/'
+            or path:sub(-1) == '/'
+            or path:find('\\', 1, true)
+            or path:find('//', 1, true)
+            or path:find('%c')
+        then
             error(("invalid module path '%s'"):format(path), 3)
         end
 
@@ -32,7 +40,9 @@ return function(currentResource, translateLabel)
             end
         end
 
-        if path:sub(-4) == '.lua' then return { path } end
+        if path:sub(-4) == '.lua' then
+            return { path }
+        end
         return { path .. '.lua', path .. '/init.lua' }
     end
 
@@ -56,7 +66,9 @@ return function(currentResource, translateLabel)
                 error(("circular dependency while loading '@%s/%s'"):format(resource, fileName), 3)
             end
 
-            if cached ~= nil then return cached end
+            if cached ~= nil then
+                return cached
+            end
 
             local source = LoadResourceFile(resource, fileName)
             if source ~= nil then
@@ -74,7 +86,9 @@ return function(currentResource, translateLabel)
                     error(("unable to load '@%s/%s': %s"):format(resource, fileName, result), 3)
                 end
 
-                if result == nil then result = true end
+                if result == nil then
+                    result = true
+                end
                 resourceCache[fileName] = result
                 return result
             end
@@ -88,7 +102,9 @@ return function(currentResource, translateLabel)
     local function loadPaths(resource, paths)
         assertResource(resource)
 
-        if type(paths) == 'string' then return requireOne(resource, paths) end
+        if type(paths) == 'string' then
+            return requireOne(resource, paths)
+        end
         if type(paths) ~= 'table' then
             error(('paths must be a string or an array of strings (received %s)'):format(type(paths)), 3)
         end
@@ -98,14 +114,19 @@ return function(currentResource, translateLabel)
             if type(key) ~= 'number' or key < 1 or key % 1 ~= 0 then
                 error('paths must be a dense array of strings', 3)
             end
-            if key > count then count = key end
+            if key > count then
+                count = key
+            end
         end
 
         assert(count > 0, 'paths must contain at least one module path')
 
         local results = {}
         for i = 1, count do
-            assert(rawget(paths, i) ~= nil, KoraLang('Modules.Require.validation_paths_must_be_a_dense_array_of_strings'))
+            assert(
+                rawget(paths, i) ~= nil,
+                KoraLang('Modules.Require.validation_paths_must_be_a_dense_array_of_strings')
+            )
             results[i] = requireOne(resource, paths[i])
         end
 

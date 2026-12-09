@@ -14,7 +14,9 @@ local NAMESPACE_ORDER = {
 }
 
 local NAMESPACES = {}
-for i = 1, #NAMESPACE_ORDER do NAMESPACES[NAMESPACE_ORDER[i]] = true end
+for i = 1, #NAMESPACE_ORDER do
+    NAMESPACES[NAMESPACE_ORDER[i]] = true
+end
 
 local state = {
     base = {},
@@ -44,11 +46,9 @@ local function normalize(value)
     local valueType = type(value)
 
     if valueType == 'number' then
-        assert(Kora.util.isFiniteNumber(value),
-            KoraLang('Modules.Lookup.hash_number_invalid'))
+        assert(Kora.util.isFiniteNumber(value), KoraLang('Modules.Lookup.hash_number_invalid'))
         assert(value % 1 == 0, KoraLang('Modules.Lookup.hash_integer_invalid'))
-        assert(value >= INT32_MIN and value <= UINT32_MAX,
-            KoraLang('Modules.Lookup.hash_range_invalid'))
+        assert(value >= INT32_MIN and value <= UINT32_MAX, KoraLang('Modules.Lookup.hash_range_invalid'))
         return value < 0 and value + UINT32 or value
     end
 
@@ -67,8 +67,10 @@ local function normalize(value)
     end
 
     if parsed ~= nil then
-        assert(parsed % 1 == 0 and parsed >= INT32_MIN and parsed <= UINT32_MAX,
-            KoraLang('Modules.Lookup.hash_range_invalid'))
+        assert(
+            parsed % 1 == 0 and parsed >= INT32_MIN and parsed <= UINT32_MAX,
+            KoraLang('Modules.Lookup.hash_range_invalid')
+        )
         return parsed < 0 and parsed + UINT32 or parsed
     end
 
@@ -81,14 +83,20 @@ end
 
 local function shallowCopy(value)
     local copy = {}
-    for key, entry in pairs(value or {}) do copy[key] = entry end
+    for key, entry in pairs(value or {}) do
+        copy[key] = entry
+    end
     return copy
 end
 
 local function copyArray(value)
-    if type(value) ~= 'table' then return nil end
+    if type(value) ~= 'table' then
+        return nil
+    end
     local copy = {}
-    for index = 1, #value do copy[index] = value[index] end
+    for index = 1, #value do
+        copy[index] = value[index]
+    end
     return copy
 end
 
@@ -125,13 +133,17 @@ local function materialize(namespace, hash, compact)
         metadata.modelName = compact[6]
     end
 
-    if next(metadata) ~= nil then record.metadata = metadata end
+    if next(metadata) ~= nil then
+        record.metadata = metadata
+    end
     return record
 end
 
 local function loadNamespace(namespace)
     local loaded = state.base[namespace]
-    if loaded ~= nil then return loaded end
+    if loaded ~= nil then
+        return loaded
+    end
 
     local path = ('modules/lookup/data/%s.lua'):format(namespace)
     local raw = LoadResourceFile(GetCurrentResourceName(), path)
@@ -148,7 +160,9 @@ end
 
 local function baseCandidates(namespace, hash)
     local cached = state.materialized[namespace][hash]
-    if cached ~= nil then return cached end
+    if cached ~= nil then
+        return cached
+    end
 
     local compact = loadNamespace(namespace)[hash]
     local candidates = {}
@@ -190,7 +204,9 @@ local function mergeRecords(base, custom)
     if base and custom then
         for i = 1, #COMMON_FIELDS do
             local field = COMMON_FIELDS[i]
-            if custom[field] ~= nil then merged[field] = custom[field] end
+            if custom[field] ~= nil then
+                merged[field] = custom[field]
+            end
         end
         merged.source = 'base+custom'
     elseif custom then
@@ -200,7 +216,9 @@ local function mergeRecords(base, custom)
     merged.resources = mergeResources(base and base.resources, custom and custom.resources)
     if base and custom and (base.metadata or custom.metadata) then
         merged.metadata = shallowCopy(base.metadata)
-        for key, value in pairs(custom.metadata or {}) do merged.metadata[key] = value end
+        for key, value in pairs(custom.metadata or {}) do
+            merged.metadata[key] = value
+        end
     elseif custom and custom.metadata then
         merged.metadata = shallowCopy(custom.metadata)
     end
@@ -210,7 +228,9 @@ end
 
 local function resolvedCandidates(namespace, hash)
     local cached = state.resolved[namespace][hash]
-    if cached ~= nil then return cached end
+    if cached ~= nil then
+        return cached
+    end
 
     local byName = {}
     local baseRecords = baseCandidates(namespace, hash)
@@ -227,10 +247,14 @@ local function resolvedCandidates(namespace, hash)
     end
 
     local candidates = {}
-    for _, record in pairs(byName) do candidates[#candidates + 1] = record end
+    for _, record in pairs(byName) do
+        candidates[#candidates + 1] = record
+    end
     table.sort(candidates, function(left, right)
         local leftName, rightName = left.name:lower(), right.name:lower()
-        if leftName == rightName then return left.name < right.name end
+        if leftName == rightName then
+            return left.name < right.name
+        end
         return leftName < rightName
     end)
 
@@ -240,9 +264,15 @@ end
 
 local function lookupHash(namespace, hash)
     local candidates = resolvedCandidates(namespace, hash)
-    if #candidates == 1 then return candidates[1] end
-    if #candidates > 1 then return nil, 'ambiguous', candidates end
-    if not state.overlayReady then return nil, 'catalog_pending' end
+    if #candidates == 1 then
+        return candidates[1]
+    end
+    if #candidates > 1 then
+        return nil, 'ambiguous', candidates
+    end
+    if not state.overlayReady then
+        return nil, 'catalog_pending'
+    end
     return nil, 'not_found'
 end
 
@@ -256,7 +286,9 @@ local function setOverlay(overlay, version)
     state.overlayReady = true
     state.overlayVersion = version or (state.overlayVersion + 1)
     state.resolved = {}
-    for i = 1, #NAMESPACE_ORDER do state.resolved[NAMESPACE_ORDER[i]] = {} end
+    for i = 1, #NAMESPACE_ORDER do
+        state.resolved[NAMESPACE_ORDER[i]] = {}
+    end
 end
 
 state.normalize = normalize
@@ -282,8 +314,7 @@ end
 ---@return table[]? candidates
 function Kora.lookup.model(value, kind)
     if kind ~= nil then
-        assert(kind == 'vehicle' or kind == 'ped' or kind == 'object',
-            KoraLang('Modules.Lookup.model_kind_invalid'))
+        assert(kind == 'vehicle' or kind == 'ped' or kind == 'object', KoraLang('Modules.Lookup.model_kind_invalid'))
         return Kora.lookup.get(kind, value)
     end
 
@@ -297,9 +328,15 @@ function Kora.lookup.model(value, kind)
         end
     end
 
-    if #candidates == 1 then return candidates[1] end
-    if #candidates > 1 then return nil, 'ambiguous', candidates end
-    if not state.overlayReady then return nil, 'catalog_pending' end
+    if #candidates == 1 then
+        return candidates[1]
+    end
+    if #candidates > 1 then
+        return nil, 'ambiguous', candidates
+    end
+    if not state.overlayReady then
+        return nil, 'catalog_pending'
+    end
     return nil, 'not_found'
 end
 
@@ -339,8 +376,10 @@ function Kora.lookup.preload(selected)
         assert(type(selected) == 'table', KoraLang('Modules.Lookup.preload_selection_invalid'))
         local count = 0
         for index, namespace in pairs(selected) do
-            assert(Kora.util.isInteger(index) and index >= 1 and NAMESPACES[namespace],
-                KoraLang('Modules.Lookup.namespace_unknown', tostring(namespace)))
+            assert(
+                Kora.util.isInteger(index) and index >= 1 and NAMESPACES[namespace],
+                KoraLang('Modules.Lookup.namespace_unknown', tostring(namespace))
+            )
             count = count + 1
         end
         assert(count == #selected, KoraLang('Modules.Lookup.preload_dense_invalid'))
@@ -363,12 +402,19 @@ end
 ---@return boolean ready
 ---@return string? error
 function Kora.lookup.awaitReady(timeout)
-    if timeout == nil then timeout = 10000 end
-    assert(Kora.util.isInteger(timeout) and timeout >= 0,
-        KoraLang('Modules.Lookup.timeout_invalid'))
-    if state.overlayReady then return true end
+    if timeout == nil then
+        timeout = 10000
+    end
+    assert(Kora.util.isInteger(timeout) and timeout >= 0, KoraLang('Modules.Lookup.timeout_invalid'))
+    if state.overlayReady then
+        return true
+    end
 
-    local ready = Kora.loops.controlled(function() return state.overlayReady end, false, timeout, 25)
-    if ready then return true end
+    local ready = Kora.loops.controlled(function()
+        return state.overlayReady
+    end, false, timeout, 25)
+    if ready then
+        return true
+    end
     return false, KoraLang('Modules.Lookup.sync_timeout')
 end

@@ -20,14 +20,28 @@ local englishFile = assert(io.open(repoRoot .. 'locales/en.lua', 'rb'))
 files['kora_lib/locales/en.lua'] = englishFile:read('*a')
 englishFile:close()
 
-_G.GetConvar = function(name, fallback) return convars[name] or fallback end
-_G.GetResourceKvpString = function(key) return kvps[key] end
-_G.SetResourceKvp = function(key, value) kvps[key] = value end
-_G.TriggerEvent = function(name, ...) events[#events + 1] = { name = name, ... } end
-_G.LoadResourceFile = function(resource, path) return files[resource .. '/' .. path] end
-_G.GetCurrentResourceName = function() return 'kora_lib' end
+_G.GetConvar = function(name, fallback)
+    return convars[name] or fallback
+end
+_G.GetResourceKvpString = function(key)
+    return kvps[key]
+end
+_G.SetResourceKvp = function(key, value)
+    kvps[key] = value
+end
+_G.TriggerEvent = function(name, ...)
+    events[#events + 1] = { name = name, ... }
+end
+_G.LoadResourceFile = function(resource, path)
+    return files[resource .. '/' .. path]
+end
+_G.GetCurrentResourceName = function()
+    return 'kora_lib'
+end
 dofile(repoRoot .. 'local/locales/shared.lua')
-_G.GetCurrentResourceName = function() return 'example' end
+_G.GetCurrentResourceName = function()
+    return 'example'
+end
 dofile(repoRoot .. 'build/initiate.lua')
 dofile(repoRoot .. 'modules/logging/shared.lua')
 dofile(repoRoot .. 'modules/locales/shared.lua')
@@ -53,7 +67,9 @@ harness.test('falls back to English when the configured language is invalid', fu
 end)
 
 harness.test('rejects malformed explicit resource names before locale file lookup', function()
-    harness.assertThrows(function() Kora.locale.translate('../legacy', 'greeting') end)
+    harness.assertThrows(function()
+        Kora.locale.translate('../legacy', 'greeting')
+    end)
 end)
 
 harness.test('stores a player language in client KVP and switches lookup immediately', function()

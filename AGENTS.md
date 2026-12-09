@@ -22,6 +22,7 @@ This repository is a lightweight Lua library for FiveM-style export registration
 - Prefer simple, explicit Lua APIs with doc comments.
 - Validate arguments early and fail with clear assertions.
 - Keep utility functions small and deterministic.
+- Use comments sparingly: keep public API docs and short notes for non-obvious contracts, and remove comments that only restate the code.
 
 ## Module registration pattern
 A module should be defined like this:

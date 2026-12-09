@@ -14,7 +14,9 @@ local function assertRadius(radius)
 end
 
 local function finiteOrDefault(value, default, label)
-    if value == nil then return default end
+    if value == nil then
+        return default
+    end
     assert(isFiniteNumber(value), KoraLang('Modules.World.s_finite', label))
     return value
 end
@@ -27,13 +29,13 @@ end
 local ENTITY_TYPES = { ped = true, vehicle = true, object = true, player = true }
 
 local poolTypeByEntityType = {
-    ped = "CPed",
-    vehicle = "CVehicle",
-    object = "CObject",
+    ped = 'CPed',
+    vehicle = 'CVehicle',
+    object = 'CObject',
 }
 
 local function poolEntities(entityType)
-    if entityType == "player" then
+    if entityType == 'player' then
         local peds = {}
         local players = GetActivePlayers()
         for playerIndex = 1, #players do
@@ -48,12 +50,14 @@ end
 ---@param models? (number|string)[]
 ---@return table<number, boolean>?
 local function buildModelSet(models)
-    if not models then return nil end
+    if not models then
+        return nil
+    end
 
     local set = {}
     for modelIndex = 1, #models do
         local model = models[modelIndex]
-        set[type(model) == "string" and joaat(model) or model] = true
+        set[type(model) == 'string' and joaat(model) or model] = true
     end
     return set
 end
@@ -61,16 +65,22 @@ end
 ---@param entities? number[]
 ---@return table<number, boolean>?
 local function buildExcludeSet(entities)
-    if not entities then return nil end
+    if not entities then
+        return nil
+    end
 
     local set = {}
-    for i = 1, #entities do set[entities[i]] = true end
+    for i = 1, #entities do
+        set[entities[i]] = true
+    end
     return set
 end
 
 local function assertQueryOptions(options)
     assert(options == nil or type(options) == 'table', KoraLang('Modules.World.world_query_options'))
-    if not options then return end
+    if not options then
+        return
+    end
 
     assert(options.models == nil or type(options.models) == 'table', KoraLang('Modules.World.world_query_models'))
     if options.models then
@@ -128,7 +138,9 @@ local function visitCandidates(entityType, coords, radiusSq, options, visit)
     local entities = poolEntities(entityType)
     for entityIndex = 1, #entities do
         local entity = entities[entityIndex]
-        if entity ~= 0 and DoesEntityExist(entity)
+        if
+            entity ~= 0
+            and DoesEntityExist(entity)
             and (includeOwnPed or entity ~= ownPed)
             and not (excludeSet and excludeSet[entity])
             and not (modelSet and not modelSet[GetEntityModel(entity)])
@@ -141,7 +153,9 @@ local function visitCandidates(entityType, coords, radiusSq, options, visit)
                 local distance = options.predicate and math.sqrt(dSq) or nil
                 if not options.predicate or options.predicate(entity, toVec3(entityCoords), distance) then
                     local result = visit(entity, entityCoords, dSq, distance)
-                    if result ~= nil then return result end
+                    if result ~= nil then
+                        return result
+                    end
                 end
             end
         end
@@ -193,7 +207,9 @@ function Kora.world.getClosestEntity(entityType, coords, options)
     assertQueryOptions(options)
 
     local radius = options and options.radius
-    if radius == nil then radius = Config.world.defaultRadius end
+    if radius == nil then
+        radius = Config.world.defaultRadius
+    end
     assertRadius(radius)
     local closestEntity, closestCoords, closestDistanceSq
     visitCandidates(entityType, coords, radius * radius, options, function(entity, entityCoords, dSq)
@@ -202,7 +218,9 @@ function Kora.world.getClosestEntity(entityType, coords, options)
         end
     end)
 
-    if not closestEntity then return false end
+    if not closestEntity then
+        return false
+    end
     return closestEntity, closestCoords, math.sqrt(closestDistanceSq)
 end
 
@@ -213,7 +231,7 @@ end
 ---@return string? error
 function Kora.world.getGroundCoords(coords, options)
     local origin = toVec3(coords)
-    assert(options == nil or type(options) == "table", KoraLang('Modules.World.ground_query_options'))
+    assert(options == nil or type(options) == 'table', KoraLang('Modules.World.ground_query_options'))
     options = options or {}
 
     local height = finiteOrDefault(options.height, math.max(origin.z, Config.world.groundHeight), 'Ground height')
@@ -225,8 +243,12 @@ function Kora.world.getGroundCoords(coords, options)
     for attempt = 1, attempts do
         RequestCollisionAtCoord(origin.x, origin.y, height)
         local found, groundZ = GetGroundZFor_3dCoord(origin.x, origin.y, height, false)
-        if found then return { x = origin.x, y = origin.y, z = groundZ } end
-        if attempt < attempts then Wait(retryDelay) end
+        if found then
+            return { x = origin.x, y = origin.y, z = groundZ }
+        end
+        if attempt < attempts then
+            Wait(retryDelay)
+        end
     end
 
     return false, ('Unable to resolve ground coordinates after %d attempts.'):format(attempts)
@@ -237,7 +259,9 @@ end
 ---@return string street
 ---@return string? crossing
 function Kora.world.getStreetNames(coords)
-    if coords == nil then coords = Kora.cache.coords() end
+    if coords == nil then
+        coords = Kora.cache.coords()
+    end
     coords = toVec3(coords)
     local streetHash, crossingHash = GetStreetNameAtCoord(coords.x, coords.y, coords.z)
     local street = streetHash and streetHash ~= 0 and GetStreetNameFromHashKey(streetHash) or ''
@@ -250,11 +274,15 @@ end
 ---@return string label
 ---@return string code
 function Kora.world.getZoneName(coords)
-    if coords == nil then coords = Kora.cache.coords() end
+    if coords == nil then
+        coords = Kora.cache.coords()
+    end
     coords = toVec3(coords)
     local code = GetNameOfZone(coords.x, coords.y, coords.z)
     local label = GetLabelText(code)
-    if not label or label == 'NULL' then label = code end
+    if not label or label == 'NULL' then
+        label = code
+    end
     return label, code
 end
 
@@ -274,7 +302,10 @@ function Kora.world.getCardinalDirection(value, options)
     if value == nil then
         heading = GetEntityHeading(Kora.cache.ped())
     elseif options and options.entity then
-        assert(type(value) == 'number' and value ~= 0 and DoesEntityExist(value), KoraLang('Modules.World.invalid_entity'))
+        assert(
+            type(value) == 'number' and value ~= 0 and DoesEntityExist(value),
+            KoraLang('Modules.World.invalid_entity')
+        )
         heading = GetEntityHeading(value)
     else
         assert(type(value) == 'number', KoraLang('Modules.World.heading'))
@@ -306,13 +337,17 @@ end
 ---@return boolean clear
 function Kora.world.isSpawnClear(coords, radius, options)
     assertRadius(radius)
-    assert(options == nil or type(options) == "table", KoraLang('Modules.World.world_query_options'))
+    assert(options == nil or type(options) == 'table', KoraLang('Modules.World.world_query_options'))
     options = options or {}
 
     local query = {}
-    for key, value in pairs(options) do query[key] = value end
+    for key, value in pairs(options) do
+        query[key] = value
+    end
     query.includeInvisible = true
 
-    local occupied = visitCandidates('vehicle', coords, radius * radius, query, function() return true end)
+    local occupied = visitCandidates('vehicle', coords, radius * radius, query, function()
+        return true
+    end)
     return occupied ~= true
 end

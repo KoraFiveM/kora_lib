@@ -22,7 +22,9 @@ Kora.permissions = {
     end,
 }
 Kora.notify = {
-    send = function(src, payload) notices[#notices + 1] = { src = src, payload = payload } end,
+    send = function(src, payload)
+        notices[#notices + 1] = { src = src, payload = payload }
+    end,
 }
 
 dofile(repoRoot .. 'modules/editor/server.lua')
@@ -31,8 +33,10 @@ harness.test('editor commands deny players without the configured permission', f
     granted = false
     net.commands[Config.editor.zoneCommand](mocks.SOURCE, { 'box' })
     harness.assertEqual(#notices, 1, 'a denied command should explain the failure')
-    harness.assertTrue(mocks.lastEntry(net.triggeredClientEvents, 'kora_lib:editor:startZoneCreator') == nil,
-        'a denied command must not start an editor')
+    harness.assertTrue(
+        mocks.lastEntry(net.triggeredClientEvents, 'kora_lib:editor:startZoneCreator') == nil,
+        'a denied command must not start an editor'
+    )
 end)
 
 harness.test('zone command validates the shape before starting the client editor', function()
