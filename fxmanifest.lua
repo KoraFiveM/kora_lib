@@ -1,26 +1,26 @@
-fx_version 'cerulean'
-game 'gta5'
-lua54 'yes'
+fx_version('cerulean')
+game('gta5')
+lua54('yes')
 
-name 'kora_lib'
-author 'Jamie'
-version '1.0.0'
-description 'Lightweight Lua library exposing a shared Kora namespace over FiveM exports'
+name('kora_lib')
+author('Jamie')
+version('1.0.0')
+description('Lightweight Lua library exposing a shared Kora namespace over FiveM exports')
 
-dependency 'kora_theme'
-dependency '/server:7290'
+dependency('kora_theme')
+dependency('/server:7290')
 
 -- `provide` only satisfies another resource's `dependency` check; the exports themselves are
 -- bridged by the __cfx_export_ identity registration in modules/bridge/compat/qb/ui/* via Kora.compat.provideExport.
-provide 'qb-menu'
-provide 'qb-input'
-provide 'progressbar'
-provide 'qb-radialmenu'
-provide 'qb-minigames'
+provide('qb-menu')
+provide('qb-input')
+provide('progressbar')
+provide('qb-radialmenu')
+provide('qb-minigames')
 -- kora_lib's screenshot module implements screenshot-basic's public exports so
 -- existing resources can migrate without a second, permanently-rendering NUI
 -- resource. The legacy export identities are registered by the module itself.
-provide 'screenshot-basic'
+provide('screenshot-basic')
 -- kora_lib answers to the names ox_lib and PolyZone. FXServer resolves `@name/file` includes and
 -- `dependency` lines through `provide` (reading the same relative path here), so legacy manifests are
 -- used unmodified: `@ox_lib/init.lua` loads this resource's init.lua, which sees the name it was
@@ -28,15 +28,15 @@ provide 'screenshot-basic'
 -- (client.lua, BoxZone.lua, ...) that run compat/PolyZone/. No manifest is read or written, and no
 -- filesystem grant is needed. The ox_lib exports are registered by compat/ox_lib/host.lua; a real
 -- resource named ox_lib is refused by server/ox_guard.lua.
-provide 'ox_lib'
-provide 'PolyZone'
+provide('ox_lib')
+provide('PolyZone')
 -- The name ox_lib reports this resource's `version`, so lib.checkDependency('ox_lib', ...) compares
 -- against the ox_lib surface kora_lib hosts instead (keep in step with compat/ox_lib/fxmanifest.lua).
-ox_lib_version '3.39.0'
+ox_lib_version('3.39.0')
 
 -- Consumers pull the Kora proxy in with: shared_script '@kora_lib/init.lua'
 -- It must be listed here so the client can fetch it.
-files {
+files({
     'init.lua',
     'modules/logging/nui.lua',
     'modules/logging/adapters/browser.js',
@@ -93,12 +93,12 @@ files {
     'web/build/index.html',
     -- A bare trailing '**' does NOT match files in FiveM's resource globber; it needs '/*'
     -- (otherwise the hashed JS/CSS bundles are never served and the NUI never mounts).
-    'web/build/assets/**/*'
-}
+    'web/build/assets/**/*',
+})
 
 -- web/build is committed (see AGENTS.md "UI (web/) layout") -- FiveM serves it
 -- statically, there's no build step at resource-start time.
-ui_page 'web/build/index.html'
+ui_page('web/build/index.html')
 
 -- Load order is significant:
 --   0. local/locales/shared.lua makes KoraLang available to both realms
@@ -109,7 +109,7 @@ ui_page 'web/build/index.html'
 -- finalise must be the LAST file loaded in each environment, so it lives in
 -- client_scripts/server_scripts rather than shared_scripts (shared always
 -- loads before the environment-specific block).
-shared_scripts {
+shared_scripts({
     'local/locales/shared.lua',
     'config.lua',
     'build/initiate.lua',
@@ -139,8 +139,8 @@ shared_scripts {
     'modules/vehicle/shared.lua',
     -- Shared so compatibility providers can register aliases in either realm.
     'modules/bridge/compat/shared/provide_export.lua',
-    'modules/qa/audit.lua'
-}
+    'modules/qa/audit.lua',
+})
 
 -- local/resources must load before every other local/ module: callback and events call
 -- Kora.resources.registry()/serverRegistry() at load time. A `local/**/client.lua` glob would sort
@@ -148,7 +148,7 @@ shared_scripts {
 -- modules/bridge/compat/qb/ui/* load after the explicit modules client list (they call Kora.nui.*/Kora.minigames.* directly) and before
 -- finalise. Calling those modules directly, not via exports.kora_lib, keeps GetInvokingResource() pointing at
 -- the real external caller.
-client_scripts {
+client_scripts({
     '@kora_theme/client/bridge.lua',
     'local/resources/client.lua',
     'local/callback/client.lua',
@@ -209,10 +209,10 @@ client_scripts {
     -- precede finalise.lua so the exported Kora.nui.send carries its observer.
     'client/fft_hooks.lua',
     'compat/ox_lib/host.lua',
-    'build/finalise.lua'
-}
+    'build/finalise.lua',
+})
 
-server_scripts {
+server_scripts({
     'server/ox_guard.lua',
     'server/config.lua',
     'local/resources/server.lua',
@@ -244,6 +244,5 @@ server_scripts {
     'modules/config/editor_server.lua',
     'compat/ox_lib/host.lua',
     'compat/PolyZone/relay.lua',
-    'build/finalise.lua'
-}
-
+    'build/finalise.lua',
+})

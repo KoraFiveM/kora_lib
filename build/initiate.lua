@@ -3,7 +3,7 @@ Kora = setmetatable({}, {
         local module = {}
         rawset(self, key, module)
         return module
-    end
+    end,
 })
 
 -- Internal cross-realm compatibility helpers. build/finalise.lua deliberately
@@ -11,12 +11,20 @@ Kora = setmetatable({}, {
 -- Cfx funcrefs may arrive as functions, callable proxy tables,
 -- or raw __cfx_functionReference envelopes depending on the boundary crossed.
 local function isCallable(value, seen)
-    if type(value) == 'function' then return true end
-    if type(value) ~= 'table' then return false end
-    if type(rawget(value, '__cfx_functionReference')) == 'string' then return true end
+    if type(value) == 'function' then
+        return true
+    end
+    if type(value) ~= 'table' then
+        return false
+    end
+    if type(rawget(value, '__cfx_functionReference')) == 'string' then
+        return true
+    end
 
     seen = seen or {}
-    if seen[value] then return false end
+    if seen[value] then
+        return false
+    end
     seen[value] = true
     local mt = getmetatable(value)
     return type(mt) == 'table' and isCallable(mt.__call, seen)
@@ -54,8 +62,7 @@ end
 ---@return string token
 function Kora.compat.generateToken(length)
     length = length or 32
-    assert(type(length) == 'number' and length >= 1 and length % 1 == 0,
-        'Token length must be a positive integer.')
+    assert(type(length) == 'number' and length >= 1 and length % 1 == 0, 'Token length must be a positive integer.')
 
     stirTokenRandom()
     local parts = {}

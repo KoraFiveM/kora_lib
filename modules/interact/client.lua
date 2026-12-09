@@ -17,29 +17,45 @@ local isCallable = Kora.compat.isCallable
 
 local function isEnabled()
     local state = LocalPlayer and LocalPlayer.state
-    if state and state['kora_multichar:mode'] and state['kora_multichar:mode'] ~= false then return false end
+    if state and state['kora_multichar:mode'] and state['kora_multichar:mode'] ~= false then
+        return false
+    end
     return Config.ui and Config.ui.interact == true
 end
 
 local function matchesRestriction(actual, grade, required)
-    if required == nil then return true end
-    if type(required) == "string" then return actual == required end
-    if type(required) ~= "table" then return false end
+    if required == nil then
+        return true
+    end
+    if type(required) == 'string' then
+        return actual == required
+    end
+    if type(required) ~= 'table' then
+        return false
+    end
 
     for valueIndex = 1, #required do
         local value = required[valueIndex]
-        if actual == value then return true end
+        if actual == value then
+            return true
+        end
     end
 
-    if actual == nil then return false end
+    if actual == nil then
+        return false
+    end
     local minimum = required[actual]
-    if type(minimum) == 'boolean' then return minimum end
+    if type(minimum) == 'boolean' then
+        return minimum
+    end
     return type(minimum) == 'number' and type(grade) == 'number' and grade >= minimum
 end
 
 local function groupGrade(group)
     local grade = type(group) == 'table' and group.grade or nil
-    if type(grade) == 'table' then grade = grade.level end
+    if type(grade) == 'table' then
+        grade = grade.level
+    end
     return Kora.util.isFiniteNumber(grade) and grade or nil
 end
 
@@ -48,7 +64,7 @@ local function playerData()
         return exports.kora_core:getPlayerData()
     end)
 
-    return ok and type(data) == "table" and data or nil
+    return ok and type(data) == 'table' and data or nil
 end
 
 local function hasItem(item)
@@ -58,36 +74,58 @@ local function hasItem(item)
 end
 
 local function isAvailable(option, data, itemAvailability, ...)
-    if type(option) ~= "table" or type(option.label) ~= "string" or #option.label == 0 then return false end
-
-    if option.canInteract then
-        if not isCallable(option.canInteract) then return false end
-        local ok, allowed = pcall(option.canInteract, ...)
-        if not ok or allowed ~= true then return false end
+    if type(option) ~= 'table' or type(option.label) ~= 'string' or #option.label == 0 then
+        return false
     end
 
-    if option.job and (not data or not matchesRestriction(data.job and data.job.name, groupGrade(data.job), option.job)) then return false end
-    if option.gang and (not data or not matchesRestriction(data.gang and data.gang.name, groupGrade(data.gang), option.gang)) then return false end
-    if option.citizenid and (not data or not matchesRestriction(data.citizenid, nil, option.citizenid)) then return false end
+    if option.canInteract then
+        if not isCallable(option.canInteract) then
+            return false
+        end
+        local ok, allowed = pcall(option.canInteract, ...)
+        if not ok or allowed ~= true then
+            return false
+        end
+    end
+
+    if
+        option.job
+        and (not data or not matchesRestriction(data.job and data.job.name, groupGrade(data.job), option.job))
+    then
+        return false
+    end
+    if
+        option.gang
+        and (not data or not matchesRestriction(data.gang and data.gang.name, groupGrade(data.gang), option.gang))
+    then
+        return false
+    end
+    if option.citizenid and (not data or not matchesRestriction(data.citizenid, nil, option.citizenid)) then
+        return false
+    end
     if option.item then
         local allowed = itemAvailability and itemAvailability[option.item]
         if allowed == nil then
             allowed = hasItem(option.item)
-            if itemAvailability then itemAvailability[option.item] = allowed end
+            if itemAvailability then
+                itemAvailability[option.item] = allowed
+            end
         end
-        if not allowed then return false end
+        if not allowed then
+            return false
+        end
     end
 
     return true
 end
 
 local function visibleOptions(options)
-    assert(type(options) == "table" and #options > 0, KoraLang('Modules.Interact.options_invalid'))
+    assert(type(options) == 'table' and #options > 0, KoraLang('Modules.Interact.options_invalid'))
 
     local needsPlayerData = false
     for optionIndex = 1, #options do
         local option = options[optionIndex]
-        if type(option) == "table" and (option.job or option.gang or option.citizenid) then
+        if type(option) == 'table' and (option.job or option.gang or option.citizenid) then
             needsPlayerData = true
             break
         end
@@ -108,13 +146,19 @@ local function visibleOptions(options)
 end
 
 local function hide(session)
-    if session and active ~= session then return false end
-    if not active then return false end
+    if session and active ~= session then
+        return false
+    end
+    if not active then
+        return false
+    end
 
     local controlLease, owner = active.controlLease, active.owner
     active = nil
-    if controlLease then Kora.compat.releaseControlLease(controlLease, owner) end
-    Kora.nui.send("hideInteract")
+    if controlLease then
+        Kora.compat.releaseControlLease(controlLease, owner)
+    end
+    Kora.nui.send('hideInteract')
     return true
 end
 
@@ -123,16 +167,20 @@ local function dispatch(option)
         -- Runs synchronously up to its first yield, then detaches: an action
         -- that opens an app or awaits a callback must not hold the selectOption
         -- NUI callback (and its fetch) open until it finishes.
-        Citizen.CreateThreadNow(function() option.action() end)
+        Citizen.CreateThreadNow(function()
+            option.action()
+        end)
         return
     end
 
-    if type(option.event) ~= "string" or #option.event == 0 then return end
+    if type(option.event) ~= 'string' or #option.event == 0 then
+        return
+    end
 
     local args = option.args or {}
-    assert(type(args) == "table", KoraLang('Modules.Interact.args_invalid'))
+    assert(type(args) == 'table', KoraLang('Modules.Interact.args_invalid'))
 
-    if option.type == "server" then
+    if option.type == 'server' then
         TriggerServerEvent(option.event, table.unpack(args))
     else
         TriggerEvent(option.event, table.unpack(args))
@@ -141,7 +189,9 @@ end
 
 local function watchForReopen(name)
     local zone = zonesByName[name]
-    if not zone then return end
+    if not zone then
+        return
+    end
 
     CreateThread(function()
         Wait(500)
@@ -149,7 +199,9 @@ local function watchForReopen(name)
         while zonesByName[name] == zone and zone.isInside() and not active do
             if not IsNuiFocused() then
                 local reopen = reopenFns[name]
-                if reopen then reopen() end
+                if reopen then
+                    reopen()
+                end
                 return
             end
 
@@ -159,24 +211,32 @@ local function watchForReopen(name)
 end
 
 local function ensureCallbacks()
-    if callbackRegistered then return end
+    if callbackRegistered then
+        return
+    end
     callbackRegistered = true
 
-    Kora.nui.registerCallback("selectOption", function(choice)
+    Kora.nui.registerCallback('selectOption', function(choice)
         local session = active
-        if type(choice) ~= "number" or choice % 1 ~= 0 or not session then return {} end
+        if type(choice) ~= 'number' or choice % 1 ~= 0 or not session then
+            return {}
+        end
 
         local option = session.options[choice]
-        if not option then return {} end
+        if not option then
+            return {}
+        end
 
         local zoneName = session.source
         hide(session)
         dispatch(option)
-        if zoneName then watchForReopen(zoneName) end
+        if zoneName then
+            watchForReopen(zoneName)
+        end
         return {}
     end)
 
-    Kora.nui.registerCallback("closeInteract", function()
+    Kora.nui.registerCallback('closeInteract', function()
         hide()
         return {}
     end)
@@ -185,7 +245,9 @@ end
 local function isPressed(controls)
     for controlIndex = 1, #controls do
         local control = controls[controlIndex]
-        if IsDisabledControlJustPressed(0, control) then return true end
+        if IsDisabledControlJustPressed(0, control) then
+            return true
+        end
     end
     return false
 end
@@ -193,11 +255,11 @@ end
 local function controls(session)
     while active == session do
         if isPressed(Config.interact.previousControls) then
-            Kora.nui.send("scroll", -1)
+            Kora.nui.send('scroll', -1)
         elseif isPressed(Config.interact.nextControls) then
-            Kora.nui.send("scroll", 1)
+            Kora.nui.send('scroll', 1)
         elseif isPressed(Config.interact.selectControls) then
-            Kora.nui.send("select")
+            Kora.nui.send('select')
         elseif isPressed(Config.interact.cancelControls) then
             hide(session)
         end
@@ -230,14 +292,20 @@ local function interactionControls()
 end
 
 local function open(options, source, owner)
-    if not isEnabled() then return false end
+    if not isEnabled() then
+        return false
+    end
 
     local available = visibleOptions(options)
-    if #available == 0 then return false end
+    if #available == 0 then
+        return false
+    end
 
     ensureCallbacks()
 
-    if active then hide(active) end
+    if active then
+        hide(active)
+    end
 
     owner = owner or GetCurrentResourceName()
     local session = {
@@ -254,11 +322,14 @@ local function open(options, source, owner)
         labels[index] = { label = option.label, icon = option.icon }
     end
 
-    Kora.nui.send("openInteract", labels)
+    Kora.nui.send('openInteract', labels)
     CreateThread(function()
         local ok, err = pcall(controls, session)
         if not ok then
-            Kora.logging.error('lib.client.input_loop_stopped_after_an_error', KoraLang('Modules.Interact.loop_error', tostring(err)))
+            Kora.logging.error(
+                'lib.client.input_loop_stopped_after_an_error',
+                KoraLang('Modules.Interact.loop_error', tostring(err))
+            )
             hide(session)
         end
     end)
@@ -267,12 +338,16 @@ end
 
 local function removeNamedZone(name)
     local zone = zonesByName[name]
-    if not zone then return false end
+    if not zone then
+        return false
+    end
 
     zonesByName[name] = nil
     reopenFns[name] = nil
     zoneOwners[name] = nil
-    if active and active.source == name then hide(active) end
+    if active and active.source == name then
+        hide(active)
+    end
     zone.remove()
     return true
 end
@@ -300,25 +375,36 @@ function Kora.interact.isActive()
 end
 
 local function assertCoords(coords, label)
-    assert((type(coords) == 'table' or type(coords) == 'vector3')
-        and Kora.util.isFiniteNumber(coords.x) and Kora.util.isFiniteNumber(coords.y) and Kora.util.isFiniteNumber(coords.z),
-        KoraLang('Modules.Interact.coords_invalid', label))
+    assert(
+        (type(coords) == 'table' or type(coords) == 'vector3')
+            and Kora.util.isFiniteNumber(coords.x)
+            and Kora.util.isFiniteNumber(coords.y)
+            and Kora.util.isFiniteNumber(coords.z),
+        KoraLang('Modules.Interact.coords_invalid', label)
+    )
 end
 
 local function assertBoxSize(size, label)
-    assert((type(size) == 'table' or type(size) == 'vector3' or type(size) == 'vector4')
-        and Kora.util.isFiniteNumber(size.x) and Kora.util.isFiniteNumber(size.y)
-        and Kora.util.isFiniteNumber(size.z) and size.x > 0 and size.y > 0 and size.z > 0,
-        KoraLang('Modules.Interact.size_invalid', label))
+    assert(
+        (type(size) == 'table' or type(size) == 'vector3' or type(size) == 'vector4')
+            and Kora.util.isFiniteNumber(size.x)
+            and Kora.util.isFiniteNumber(size.y)
+            and Kora.util.isFiniteNumber(size.z)
+            and size.x > 0
+            and size.y > 0
+            and size.z > 0,
+        KoraLang('Modules.Interact.size_invalid', label)
+    )
     assert(size.w == nil or Kora.util.isFiniteNumber(size.w), KoraLang('Modules.Interact.rotation_invalid', label))
 end
 
 local function zoneOptionList(targetOptions)
-    assert(type(targetOptions) == "table", KoraLang('Modules.Interact.target_options_table'))
+    assert(type(targetOptions) == 'table', KoraLang('Modules.Interact.target_options_table'))
     local options = targetOptions.options
-    if options == nil then options = targetOptions end
-    assert(type(options) == "table" and #options > 0,
-        KoraLang('Modules.Interact.target_options_invalid'))
+    if options == nil then
+        options = targetOptions
+    end
+    assert(type(options) == 'table' and #options > 0, KoraLang('Modules.Interact.target_options_invalid'))
     return options
 end
 
@@ -330,26 +416,36 @@ end
 ---@param targetOptions KoraInteractTargetOptions|KoraInteractOption[]
 ---@return KoraZoneHandle? zone
 function Kora.interact.addCircleZone(name, coords, radius, targetOptions, debug)
-    if not isEnabled() then return nil end
-    assert(type(name) == "string" and #name > 0, KoraLang('Modules.Interact.zone_name_required'))
+    if not isEnabled() then
+        return nil
+    end
+    assert(type(name) == 'string' and #name > 0, KoraLang('Modules.Interact.zone_name_required'))
     local options = zoneOptionList(targetOptions)
     assertCoords(coords, KoraLang('Modules.Interact.circle_coords'))
-    if radius == nil then radius = 5.0 end
+    if radius == nil then
+        radius = 5.0
+    end
     assert(Kora.util.isFiniteNumber(radius) and radius > 0, KoraLang('Modules.Interact.circle_radius_invalid'))
 
     local owner = GetInvokingResource() or GetCurrentResourceName()
     if zonesByName[name] then
-        if zoneOwners[name] ~= owner then return nil end
+        if zoneOwners[name] ~= owner then
+            return nil
+        end
         removeNamedZone(name)
     end
-    local function enter() open(options, name, owner) end
+    local function enter()
+        open(options, name, owner)
+    end
     local zone = Kora.zones.sphere({
         coords = compatVector(coords),
         radius = radius,
         debug = debug,
         onEnter = enter,
         onExit = function()
-            if active and active.source == name then hide(active) end
+            if active and active.source == name then
+                hide(active)
+            end
         end,
     })
 
@@ -367,18 +463,24 @@ end
 ---@param debug boolean
 ---@return KoraZoneHandle? zone
 function Kora.interact.addBoxZone(name, coords, size, targetOptions, debug)
-    if not isEnabled() then return nil end
-    assert(type(name) == "string" and #name > 0, KoraLang('Modules.Interact.zone_name_required'))
+    if not isEnabled() then
+        return nil
+    end
+    assert(type(name) == 'string' and #name > 0, KoraLang('Modules.Interact.zone_name_required'))
     local options = zoneOptionList(targetOptions)
     assertCoords(coords, KoraLang('Modules.Interact.box_coords'))
     assertBoxSize(size, KoraLang('Modules.Interact.box_size'))
 
     local owner = GetInvokingResource() or GetCurrentResourceName()
     if zonesByName[name] then
-        if zoneOwners[name] ~= owner then return nil end
+        if zoneOwners[name] ~= owner then
+            return nil
+        end
         removeNamedZone(name)
     end
-    local function enter() open(options, name, owner) end
+    local function enter()
+        open(options, name, owner)
+    end
     local zone = Kora.zones.box({
         coords = compatVector(coords),
         size = compatVector(size),
@@ -386,7 +488,9 @@ function Kora.interact.addBoxZone(name, coords, size, targetOptions, debug)
         debug = debug,
         onEnter = enter,
         onExit = function()
-            if active and active.source == name then hide(active) end
+            if active and active.source == name then
+                hide(active)
+            end
         end,
     })
 
@@ -400,7 +504,9 @@ end
 ---@param name string
 ---@return boolean removed
 function Kora.interact.removeZone(name)
-    if zoneOwners[name] ~= (GetInvokingResource() or GetCurrentResourceName()) then return false end
+    if zoneOwners[name] ~= (GetInvokingResource() or GetCurrentResourceName()) then
+        return false
+    end
     return removeNamedZone(name)
 end
 
@@ -413,28 +519,39 @@ end
 ---@param debug boolean
 ---@return KoraZoneHandle[] zones
 function Kora.interact.addTargetModel(models, size, targetOptions, debug)
-    if not isEnabled() then return {} end
-    assert(type(targetOptions) == "table", KoraLang('Modules.Interact.target_options_table'))
+    if not isEnabled() then
+        return {}
+    end
+    assert(type(targetOptions) == 'table', KoraLang('Modules.Interact.target_options_table'))
 
-    if type(models) ~= "table" then models = { models } end
+    if type(models) ~= 'table' then
+        models = { models }
+    end
     local wanted = {}
     for modelIndex = 1, #models do
         local model = models[modelIndex]
-        assert(type(model) == "string" or type(model) == "number", KoraLang('Modules.Interact.model_invalid'))
-        wanted[type(model) == "number" and model or joaat(model)] = true
+        assert(type(model) == 'string' or type(model) == 'number', KoraLang('Modules.Interact.model_invalid'))
+        wanted[type(model) == 'number' and model or joaat(model)] = true
     end
 
     local zones = {}
-    local objects = GetGamePool("CObject")
+    local objects = GetGamePool('CObject')
     for entityIndex = 1, #objects do
         local entity = objects[entityIndex]
         if wanted[GetEntityModel(entity)] then
             local coords = GetEntityCoords(entity)
-            local size = {x = size.x or 3.0, y = size.y or 3.0, z = size.z or 4.0, w = size.w or GetEntityHeading(entity)}
-            assert(type(size.x) == "number" and type(size.y) == "number" and type(size.z) == "number" and type(size.w) == "number",
-                KoraLang('Modules.Interact.model_size_invalid'))
+            local size =
+                { x = size.x or 3.0, y = size.y or 3.0, z = size.z or 4.0, w = size.w or GetEntityHeading(entity) }
+            assert(
+                type(size.x) == 'number'
+                    and type(size.y) == 'number'
+                    and type(size.z) == 'number'
+                    and type(size.w) == 'number',
+                KoraLang('Modules.Interact.model_size_invalid')
+            )
 
-            zones[#zones + 1] = Kora.interact.addBoxZone(("model:%s"):format(entity), coords, size, targetOptions, debug)
+            zones[#zones + 1] =
+                Kora.interact.addBoxZone(('model:%s'):format(entity), coords, size, targetOptions, debug)
         end
     end
 
@@ -448,19 +565,24 @@ end
 ---@param debug boolean
 ---@return KoraZoneHandle? zone
 function Kora.interact.addTargetEntity(entity, size, targetOptions, debug)
-    if not isEnabled() then return nil end
-    assert(type(targetOptions) == "table",
-        KoraLang('Modules.Interact.target_options_table'))
-    size = {x = size.x or 3.0, y = size.y or 3.0, z = size.z or 4.0, w = size.w or GetEntityHeading(entity)}
-    assert(type(size.x) == "number" and type(size.y) == "number" and type(size.z) == "number" and type(size.w) == "number",
-        KoraLang('Modules.Interact.entity_size_invalid'))
+    if not isEnabled() then
+        return nil
+    end
+    assert(type(targetOptions) == 'table', KoraLang('Modules.Interact.target_options_table'))
+    size = { x = size.x or 3.0, y = size.y or 3.0, z = size.z or 4.0, w = size.w or GetEntityHeading(entity) }
+    assert(
+        type(size.x) == 'number' and type(size.y) == 'number' and type(size.z) == 'number' and type(size.w) == 'number',
+        KoraLang('Modules.Interact.entity_size_invalid')
+    )
     local coords = GetEntityCoords(entity)
-    return Kora.interact.addBoxZone(("entity:%s"):format(entity), coords, size, targetOptions, debug)
+    return Kora.interact.addBoxZone(('entity:%s'):format(entity), coords, size, targetOptions, debug)
 end
 
 local function assertTargetDistance(distance)
-    assert(distance == nil or (Kora.util.isFiniteNumber(distance) and distance > 0),
-        KoraLang('Modules.Interact.distance_invalid'))
+    assert(
+        distance == nil or (Kora.util.isFiniteNumber(distance) and distance > 0),
+        KoraLang('Modules.Interact.distance_invalid')
+    )
 end
 
 ---@param entity number|number[]
@@ -484,7 +606,9 @@ function Kora.interact.addEntity(entity, options, distance)
             canInteract = function(target, targetDistance, data)
                 return isAvailable(option, playerData(), nil, target, targetDistance, data)
             end,
-            onSelect = function() dispatch(option) end,
+            onSelect = function()
+                dispatch(option)
+            end,
         }
     end
     local id = exports.kora_target:addEntity(entity, translated, distance)
@@ -503,7 +627,9 @@ function Kora.interact.removeEntity(entity, id)
         if not handle or targetRegistry.owner(handle) ~= (GetInvokingResource() or GetCurrentResourceName()) then
             return false
         end
-        if exports.kora_target:removeEntity(handle.value, id) ~= true then return false end
+        if exports.kora_target:removeEntity(handle.value, id) ~= true then
+            return false
+        end
         targetHandles.entity[id] = nil
         targetRegistry.untrack(handle)
         return true
@@ -511,8 +637,11 @@ function Kora.interact.removeEntity(entity, id)
 
     local removed = false
     for targetId, handle in pairs(targetHandles.entity) do
-        if handle.value == entity and targetRegistry.owner(handle) == (GetInvokingResource() or GetCurrentResourceName())
-            and exports.kora_target:removeEntity(handle.value, targetId) == true then
+        if
+            handle.value == entity
+            and targetRegistry.owner(handle) == (GetInvokingResource() or GetCurrentResourceName())
+            and exports.kora_target:removeEntity(handle.value, targetId) == true
+        then
             targetHandles.entity[targetId] = nil
             targetRegistry.untrack(handle)
             removed = true
@@ -541,7 +670,9 @@ function Kora.interact.addModel(model, options, distance)
             canInteract = function(target, targetDistance, data)
                 return isAvailable(option, playerData(), nil, target, targetDistance, data)
             end,
-            onSelect = function() dispatch(option) end,
+            onSelect = function()
+                dispatch(option)
+            end,
         }
     end
     local id = exports.kora_target:addModel(model, translated, distance)
@@ -560,7 +691,9 @@ function Kora.interact.removeModel(model, id)
         if not handle or targetRegistry.owner(handle) ~= (GetInvokingResource() or GetCurrentResourceName()) then
             return false
         end
-        if exports.kora_target:removeModel(handle.value, id) ~= true then return false end
+        if exports.kora_target:removeModel(handle.value, id) ~= true then
+            return false
+        end
         targetHandles.model[id] = nil
         targetRegistry.untrack(handle)
         return true
@@ -568,8 +701,11 @@ function Kora.interact.removeModel(model, id)
 
     local removed = false
     for targetId, handle in pairs(targetHandles.model) do
-        if handle.value == model and targetRegistry.owner(handle) == (GetInvokingResource() or GetCurrentResourceName())
-            and exports.kora_target:removeModel(handle.value, targetId) == true then
+        if
+            handle.value == model
+            and targetRegistry.owner(handle) == (GetInvokingResource() or GetCurrentResourceName())
+            and exports.kora_target:removeModel(handle.value, targetId) == true
+        then
             targetHandles.model[targetId] = nil
             targetRegistry.untrack(handle)
             removed = true
@@ -578,7 +714,7 @@ function Kora.interact.removeModel(model, id)
     return removed
 end
 
-AddEventHandler("onClientResourceStop", function(resourceName)
+AddEventHandler('onClientResourceStop', function(resourceName)
     if active and (active.owner == resourceName or resourceName == GetCurrentResourceName()) then
         hide(active)
     end
@@ -589,5 +725,7 @@ AddEventHandler("onClientResourceStop", function(resourceName)
             ownedNames[#ownedNames + 1] = name
         end
     end
-    for i = 1, #ownedNames do removeNamedZone(ownedNames[i]) end
+    for i = 1, #ownedNames do
+        removeNamedZone(ownedNames[i])
+    end
 end)

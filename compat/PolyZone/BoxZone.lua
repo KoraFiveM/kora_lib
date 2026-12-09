@@ -1,9 +1,8 @@
 BoxZone = {}
 
 setmetatable(BoxZone, {
-    __index = PolyZone
+    __index = PolyZone,
 })
-
 
 local function expandBounds(values, default, label)
     values = values or { default, default, default }
@@ -13,8 +12,10 @@ local function expandBounds(values, default, label)
         assert(Kora.util.isInteger(index) and index >= 1, ('BoxZone %s must be a dense array.'):format(label))
         count = count + 1
     end
-    assert((count == 3 or count == 6) and count == #values,
-        ('BoxZone %s must contain 3 or 6 finite values.'):format(label))
+    assert(
+        (count == 3 or count == 6) and count == #values,
+        ('BoxZone %s must contain 3 or 6 finite values.'):format(label)
+    )
     for index = 1, count do
         assert(Kora.util.isFiniteNumber(values[index]), ('BoxZone %s values must be finite numbers.'):format(label))
     end
@@ -26,9 +27,13 @@ end
 
 local function assertCoords(coords)
     local coordsType = type(coords)
-    assert((coordsType == 'table' or coordsType == 'vector3') and Kora.util.isFiniteNumber(coords.x)
-        and Kora.util.isFiniteNumber(coords.y) and Kora.util.isFiniteNumber(coords.z),
-        'center must have finite x, y, and z coordinates')
+    assert(
+        (coordsType == 'table' or coordsType == 'vector3')
+            and Kora.util.isFiniteNumber(coords.x)
+            and Kora.util.isFiniteNumber(coords.y)
+            and Kora.util.isFiniteNumber(coords.z),
+        'center must have finite x, y, and z coordinates'
+    )
 end
 
 local function sameCoords(left, right)
@@ -48,8 +53,12 @@ function BoxZone.calculateMinAndMaxZ(minZ, maxZ, scaleZ, offsetZ)
         maxZ = center + halfHeight * maxScale
     end
 
-    if minZ then minZ = minZ - minOffset end
-    if maxZ then maxZ = maxZ + maxOffset end
+    if minZ then
+        minZ = minZ - minOffset
+    end
+    if maxZ then
+        maxZ = maxZ + maxOffset
+    end
     return minZ, maxZ
 end
 
@@ -73,8 +82,10 @@ local function resolveGeometry(object)
         minZ, maxZ = object.coords.z - 1.5, object.coords.z + 1.5
     end
 
-    assert(maxX > minX and maxY > minY and maxZ > minZ,
-        'BoxZone scale and offset must leave positive extents on every axis')
+    assert(
+        maxX > minX and maxY > minY and maxZ > minZ,
+        'BoxZone scale and offset must leave positive extents on every axis'
+    )
 
     local center = vector3(
         object.coords.x + middleX * cosine - middleY * sine,
@@ -82,12 +93,16 @@ local function resolveGeometry(object)
         (minZ + maxZ) / 2
     )
     local size = vector3(maxX - minX, maxY - minY, maxZ - minZ)
-    return center, size, minZ, maxZ, {
-        vector3(object.coords.x + minX, object.coords.y + minY, center.z),
-        vector3(object.coords.x + maxX, object.coords.y + minY, center.z),
-        vector3(object.coords.x + maxX, object.coords.y + maxY, center.z),
-        vector3(object.coords.x + minX, object.coords.y + maxY, center.z),
-    }
+    return center,
+        size,
+        minZ,
+        maxZ,
+        {
+            vector3(object.coords.x + minX, object.coords.y + minY, center.z),
+            vector3(object.coords.x + maxX, object.coords.y + minY, center.z),
+            vector3(object.coords.x + maxX, object.coords.y + maxY, center.z),
+            vector3(object.coords.x + minX, object.coords.y + maxY, center.z),
+        }
 end
 
 local function buildQbZone(object)
@@ -103,13 +118,17 @@ local function buildQbZone(object)
         ignoreZ = object.options.minZ == nil,
         debug = object.debugPoly,
         onEnter = function()
-            if object.destroyed or object.paused then return end
+            if object.destroyed or object.paused then
+                return
+            end
             if object._onPlayerInOut then
                 object._onPlayerInOut(true, GetEntityCoords(PlayerPedId()), object)
             end
         end,
         onExit = function()
-            if object.destroyed or object.paused then return end
+            if object.destroyed or object.paused then
+                return
+            end
             if object._onPlayerInOut then
                 object._onPlayerInOut(false, GetEntityCoords(PlayerPedId()), object)
             end
@@ -128,7 +147,9 @@ local function refreshComboGrids(object)
 end
 
 local function rebuild(self)
-    if self.destroyed then return end
+    if self.destroyed then
+        return
+    end
     self._qbZone.remove()
     self._qbZone = buildQbZone(self)
     refreshComboGrids(self)
@@ -138,7 +159,9 @@ function BoxZone:Create(coords, length, width, options)
     assertCoords(coords)
     assert(Kora.util.isFiniteNumber(length) and length > 0, 'length must be a positive finite number')
     assert(Kora.util.isFiniteNumber(width) and width > 0, 'width must be a positive finite number')
-    if options == nil then options = {} end
+    if options == nil then
+        options = {}
+    end
     assert(type(options) == 'table', 'BoxZone options must be a table')
     assert(options.heading == nil or Kora.util.isFiniteNumber(options.heading), 'BoxZone heading must be finite')
     assert(options.debugPoly == nil or type(options.debugPoly) == 'boolean', 'BoxZone debugPoly must be a boolean')
@@ -147,7 +170,6 @@ function BoxZone:Create(coords, length, width, options)
     assert(options.minZ == nil or Kora.util.isFiniteNumber(options.minZ), 'BoxZone minZ must be finite')
     assert(options.maxZ == nil or Kora.util.isFiniteNumber(options.maxZ), 'BoxZone maxZ must be finite')
     assert(options.minZ == nil or options.maxZ > options.minZ, 'BoxZone maxZ must exceed minZ')
-
 
     local object = setmetatable({
         type = 'box',
@@ -174,11 +196,13 @@ function BoxZone:Create(coords, length, width, options)
         _onPlayerInOut = nil,
         _qbZone = nil,
     }, {
-        __index = BoxZone
+        __index = BoxZone,
     })
 
     object._qbZone = buildQbZone(object)
-    if options.debugBlip then object:addDebugBlip() end
+    if options.debugBlip then
+        object:addDebugBlip()
+    end
 
     return object
 end
@@ -214,7 +238,9 @@ end
 
 function BoxZone:setHeading(heading)
     assert(Kora.util.isFiniteNumber(heading), 'heading must be a finite number')
-    if heading == self.heading then return self end
+    if heading == self.heading then
+        return self
+    end
     self.heading = heading
     rebuild(self)
     return self
@@ -228,7 +254,9 @@ function BoxZone:setCenter(coords)
     assertCoords(coords)
     local unchanged = sameCoords(coords, self.coords)
     self.coords = coords
-    if not unchanged then rebuild(self) end
+    if not unchanged then
+        rebuild(self)
+    end
     return self
 end
 
@@ -238,7 +266,9 @@ end
 
 function BoxZone:setLength(length)
     assert(Kora.util.isFiniteNumber(length) and length > 0, 'length must be a positive finite number')
-    if length == self.length then return self end
+    if length == self.length then
+        return self
+    end
     self.length = length
     rebuild(self)
     return self
@@ -250,7 +280,9 @@ end
 
 function BoxZone:setWidth(width)
     assert(Kora.util.isFiniteNumber(width) and width > 0, 'width must be a positive finite number')
-    if width == self.width then return self end
+    if width == self.width then
+        return self
+    end
     self.width = width
     rebuild(self)
     return self

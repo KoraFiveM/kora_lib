@@ -10,11 +10,11 @@ function Kora.notify.send(payload)
             return
         end
 
-        Kora.nui.send("notify", Kora.notify.withDefaults(payload))
+        Kora.nui.send('notify', Kora.notify.withDefaults(payload))
     end)
 
     if not ok then
-        Kora.logging.error('lib.client.send_failed', ("[kora_lib:notify] send failed: %s"):format(tostring(err)))
+        Kora.logging.error('lib.client.send_failed', ('[kora_lib:notify] send failed: %s'):format(tostring(err)))
     end
 end
 

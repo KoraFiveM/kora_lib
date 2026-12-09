@@ -12,39 +12,72 @@ local function screenshotConfig()
 end
 
 local function copyHeaders(headers)
-    if headers == nil then return {} end
+    if headers == nil then
+        return {}
+    end
     assert(type(headers) == 'table', KoraLang('Modules.Screenshot.validation_screenshot_headers_must_be_a_table'))
 
     local result = {}
     for key, value in pairs(headers) do
-        assert(type(key) == 'string' and key ~= '', KoraLang('Modules.Screenshot.validation_screenshot_header_names_must_be_non_empty_st'))
-        assert(type(value) == 'string' or type(value) == 'number', KoraLang('Modules.Screenshot.validation_screenshot_header_values_must_be_strings_or'))
+        assert(
+            type(key) == 'string' and key ~= '',
+            KoraLang('Modules.Screenshot.validation_screenshot_header_names_must_be_non_empty_st')
+        )
+        assert(
+            type(value) == 'string' or type(value) == 'number',
+            KoraLang('Modules.Screenshot.validation_screenshot_header_values_must_be_strings_or')
+        )
         result[key] = tostring(value)
     end
     return result
 end
 
 local function normalizeOptions(options)
-    if options == nil then options = {} end
+    if options == nil then
+        options = {}
+    end
     assert(type(options) == 'table', KoraLang('Modules.Screenshot.validation_screenshot_options_must_be_a_table'))
 
     local config = screenshotConfig()
     local encoding = options.encoding
-    if encoding == nil then encoding = config.defaultEncoding or 'jpg' end
-    assert(type(encoding) == 'string' and validEncodings[encoding], KoraLang('Modules.Screenshot.validation_screenshot_encoding_must_be_jpg_png_or_webp'))
+    if encoding == nil then
+        encoding = config.defaultEncoding or 'jpg'
+    end
+    assert(
+        type(encoding) == 'string' and validEncodings[encoding],
+        KoraLang('Modules.Screenshot.validation_screenshot_encoding_must_be_jpg_png_or_webp')
+    )
 
     local quality = options.quality
-    if quality == nil then quality = config.defaultQuality or 0.92 end
-    assert(type(quality) == 'number' and quality >= 0 and quality <= 1, KoraLang('Modules.Screenshot.validation_screenshot_quality_must_be_a_number_from_0_t'))
+    if quality == nil then
+        quality = config.defaultQuality or 0.92
+    end
+    assert(
+        type(quality) == 'number' and quality >= 0 and quality <= 1,
+        KoraLang('Modules.Screenshot.validation_screenshot_quality_must_be_a_number_from_0_t')
+    )
 
     local maxWidth = options.maxWidth
-    if maxWidth == nil then maxWidth = config.maxWidth end
+    if maxWidth == nil then
+        maxWidth = config.maxWidth
+    end
     local maxHeight = options.maxHeight
-    if maxHeight == nil then maxHeight = config.maxHeight end
-    assert(maxWidth == false or (isInteger(maxWidth) and maxWidth >= 1), KoraLang('Modules.Screenshot.validation_screenshot_maxwidth_must_be_a_positive_integ'))
-    assert(maxHeight == false or (isInteger(maxHeight) and maxHeight >= 1), KoraLang('Modules.Screenshot.validation_screenshot_maxheight_must_be_a_positive_inte'))
+    if maxHeight == nil then
+        maxHeight = config.maxHeight
+    end
+    assert(
+        maxWidth == false or (isInteger(maxWidth) and maxWidth >= 1),
+        KoraLang('Modules.Screenshot.validation_screenshot_maxwidth_must_be_a_positive_integ')
+    )
+    assert(
+        maxHeight == false or (isInteger(maxHeight) and maxHeight >= 1),
+        KoraLang('Modules.Screenshot.validation_screenshot_maxheight_must_be_a_positive_inte')
+    )
 
-    assert(options.includeNui == nil or type(options.includeNui) == 'boolean', KoraLang('Modules.Screenshot.validation_screenshot_includenui_must_be_a_boolean'))
+    assert(
+        options.includeNui == nil or type(options.includeNui) == 'boolean',
+        KoraLang('Modules.Screenshot.validation_screenshot_includenui_must_be_a_boolean')
+    )
 
     return {
         encoding = encoding,
@@ -58,8 +91,13 @@ end
 local function beginCapture(options, timeout)
     local p = promise.new()
     local normalized = normalizeOptions(options)
-    if timeout == nil then timeout = screenshotConfig().requestTimeout or 30000 end
-    assert(isInteger(timeout) and timeout > 0, KoraLang('Modules.Screenshot.validation_screenshot_timeout_must_be_a_positive_intege'))
+    if timeout == nil then
+        timeout = screenshotConfig().requestTimeout or 30000
+    end
+    assert(
+        isInteger(timeout) and timeout > 0,
+        KoraLang('Modules.Screenshot.validation_screenshot_timeout_must_be_a_positive_intege')
+    )
 
     CreateThread(function()
         local ok, result = pcall(function()
@@ -77,7 +115,9 @@ local function beginCapture(options, timeout)
 end
 
 local function settleForExport(p)
-    if GetInvokingResource() then return Citizen.Await(p) end
+    if GetInvokingResource() then
+        return Citizen.Await(p)
+    end
     return p
 end
 
@@ -90,8 +130,13 @@ function Kora.screenshot.capture(options, timeout)
 end
 
 local function normalizeUploadOptions(options)
-    if options == nil then options = {} end
-    assert(type(options) == 'table', KoraLang('Modules.Screenshot.validation_screenshot_upload_options_must_be_a_table'))
+    if options == nil then
+        options = {}
+    end
+    assert(
+        type(options) == 'table',
+        KoraLang('Modules.Screenshot.validation_screenshot_upload_options_must_be_a_table')
+    )
 
     local capture = normalizeOptions(options)
     capture.headers = copyHeaders(options.headers)
@@ -99,13 +144,24 @@ local function normalizeUploadOptions(options)
 end
 
 local function beginUpload(url, field, options, timeout)
-    assert(type(url) == 'string' and url:match('^https?://'), KoraLang('Modules.Screenshot.validation_screenshot_upload_url_must_be_an_absolute_ht'))
-    assert(field == nil or type(field) == 'string', KoraLang('Modules.Screenshot.validation_screenshot_upload_field_must_be_a_string_or'))
+    assert(
+        type(url) == 'string' and url:match('^https?://'),
+        KoraLang('Modules.Screenshot.validation_screenshot_upload_url_must_be_an_absolute_ht')
+    )
+    assert(
+        field == nil or type(field) == 'string',
+        KoraLang('Modules.Screenshot.validation_screenshot_upload_field_must_be_a_string_or')
+    )
 
     local p = promise.new()
     local normalized = normalizeUploadOptions(options)
-    if timeout == nil then timeout = screenshotConfig().requestTimeout or 30000 end
-    assert(isInteger(timeout) and timeout > 0, KoraLang('Modules.Screenshot.validation_screenshot_timeout_must_be_a_positive_intege'))
+    if timeout == nil then
+        timeout = screenshotConfig().requestTimeout or 30000
+    end
+    assert(
+        isInteger(timeout) and timeout > 0,
+        KoraLang('Modules.Screenshot.validation_screenshot_timeout_must_be_a_positive_intege')
+    )
 
     CreateThread(function()
         local ok, result = pcall(function()
@@ -121,7 +177,11 @@ local function beginUpload(url, field, options, timeout)
             }, timeout))
         end)
 
-        if ok then p:resolve(result) else p:reject(result) end
+        if ok then
+            p:resolve(result)
+        else
+            p:reject(result)
+        end
     end)
 
     return p
@@ -187,20 +247,28 @@ local function sendLatentScreenshot(token, options, timeout)
         TriggerServerEvent('kora_lib:server:screenshotProgressed', token, 'captured', #dataUri)
         local bytesPerSecond = tonumber(screenshotConfig().uploadBytesPerSecond) or (2 * 1024 * 1024)
         TriggerServerEvent('kora_lib:server:screenshotProgressed', token, 'sending', #dataUri)
-        local ok, err = pcall(TriggerLatentServerEvent,
-            'kora_lib:server:screenshotCaptured', bytesPerSecond, token, dataUri)
-        if not ok then TriggerServerEvent('kora_lib:server:screenshotFailed', token, tostring(err)) end
+        local ok, err =
+            pcall(TriggerLatentServerEvent, 'kora_lib:server:screenshotCaptured', bytesPerSecond, token, dataUri)
+        if not ok then
+            TriggerServerEvent('kora_lib:server:screenshotFailed', token, tostring(err))
+        end
     end, function(err)
         TriggerServerEvent('kora_lib:server:screenshotFailed', token, tostring(err))
     end)
 end
 
 RegisterNetEvent('kora_lib:client:screenshotRequested', function(payload)
-    if type(payload) ~= 'table' or type(payload.token) ~= 'string' then return end
+    if type(payload) ~= 'table' or type(payload.token) ~= 'string' then
+        return
+    end
 
     local token = payload.token
     local options = {}
-    for key, value in pairs(payload) do if key ~= 'token' and key ~= 'timeout' then options[key] = value end end
+    for key, value in pairs(payload) do
+        if key ~= 'token' and key ~= 'timeout' then
+            options[key] = value
+        end
+    end
     local timeout = tonumber(payload.timeout) or screenshotConfig().requestTimeout or 30000
     local captureTimeout = math.max(1000, timeout - 1000)
     TriggerServerEvent('kora_lib:server:screenshotProgressed', token, 'received')
@@ -213,7 +281,9 @@ RegisterNetEvent('kora_lib:client:screenshotRequested', function(payload)
         end
 
         endpoint = endpoint:gsub('/+$', '')
-        if not endpoint:match('^https?://') then endpoint = 'http://' .. endpoint end
+        if not endpoint:match('^https?://') then
+            endpoint = 'http://' .. endpoint
+        end
         if endpoint:match('^http://') then
             sendLatentScreenshot(token, options, captureTimeout)
             return
@@ -222,8 +292,7 @@ RegisterNetEvent('kora_lib:client:screenshotRequested', function(payload)
         options.headers = {}
 
         TriggerServerEvent('kora_lib:server:screenshotProgressed', token, 'sending')
-        Kora.nui.request('screenshot:upload', options, captureTimeout):next(function()
-        end, function()
+        Kora.nui.request('screenshot:upload', options, captureTimeout):next(function() end, function()
             sendLatentScreenshot(token, options, captureTimeout)
         end)
         return

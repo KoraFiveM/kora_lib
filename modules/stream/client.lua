@@ -14,7 +14,7 @@ local KoraLang = type((...)) == 'function' and (...) or KoraLang
 ---@return string? error
 local function loadStreamingAsset(request, hasLoaded, remove, key, cb, identifierFromRequest, options)
     assert(cb == nil or Kora.util.isCallable(cb), KoraLang('Modules.Stream.stream_callback_callable'))
-    assert(options == nil or type(options) == "table", KoraLang('Modules.Stream.stream_load_options'))
+    assert(options == nil or type(options) == 'table', KoraLang('Modules.Stream.stream_load_options'))
     options = options or {}
     assert(
         options.timeout == nil or Kora.util.isInteger(options.timeout) and options.timeout >= 0,
@@ -40,19 +40,23 @@ local function loadStreamingAsset(request, hasLoaded, remove, key, cb, identifie
                 cancelled = true
                 return true
             end
-            if hasLoaded(identifier) then return true end
+            if hasLoaded(identifier) then
+                return true
+            end
         end, false, options.timeout or 10000, false)
 
         if cancelled or not ok then
             remove(identifier)
-            return false, cancelled and "cancelled" or err
+            return false, cancelled and 'cancelled' or err
         end
     end
 
     if cb then
         local success, cbErr = pcall(cb, identifier)
         remove(identifier)
-        if not success then error(cbErr, 2) end
+        if not success then
+            error(cbErr, 2)
+        end
     end
 
     return identifier
@@ -68,7 +72,7 @@ end
 ---@return number | false model The loaded model hash, or false if it never loaded.
 ---@return string? error
 function Kora.stream.loadModel(model, cb, options)
-    if type(model) == "string" then
+    if type(model) == 'string' then
         assertName(model, 'model')
         model = joaat(model)
     end
@@ -86,7 +90,15 @@ end
 ---@return string? error
 function Kora.stream.loadPtfx(fxName, cb, options)
     assertName(fxName, 'ptfx asset name')
-    return loadStreamingAsset(RequestNamedPtfxAsset, HasNamedPtfxAssetLoaded, RemoveNamedPtfxAsset, fxName, cb, false, options)
+    return loadStreamingAsset(
+        RequestNamedPtfxAsset,
+        HasNamedPtfxAssetLoaded,
+        RemoveNamedPtfxAsset,
+        fxName,
+        cb,
+        false,
+        options
+    )
 end
 
 ---Loads an animation dictionary, runs an optional callback, then releases it immediately afterwards.
@@ -142,8 +154,15 @@ end
 ---@return string? error
 function Kora.stream.loadScaleformMovie(scaleformName, cb, options)
     assertName(scaleformName, 'scaleform movie')
-    return loadStreamingAsset(RequestScaleformMovie, HasScaleformMovieLoaded, SetScaleformMovieAsNoLongerNeeded,
-        scaleformName, cb, true, options)
+    return loadStreamingAsset(
+        RequestScaleformMovie,
+        HasScaleformMovieLoaded,
+        SetScaleformMovieAsNoLongerNeeded,
+        scaleformName,
+        cb,
+        true,
+        options
+    )
 end
 
 ---Loads a streamed texture dictionary, runs an optional callback, then releases it.
@@ -155,7 +174,7 @@ end
 function Kora.stream.loadTextureDict(textureDict, cb, isAdditionalTextures)
     assertName(textureDict, 'texture dict')
     assert(
-        isAdditionalTextures == nil or type(isAdditionalTextures) == "boolean",
+        isAdditionalTextures == nil or type(isAdditionalTextures) == 'boolean',
         KoraLang('Modules.Stream.texture_dictionary_addit')
     )
     return loadStreamingAsset(function(dict)
@@ -191,15 +210,17 @@ end
 function Kora.stream.loadCollision(coords, cb, entity)
     assert(
         coords
-                    and Kora.util.isFiniteNumber(coords.x)
-                    and Kora.util.isFiniteNumber(coords.y)
-                    and Kora.util.isFiniteNumber(coords.z),
+            and Kora.util.isFiniteNumber(coords.x)
+            and Kora.util.isFiniteNumber(coords.y)
+            and Kora.util.isFiniteNumber(coords.z),
         KoraLang('Modules.Stream.invalid_coords_vector3')
     )
     assert(cb == nil or Kora.util.isCallable(cb), KoraLang('Modules.Stream.stream_callback_callable'))
     assert(entity == nil or Kora.util.isInteger(entity), KoraLang('Modules.Stream.collision_entity_finite'))
 
-    if entity == nil then entity = PlayerPedId() end
+    if entity == nil then
+        entity = PlayerPedId()
+    end
 
     local ok, err = Kora.loops.controlled(function()
         RequestCollisionAtCoord(coords.x, coords.y, coords.z)
@@ -210,7 +231,9 @@ function Kora.stream.loadCollision(coords, cb, entity)
         return false, err
     end
 
-    if cb then cb() end
+    if cb then
+        cb()
+    end
 
     return true
 end
@@ -223,19 +246,26 @@ end
 ---@return number | false weaponHash The loaded weapon hash, or false if it never loaded.
 ---@return string? error
 function Kora.stream.loadWeaponAsset(weapon, cb, weaponResourceFlags, extraWeaponComponentFlags)
-    if type(weapon) == "string" then
+    if type(weapon) == 'string' then
         assertName(weapon, 'weapon')
         weapon = joaat(weapon)
     end
-    assert(Kora.util.isInteger(weapon), ("Invalid weapon: %s"):format(weapon))
-    assert(IsWeaponValid(weapon), ("Invalid weapon: %s"):format(weapon))
-    assert(weaponResourceFlags == nil or Kora.util.isInteger(weaponResourceFlags),
-        "Weapon resource flags must be finite integers.")
-    assert(extraWeaponComponentFlags == nil or Kora.util.isInteger(extraWeaponComponentFlags),
-        "Weapon component flags must be finite integers.")
+    assert(Kora.util.isInteger(weapon), ('Invalid weapon: %s'):format(weapon))
+    assert(IsWeaponValid(weapon), ('Invalid weapon: %s'):format(weapon))
+    assert(
+        weaponResourceFlags == nil or Kora.util.isInteger(weaponResourceFlags),
+        'Weapon resource flags must be finite integers.'
+    )
+    assert(
+        extraWeaponComponentFlags == nil or Kora.util.isInteger(extraWeaponComponentFlags),
+        'Weapon component flags must be finite integers.'
+    )
 
     return loadStreamingAsset(function(hash)
-        RequestWeaponAsset(hash, weaponResourceFlags == nil and 31 or weaponResourceFlags,
-            extraWeaponComponentFlags == nil and 0 or extraWeaponComponentFlags)
+        RequestWeaponAsset(
+            hash,
+            weaponResourceFlags == nil and 31 or weaponResourceFlags,
+            extraWeaponComponentFlags == nil and 0 or extraWeaponComponentFlags
+        )
     end, HasWeaponAssetLoaded, RemoveWeaponAsset, weapon, cb)
 end

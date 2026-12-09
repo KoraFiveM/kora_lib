@@ -28,7 +28,7 @@ local poolFnByEntityType = {
 }
 
 local function poolEntities(entityType)
-    if entityType == "player" then
+    if entityType == 'player' then
         local peds = {}
         local players = GetPlayers()
         for playerIndex = 1, #players do
@@ -43,12 +43,14 @@ end
 ---@param models? (number|string)[]
 ---@return table<number, boolean>?
 local function buildModelSet(models)
-    if not models then return nil end
+    if not models then
+        return nil
+    end
 
     local set = {}
     for modelIndex = 1, #models do
         local model = models[modelIndex]
-        set[type(model) == "string" and joaat(model) or model] = true
+        set[type(model) == 'string' and joaat(model) or model] = true
     end
     return set
 end
@@ -56,16 +58,22 @@ end
 ---@param entities? number[]
 ---@return table<number, boolean>?
 local function buildExcludeSet(entities)
-    if not entities then return nil end
+    if not entities then
+        return nil
+    end
 
     local set = {}
-    for i = 1, #entities do set[entities[i]] = true end
+    for i = 1, #entities do
+        set[entities[i]] = true
+    end
     return set
 end
 
 local function assertQueryOptions(options)
     assert(options == nil or type(options) == 'table', KoraLang('Modules.World.world_query_options'))
-    if not options then return end
+    if not options then
+        return
+    end
 
     assert(options.models == nil or type(options.models) == 'table', KoraLang('Modules.World.world_query_models'))
     if options.models then
@@ -111,7 +119,9 @@ local function visitCandidates(entityType, coords, radiusSq, options, visit)
     local entities = poolEntities(entityType)
     for entityIndex = 1, #entities do
         local entity = entities[entityIndex]
-        if entity ~= 0 and DoesEntityExist(entity)
+        if
+            entity ~= 0
+            and DoesEntityExist(entity)
             and not (excludeSet and excludeSet[entity])
             and not (modelSet and not modelSet[GetEntityModel(entity)])
         then
@@ -122,7 +132,9 @@ local function visitCandidates(entityType, coords, radiusSq, options, visit)
                 local distance = options.predicate and math.sqrt(dSq) or nil
                 if not options.predicate or options.predicate(entity, toVec3(entityCoords), distance) then
                     local result = visit(entity, entityCoords, dSq, distance)
-                    if result ~= nil then return result end
+                    if result ~= nil then
+                        return result
+                    end
                 end
             end
         end
@@ -174,7 +186,9 @@ function Kora.world.getClosestEntity(entityType, coords, options)
     assertQueryOptions(options)
 
     local radius = options and options.radius
-    if radius == nil then radius = Config.world.defaultRadius end
+    if radius == nil then
+        radius = Config.world.defaultRadius
+    end
     assertRadius(radius)
     local closestEntity, closestCoords, closestDistanceSq
     visitCandidates(entityType, coords, radius * radius, options, function(entity, entityCoords, dSq)
@@ -183,7 +197,9 @@ function Kora.world.getClosestEntity(entityType, coords, options)
         end
     end)
 
-    if not closestEntity then return false end
+    if not closestEntity then
+        return false
+    end
     return closestEntity, closestCoords, math.sqrt(closestDistanceSq)
 end
 
@@ -194,7 +210,9 @@ end
 ---@return boolean clear
 function Kora.world.isSpawnClear(coords, radius, options)
     assertRadius(radius)
-    local occupied = visitCandidates('vehicle', coords, radius * radius, options, function() return true end)
+    local occupied = visitCandidates('vehicle', coords, radius * radius, options, function()
+        return true
+    end)
     return occupied ~= true
 end
 
@@ -208,7 +226,7 @@ end
 ---@return integer|false entity
 ---@return string|nil reason
 function Kora.world.resolveNetworkEntity(src, networkId, options)
-    assert(options == nil or type(options) == "table", KoraLang('Modules.World.network_entity_options'))
+    assert(options == nil or type(options) == 'table', KoraLang('Modules.World.network_entity_options'))
     options = options or {}
 
     assert(isInteger(src) and src > 0, KoraLang('Modules.World.world_resolvenetworkenti'))
@@ -217,48 +235,51 @@ function Kora.world.resolveNetworkEntity(src, networkId, options)
         KoraLang('Modules.World.entitytype_ped_vehic_2')
     )
     assert(
-        options.maxDistance == nil or (type(options.maxDistance) == "number"
-        and options.maxDistance >= 0 and options.maxDistance < math.huge),
+        options.maxDistance == nil
+            or (type(options.maxDistance) == 'number' and options.maxDistance >= 0 and options.maxDistance < math.huge),
         KoraLang('Modules.World.maxdistance_non_negative')
     )
     assert(
-        options.sameBucket == nil or type(options.sameBucket) == "boolean",
+        options.sameBucket == nil or type(options.sameBucket) == 'boolean',
         KoraLang('Modules.World.samebucket_boolean')
     )
     assert(
-        options.requireDriver == nil or type(options.requireDriver) == "boolean",
+        options.requireDriver == nil or type(options.requireDriver) == 'boolean',
         KoraLang('Modules.World.requiredriver_boolean')
     )
     assert(
-        not options.requireDriver or options.entityType == "vehicle",
+        not options.requireDriver or options.entityType == 'vehicle',
         KoraLang('Modules.World.requiredriver_entitytype')
     )
 
     if not isInteger(networkId) or networkId < 1 then
-        return false, "invalid_network_id"
+        return false, 'invalid_network_id'
     end
 
     local entity = NetworkGetEntityFromNetworkId(networkId)
     if not entity or entity == 0 or not DoesEntityExist(entity) then
-        return false, "entity_unavailable"
+        return false, 'entity_unavailable'
     end
     if options.entityType and GetEntityType(entity) ~= ENTITY_TYPE_IDS[options.entityType] then
-        return false, "wrong_entity_type"
+        return false, 'wrong_entity_type'
     end
 
     local playerPed = GetPlayerPed(src)
     if not playerPed or playerPed == 0 or not DoesEntityExist(playerPed) then
-        return false, "player_unavailable"
+        return false, 'player_unavailable'
     end
     if options.sameBucket ~= false and GetPlayerRoutingBucket(src) ~= GetEntityRoutingBucket(entity) then
-        return false, "routing_bucket_mismatch"
+        return false, 'routing_bucket_mismatch'
     end
-    if options.maxDistance and distSq(toVec3(GetEntityCoords(playerPed)), toVec3(GetEntityCoords(entity)))
-        > options.maxDistance * options.maxDistance then
-        return false, "too_far"
+    if
+        options.maxDistance
+        and distSq(toVec3(GetEntityCoords(playerPed)), toVec3(GetEntityCoords(entity)))
+            > options.maxDistance * options.maxDistance
+    then
+        return false, 'too_far'
     end
     if options.requireDriver and GetPedInVehicleSeat(entity, -1) ~= playerPed then
-        return false, "driver_required"
+        return false, 'driver_required'
     end
 
     return entity
@@ -273,40 +294,43 @@ end
 ---@return number|string reasonOrDistance Distance on success; stable reason code on failure.
 function Kora.world.resolveNearbyPlayer(src, targetSrc, options)
     assert(isInteger(src) and src > 0, KoraLang('Modules.World.world_resolvenearbyplaye'))
-    assert(type(options) == "table", KoraLang('Modules.World.world_resolvenearbyp_2'))
+    assert(type(options) == 'table', KoraLang('Modules.World.world_resolvenearbyp_2'))
     assert(
-        type(options.maxDistance) == "number" and options.maxDistance >= 0
-        and options.maxDistance < math.huge,
+        type(options.maxDistance) == 'number' and options.maxDistance >= 0 and options.maxDistance < math.huge,
         KoraLang('Modules.World.maxdistance_non_nega_2')
     )
     assert(
-        options.sameBucket == nil or type(options.sameBucket) == "boolean",
+        options.sameBucket == nil or type(options.sameBucket) == 'boolean',
         KoraLang('Modules.World.samebucket_boolean')
     )
     assert(
-        options.allowSelf == nil or type(options.allowSelf) == "boolean",
+        options.allowSelf == nil or type(options.allowSelf) == 'boolean',
         KoraLang('Modules.World.allowself_boolean')
     )
 
     if not isInteger(targetSrc) or targetSrc < 1 then
-        return nil, "invalid_player"
+        return nil, 'invalid_player'
     end
-    if targetSrc == src and options.allowSelf ~= true then return nil, "self_not_allowed" end
+    if targetSrc == src and options.allowSelf ~= true then
+        return nil, 'self_not_allowed'
+    end
 
     local sourcePed = GetPlayerPed(src)
     if not sourcePed or sourcePed == 0 or not DoesEntityExist(sourcePed) then
-        return nil, "player_unavailable"
+        return nil, 'player_unavailable'
     end
 
     local targetPed = GetPlayerPed(targetSrc)
     if not targetPed or targetPed == 0 or not DoesEntityExist(targetPed) then
-        return nil, "target_unavailable"
+        return nil, 'target_unavailable'
     end
     if options.sameBucket ~= false and GetPlayerRoutingBucket(src) ~= GetPlayerRoutingBucket(targetSrc) then
-        return nil, "routing_bucket_mismatch"
+        return nil, 'routing_bucket_mismatch'
     end
 
     local distanceSq = distSq(toVec3(GetEntityCoords(sourcePed)), toVec3(GetEntityCoords(targetPed)))
-    if distanceSq > options.maxDistance * options.maxDistance then return nil, "too_far" end
+    if distanceSq > options.maxDistance * options.maxDistance then
+        return nil, 'too_far'
+    end
     return targetPed, math.sqrt(distanceSq)
 end

@@ -1,4 +1,3 @@
-
 local isFiniteNumber = Kora.util.isFiniteNumber
 local isInteger = Kora.util.isInteger
 
@@ -7,15 +6,18 @@ local function assertPlayerSource(src)
 end
 
 local function assertRadius(distance)
-    if distance == nil then distance = 5.0 end
-    assert(isFiniteNumber(distance) and distance >= 0,
-        KoraLang('Modules.Distancecheck.distance_invalid'))
+    if distance == nil then
+        distance = 5.0
+    end
+    assert(isFiniteNumber(distance) and distance >= 0, KoraLang('Modules.Distancecheck.distance_invalid'))
     return distance
 end
 
 local function assertCoords(coords, label)
-    assert(coords and isFiniteNumber(coords.x) and isFiniteNumber(coords.y) and isFiniteNumber(coords.z),
-        KoraLang('Modules.Distancecheck.coords_invalid', label))
+    assert(
+        coords and isFiniteNumber(coords.x) and isFiniteNumber(coords.y) and isFiniteNumber(coords.z),
+        KoraLang('Modules.Distancecheck.coords_invalid', label)
+    )
 end
 
 local function assertEntity(entity)
@@ -64,8 +66,12 @@ function Kora.distance.entity(src, entity, distance)
     assertEntity(entity)
     local playerCoords = getPlayerCoords(src)
     local entityCoords = GetEntityCoords(entity)
-    return withinRadius(playerCoords.x - entityCoords.x, playerCoords.y - entityCoords.y,
-        playerCoords.z - entityCoords.z, distance)
+    return withinRadius(
+        playerCoords.x - entityCoords.x,
+        playerCoords.y - entityCoords.y,
+        playerCoords.z - entityCoords.z,
+        distance
+    )
 end
 
 ---@param src integer
@@ -92,8 +98,10 @@ end
 function Kora.distance.playerNearAny(src, list, opts)
     assertPlayerSource(src)
     assert(type(list) == 'table', KoraLang('Modules.Distancecheck.list_invalid'))
-    assert(type(opts) == 'table' and Kora.util.isCallable(opts.coordsOf),
-        KoraLang('Modules.Distancecheck.coords_of_invalid'))
+    assert(
+        type(opts) == 'table' and Kora.util.isCallable(opts.coordsOf),
+        KoraLang('Modules.Distancecheck.coords_of_invalid')
+    )
 
     local playerCoords = getPlayerCoords(src)
     local entry = Kora.util.nearest(list, playerCoords, {

@@ -2,15 +2,18 @@
 local isFiniteNumber = Kora.util.isFiniteNumber
 
 local function assertRadius(distance)
-    if distance == nil then distance = 5.0 end
-    assert(isFiniteNumber(distance) and distance >= 0,
-        KoraLang('Modules.Distancecheck.distance_invalid'))
+    if distance == nil then
+        distance = 5.0
+    end
+    assert(isFiniteNumber(distance) and distance >= 0, KoraLang('Modules.Distancecheck.distance_invalid'))
     return distance
 end
 
 local function assertCoords(coords, label)
-    assert(coords and isFiniteNumber(coords.x) and isFiniteNumber(coords.y) and isFiniteNumber(coords.z),
-        KoraLang('Modules.Distancecheck.coords_invalid', label))
+    assert(
+        coords and isFiniteNumber(coords.x) and isFiniteNumber(coords.y) and isFiniteNumber(coords.z),
+        KoraLang('Modules.Distancecheck.coords_invalid', label)
+    )
 end
 
 local function assertEntity(entity)
@@ -48,8 +51,12 @@ function Kora.distance.entity(entity, distance)
     assertEntity(entity)
     local playerCoords = Kora.cache.get('coords')
     local entityCoords = GetEntityCoords(entity)
-    return withinRadius(playerCoords.x - entityCoords.x, playerCoords.y - entityCoords.y,
-        playerCoords.z - entityCoords.z, distance)
+    return withinRadius(
+        playerCoords.x - entityCoords.x,
+        playerCoords.y - entityCoords.y,
+        playerCoords.z - entityCoords.z,
+        distance
+    )
 end
 
 ---@param point {x: number}

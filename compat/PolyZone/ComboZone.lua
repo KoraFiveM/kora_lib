@@ -18,12 +18,14 @@ local GRID_WIDTH = (MAP_MAX_X - MAP_MIN_X) / GRID_COLUMNS
 local GRID_HEIGHT = (MAP_MAX_Y - MAP_MIN_Y) / GRID_ROWS
 
 setmetatable(ComboZone, {
-    __index = PolyZone
+    __index = PolyZone,
 })
 
 local function watchZone(self, zone, callback)
     zone:onPlayerInOut(function(isInside)
-        if self.destroyed or self.paused or self._onPlayerInOut ~= callback or not self._members[zone] then return end
+        if self.destroyed or self.paused or self._onPlayerInOut ~= callback or not self._members[zone] then
+            return
+        end
         self._insideByZone[zone] = isInside or nil
         local combined = next(self._insideByZone) ~= nil
         if combined ~= self._isInside then
@@ -55,15 +57,22 @@ end
 
 local function copyZones(zones)
     local copy = {}
-    for i = 1, #zones do copy[i] = zones[i] end
+    for i = 1, #zones do
+        copy[i] = zones[i]
+    end
     return copy
 end
 
 local function gridBounds(zone)
     local center = zone.center or zone.coords
     local radius = zone.radius or zone.boundingRadius
-    if center == nil or not Kora.util.isFiniteNumber(center.x) or not Kora.util.isFiniteNumber(center.y)
-        or not Kora.util.isFiniteNumber(radius) or radius < 0 then
+    if
+        center == nil
+        or not Kora.util.isFiniteNumber(center.x)
+        or not Kora.util.isFiniteNumber(center.y)
+        or not Kora.util.isFiniteNumber(radius)
+        or radius < 0
+    then
         return nil
     end
 
@@ -71,7 +80,9 @@ local function gridBounds(zone)
     local maxX = math.floor((center.x + radius - MAP_MIN_X) / GRID_WIDTH)
     local minY = math.floor((center.y - radius - MAP_MIN_Y) / GRID_HEIGHT)
     local maxY = math.floor((center.y + radius - MAP_MIN_Y) / GRID_HEIGHT)
-    if minX < 0 or maxX >= GRID_COLUMNS or minY < 0 or maxY >= GRID_ROWS then return nil end
+    if minX < 0 or maxX >= GRID_COLUMNS or minY < 0 or maxY >= GRID_ROWS then
+        return nil
+    end
     return minX, maxX, minY, maxY
 end
 
@@ -101,22 +112,34 @@ end
 
 local function rebuildGrid(combo)
     combo.grid, combo.unindexedZones = {}, {}
-    if not combo.useGrid then return end
-    for i = 1, #combo.zones do addToGrid(combo, combo.zones[i]) end
+    if not combo.useGrid then
+        return
+    end
+    for i = 1, #combo.zones do
+        addToGrid(combo, combo.zones[i])
+    end
 end
 
 local function watchGrid(combo, zone)
-    if not combo.useGrid then return end
+    if not combo.useGrid then
+        return
+    end
     zone._comboGridListeners = zone._comboGridListeners or {}
-    zone._comboGridListeners[combo] = function() rebuildGrid(combo) end
+    zone._comboGridListeners[combo] = function()
+        rebuildGrid(combo)
+    end
 end
 
 local function unwatchGrid(combo, zone)
-    if zone._comboGridListeners then zone._comboGridListeners[combo] = nil end
+    if zone._comboGridListeners then
+        zone._comboGridListeners[combo] = nil
+    end
 end
 
 local function candidateLists(combo, point)
-    if not combo.useGrid then return combo.zones, nil end
+    if not combo.useGrid then
+        return combo.zones, nil
+    end
     local x = math.floor((point.x - MAP_MIN_X) / GRID_WIDTH)
     local y = math.floor((point.y - MAP_MIN_Y) / GRID_HEIGHT)
     local row = combo.grid[y]
@@ -130,26 +153,36 @@ local function containsAny(combo, point, zoneName, exhaustive)
     for i = 1, #(indexed or {}) do
         local zone = indexed[i]
         if (zoneName == nil or zone.name == zoneName) and zone:isPointInside(point) then
-            if not exhaustive then return true, zone end
+            if not exhaustive then
+                return true, zone
+            end
             matches[#matches + 1] = zone
         end
     end
     for i = 1, #(unindexed or {}) do
         local zone = unindexed[i]
         if (zoneName == nil or zone.name == zoneName) and zone:isPointInside(point) then
-            if not exhaustive then return true, zone end
+            if not exhaustive then
+                return true, zone
+            end
             matches[#matches + 1] = zone
         end
     end
 
-    if exhaustive then return #matches > 0, matches end
+    if exhaustive then
+        return #matches > 0, matches
+    end
     return false, nil
 end
 
 function ComboZone:Create(zones, options)
-    if zones == nil then zones = {} end
+    if zones == nil then
+        zones = {}
+    end
     assert(type(zones) == 'table', 'ComboZone zones must be an array.')
-    if options == nil then options = {} end
+    if options == nil then
+        options = {}
+    end
     assert(type(options) == 'table', 'ComboZone options must be a table.')
     assert(options.debugPoly == nil or type(options.debugPoly) == 'boolean', 'ComboZone debugPoly must be a boolean.')
     assert(options.debugBlip == nil or type(options.debugBlip) == 'boolean', 'ComboZone debugBlip must be a boolean.')
@@ -157,9 +190,13 @@ function ComboZone:Create(zones, options)
     local members = {}
     local zoneCount = 0
     for index, zone in pairs(zones) do
-        assert(Kora.util.isInteger(index) and index >= 1 and type(zone) == 'table'
-            and type(zone.isPointInside) == 'function',
-            'ComboZone zones must be a dense array of PolyZone-compatible objects.')
+        assert(
+            Kora.util.isInteger(index)
+                and index >= 1
+                and type(zone) == 'table'
+                and type(zone.isPointInside) == 'function',
+            'ComboZone zones must be a dense array of PolyZone-compatible objects.'
+        )
         members[zone] = true
         zoneCount = zoneCount + 1
     end
@@ -167,7 +204,7 @@ function ComboZone:Create(zones, options)
 
     local object = setmetatable({
         zones = zones,
-        type = "combo",
+        type = 'combo',
         name = options.name,
         useGrid = options.useGrid ~= false,
         isComboZone = true,
@@ -185,13 +222,17 @@ function ComboZone:Create(zones, options)
         destroyed = false,
         paused = false,
     }, {
-        __index = ComboZone
+        __index = ComboZone,
     })
 
     rebuildGrid(object)
-    for i = 1, #zones do watchGrid(object, zones[i]) end
+    for i = 1, #zones do
+        watchGrid(object, zones[i])
+    end
 
-    if options.debugBlip then object:addDebugBlip() end
+    if options.debugBlip then
+        object:addDebugBlip()
+    end
     return object
 end
 
@@ -201,7 +242,10 @@ end
 
 function ComboZone:onPlayerInOut(callback, waitInMS)
     assert(type(callback) == 'function', 'callback must be a function')
-    assert(waitInMS == nil or (Kora.util.isFiniteNumber(waitInMS) and waitInMS >= 0), 'waitInMS must be a non-negative number')
+    assert(
+        waitInMS == nil or (Kora.util.isFiniteNumber(waitInMS) and waitInMS >= 0),
+        'waitInMS must be a non-negative number'
+    )
 
     self._comboPollId = (self._comboPollId or 0) + 1
     if waitInMS ~= nil then
@@ -237,7 +281,10 @@ end
 
 function ComboZone:onPointInOut(getPointCb, callback, waitInMS)
     assert(type(getPointCb) == 'function' and type(callback) == 'function', 'callbacks must be functions')
-    assert(waitInMS == nil or (Kora.util.isFiniteNumber(waitInMS) and waitInMS >= 0), 'waitInMS must be a non-negative number')
+    assert(
+        waitInMS == nil or (Kora.util.isFiniteNumber(waitInMS) and waitInMS >= 0),
+        'waitInMS must be a non-negative number'
+    )
 
     self._comboPollId = (self._comboPollId or 0) + 1
     local pollId = self._comboPollId
@@ -266,23 +313,36 @@ function ComboZone:onPointInOut(getPointCb, callback, waitInMS)
 end
 
 function ComboZone:getZones(point)
-    if not self.useGrid then return self.zones end
+    if not self.useGrid then
+        return self.zones
+    end
     local indexed, unindexed = candidateLists(self, point)
-    if not indexed then return #unindexed > 0 and copyZones(unindexed) or nil end
-    if #unindexed == 0 then return indexed end
+    if not indexed then
+        return #unindexed > 0 and copyZones(unindexed) or nil
+    end
+    if #unindexed == 0 then
+        return indexed
+    end
 
     local zones = copyZones(indexed)
-    for i = 1, #unindexed do zones[#zones + 1] = unindexed[i] end
+    for i = 1, #unindexed do
+        zones[#zones + 1] = unindexed[i]
+    end
     return zones
 end
 
 function ComboZone:AddZone(zone)
-    assert(type(zone) == 'table' and type(zone.isPointInside) == 'function', 'zone must be a PolyZone-compatible object')
+    assert(
+        type(zone) == 'table' and type(zone.isPointInside) == 'function',
+        'zone must be a PolyZone-compatible object'
+    )
     assert(not self.destroyed, 'cannot add a zone to a destroyed ComboZone')
 
     self.zones[#self.zones + 1] = zone
     self._members[zone] = true
-    if self.useGrid then addToGrid(self, zone) end
+    if self.useGrid then
+        addToGrid(self, zone)
+    end
     watchGrid(self, zone)
 
     if self._onPlayerInOut then
@@ -292,9 +352,13 @@ end
 
 function ComboZone:RemoveZone(nameOrFn)
     local matches = type(nameOrFn) == 'function' and nameOrFn
-        or type(nameOrFn) == 'string' and function(zone) return zone.name == nameOrFn end
+        or type(nameOrFn) == 'string' and function(zone)
+            return zone.name == nameOrFn
+        end
 
-    if not matches then return nil end
+    if not matches then
+        return nil
+    end
 
     for i = 1, #self.zones do
         local zone = self.zones[i]
@@ -311,24 +375,35 @@ function ComboZone:RemoveZone(nameOrFn)
 end
 
 function ComboZone:isPointInside(point, zoneName)
-    if self.destroyed then return false, nil end
+    if self.destroyed then
+        return false, nil
+    end
     return containsAny(self, point, zoneName, false)
 end
 
 function ComboZone:isPointInsideExhaustive(point, insideZones)
     insideZones = insideZones or {}
-    for i = #insideZones, 1, -1 do insideZones[i] = nil end
+    for i = #insideZones, 1, -1 do
+        insideZones[i] = nil
+    end
 
-    if self.destroyed then return false, insideZones end
+    if self.destroyed then
+        return false, insideZones
+    end
 
     local isInside, matches = containsAny(self, point, nil, true)
-    for i = 1, #matches do insideZones[#insideZones + 1] = matches[i] end
+    for i = 1, #matches do
+        insideZones[#insideZones + 1] = matches[i]
+    end
     return isInside, insideZones
 end
 
 function ComboZone:onPointInOutExhaustive(getPointCb, callback, waitInMS)
     assert(type(getPointCb) == 'function' and type(callback) == 'function', 'callbacks must be functions')
-    assert(waitInMS == nil or (Kora.util.isFiniteNumber(waitInMS) and waitInMS >= 0), 'waitInMS must be a non-negative number')
+    assert(
+        waitInMS == nil or (Kora.util.isFiniteNumber(waitInMS) and waitInMS >= 0),
+        'waitInMS must be a non-negative number'
+    )
 
     CreateThread(function()
         local previous = {}
@@ -363,7 +438,9 @@ function ComboZone:onPlayerInOutExhaustive(callback, waitInMS)
 end
 
 function ComboZone:draw(forceDraw)
-    if self.destroyed then return end
+    if self.destroyed then
+        return
+    end
 
     for i = 1, #self.zones do
         local zone = self.zones[i]
@@ -379,11 +456,17 @@ function ComboZone:printInfo()
     for i = 1, #self.zones do
         local zone = self.zones[i]
         if zone then
-            if zone.isEntityZone then counts.entity = counts.entity + 1
-            elseif zone.isCircleZone then counts.circle = counts.circle + 1
-            elseif zone.isComboZone then counts.combo = counts.combo + 1
-            elseif zone.isBoxZone then counts.box = counts.box + 1
-            elseif zone.isPolyZone then counts.poly = counts.poly + 1 end
+            if zone.isEntityZone then
+                counts.entity = counts.entity + 1
+            elseif zone.isCircleZone then
+                counts.circle = counts.circle + 1
+            elseif zone.isComboZone then
+                counts.combo = counts.combo + 1
+            elseif zone.isBoxZone then
+                counts.box = counts.box + 1
+            elseif zone.isPolyZone then
+                counts.poly = counts.poly + 1
+            end
         end
     end
 
@@ -391,11 +474,21 @@ function ComboZone:printInfo()
     print('-----------------------------------------------------')
     print('[PolyZone] Info for ComboZone { name = ' .. tostring(name) .. ' }:')
     print('[PolyZone]   Total zones: ' .. #self.zones)
-    if counts.box > 0 then print('[PolyZone]   BoxZones: ' .. counts.box) end
-    if counts.circle > 0 then print('[PolyZone]   CircleZones: ' .. counts.circle) end
-    if counts.poly > 0 then print('[PolyZone]   PolyZones: ' .. counts.poly) end
-    if counts.entity > 0 then print('[PolyZone]   EntityZones: ' .. counts.entity) end
-    if counts.combo > 0 then print('[PolyZone]   ComboZones: ' .. counts.combo) end
+    if counts.box > 0 then
+        print('[PolyZone]   BoxZones: ' .. counts.box)
+    end
+    if counts.circle > 0 then
+        print('[PolyZone]   CircleZones: ' .. counts.circle)
+    end
+    if counts.poly > 0 then
+        print('[PolyZone]   PolyZones: ' .. counts.poly)
+    end
+    if counts.entity > 0 then
+        print('[PolyZone]   EntityZones: ' .. counts.entity)
+    end
+    if counts.combo > 0 then
+        print('[PolyZone]   ComboZones: ' .. counts.combo)
+    end
     print('-----------------------------------------------------')
 end
 
@@ -416,23 +509,31 @@ end
 function ComboZone:removeDebugBlip()
     for i = 1, #self.zones do
         local zone = self.zones[i]
-        if zone.removeDebugBlip then zone:removeDebugBlip() end
+        if zone.removeDebugBlip then
+            zone:removeDebugBlip()
+        end
     end
     self.debugBlips = nil
 end
 
 function ComboZone:destroy()
-    if self.destroyed then return end
+    if self.destroyed then
+        return
+    end
     self.destroyed = true
     self._insideByZone = {}
-    for i = 1, #self.zones do unwatchGrid(self, self.zones[i]) end
+    for i = 1, #self.zones do
+        unwatchGrid(self, self.zones[i])
+    end
     for eventName in pairs(self.events or {}) do
         self:removeEvent(eventName)
     end
     self:removeDebugBlip()
     for i = 1, #self.zones do
         local zone = self.zones[i]
-        if zone.destroy then zone:destroy() end
+        if zone.destroy then
+            zone:destroy()
+        end
     end
 end
 

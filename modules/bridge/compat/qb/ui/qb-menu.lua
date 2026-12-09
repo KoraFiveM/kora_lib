@@ -3,37 +3,62 @@
 local imageCache = {}
 
 local function imageFor(item)
-    if type(item.icon) ~= 'string' or item.icon == '' then return nil end
-    if item.icon:find('://', 1, true) then return item.icon end
+    if type(item.icon) ~= 'string' or item.icon == '' then
+        return nil
+    end
+    if item.icon:find('://', 1, true) then
+        return item.icon
+    end
     local cached = imageCache[item.icon]
-    if cached ~= nil then return cached or nil end
-    local ok, definition = pcall(function() return exports.kora_core:getShared('items', item.icon) end)
+    if cached ~= nil then
+        return cached or nil
+    end
+    local ok, definition = pcall(function()
+        return exports.kora_core:getShared('items', item.icon)
+    end)
     definition = ok and definition or nil
-    local url = definition and type(definition.imageUrl) == 'string' and definition.imageUrl ~= ''
-        and definition.imageUrl or false
+    local url = definition
+            and type(definition.imageUrl) == 'string'
+            and definition.imageUrl ~= ''
+            and definition.imageUrl
+        or false
     imageCache[item.icon] = url
     return url or nil
 end
 
-local function clearImageCache() imageCache = {} end
+local function clearImageCache()
+    imageCache = {}
+end
 RegisterNetEvent('QBCore:Client:OnSharedUpdate', clearImageCache)
 RegisterNetEvent('QBCore:Client:OnSharedUpdateMultiple', clearImageCache)
 AddEventHandler('onClientResourceStart', function(resource)
-    if resource == 'kora_core' then clearImageCache() end
+    if resource == 'kora_core' then
+        clearImageCache()
+    end
 end)
 
 local function sorted(menu, sort, skipFirst)
     local copy = {}
-    for i = 1, #menu do copy[i] = menu[i] end
-    if not sort then return copy end
+    for i = 1, #menu do
+        copy[i] = menu[i]
+    end
+    if not sort then
+        return copy
+    end
     local first = skipFirst and table.remove(copy, 1) or nil
-    table.sort(copy, function(a, b) return tostring(a.header or '') < tostring(b.header or '') end)
-    if first then table.insert(copy, 1, first) end
+    table.sort(copy, function(a, b)
+        return tostring(a.header or '') < tostring(b.header or '')
+    end)
+    if first then
+        table.insert(copy, 1, first)
+    end
     return copy
 end
 
 local function translateItems(menu, sort, skipFirst)
-    if type(menu) ~= "table" then return {}, {} end
+    if type(menu) ~= 'table' then
+        return {}, {}
+    end
 
     local items, byId = {}, {}
 
@@ -45,7 +70,7 @@ local function translateItems(menu, sort, skipFirst)
             local id = tostring(index)
             items[index] = {
                 id = id,
-                label = item.header or "",
+                label = item.header or '',
                 description = item.txt,
                 image = imageFor(item),
                 disabled = item.disabled or item.isMenuHeader or false,
@@ -65,7 +90,9 @@ local function dispatch(item)
         return
     end
     local params = item.params
-    if not params or not params.event then return end
+    if not params or not params.event then
+        return
+    end
 
     if params.isServer then
         TriggerServerEvent(params.event, params.args)
@@ -87,11 +114,18 @@ local silenced = {}
 
 local function openMenu(menu, sort, skipFirst)
     local items, byId = translateItems(menu, sort, skipFirst)
-    if #items == 0 then return end
-    if headerShown then Kora.nui.send('hideMenuHeader', {}); headerShown = false end
+    if #items == 0 then
+        return
+    end
+    if headerShown then
+        Kora.nui.send('hideMenuHeader', {})
+        headerShown = false
+    end
 
     local calledFromExport = GetInvokingResource() ~= nil
-    if menuOpen then silenced[openSerial] = true end
+    if menuOpen then
+        silenced[openSerial] = true
+    end
     openSerial = openSerial + 1
     local mine = openSerial
     menuOpen = true
@@ -100,7 +134,9 @@ local function openMenu(menu, sort, skipFirst)
         local ok, value = pcall(Citizen.Await, result)
         result = ok and value or nil
     end
-    if mine == openSerial then menuOpen = false end
+    if mine == openSerial then
+        menuOpen = false
+    end
     if not result or result.cancelled then
         if silenced[mine] then
             silenced[mine] = nil
@@ -118,13 +154,17 @@ local function closeMenu()
         headerShown = false
     end
     headerMenu = nil
-    if menuOpen then silenced[openSerial] = true end
-    Kora.nui.send("closeMenu", {})
+    if menuOpen then
+        silenced[openSerial] = true
+    end
+    Kora.nui.send('closeMenu', {})
 end
 
 local function showHeader(menu)
     local items = translateItems(menu)
-    if #items == 0 then return end
+    if #items == 0 then
+        return
+    end
     headerShown = true
     headerMenu = menu
     Kora.nui.send('showMenuHeader', items)
@@ -136,7 +176,9 @@ Kora.keybind.add({
     defaultMapper = 'keyboard',
     defaultKey = 'LMENU',
     onPressed = function()
-        if not headerShown then return end
+        if not headerShown then
+            return
+        end
 
         local menu = headerMenu
         headerMenu = nil
@@ -144,9 +186,9 @@ Kora.keybind.add({
     end,
 })
 
-Kora.compat.provideExport("qb-menu", "openMenu", openMenu)
-Kora.compat.provideExport("qb-menu", "closeMenu", closeMenu)
-Kora.compat.provideExport("qb-menu", "showHeader", showHeader)
+Kora.compat.provideExport('qb-menu', 'openMenu', openMenu)
+Kora.compat.provideExport('qb-menu', 'closeMenu', closeMenu)
+Kora.compat.provideExport('qb-menu', 'showHeader', showHeader)
 
-RegisterNetEvent("qb-menu:client:openMenu", openMenu)
-RegisterNetEvent("qb-menu:client:closeMenu", closeMenu)
+RegisterNetEvent('qb-menu:client:openMenu', openMenu)
+RegisterNetEvent('qb-menu:client:closeMenu', closeMenu)

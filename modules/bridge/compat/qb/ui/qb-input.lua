@@ -1,6 +1,8 @@
 local warnedIcon = false
 local function warnIconOnce()
-    if warnedIcon then return end
+    if warnedIcon then
+        return
+    end
     warnedIcon = true
     Kora.logging.warn('lib.qb_input.warning_input', KoraLang('Compat.input.warning_icons'))
 end
@@ -8,9 +10,14 @@ end
 local warnedTypes = {}
 local inputOpen = false
 local function warnUnknownTypeOnce(inputType)
-    if warnedTypes[inputType] then return end
+    if warnedTypes[inputType] then
+        return
+    end
     warnedTypes[inputType] = true
-    Kora.logging.warn('lib.qb_input.warning_input_type_is_not_recognized_falling_back', KoraLang('Compat.input.warning_type', tostring(inputType)))
+    Kora.logging.warn(
+        'lib.qb_input.warning_input_type_is_not_recognized_falling_back',
+        KoraLang('Compat.input.warning_type', tostring(inputType))
+    )
 end
 
 local function translateOptions(options)
@@ -29,22 +36,24 @@ local function translateOptions(options)
 end
 
 local function translateCheckboxOptions(input, fields)
-    local prefix = (input.text and input.text ~= "") and (input.text .. ": ") or ""
+    local prefix = (input.text and input.text ~= '') and (input.text .. ': ') or ''
     for optionIndex = 1, #input.options do
         local option = input.options[optionIndex]
         fields[#fields + 1] = {
             id = tostring(option.value),
             label = prefix .. (option.text or option.label or tostring(option.value)),
-            type = "checkbox",
+            type = 'checkbox',
             default = option.checked == true,
         }
     end
 end
 
 local function translateField(input)
-    assert(type(input.name) == "string" and #input.name > 0, KoraLang('Compat.input.name_required'))
+    assert(type(input.name) == 'string' and #input.name > 0, KoraLang('Compat.input.name_required'))
 
-    if input.icon then warnIconOnce() end
+    if input.icon then
+        warnIconOnce()
+    end
 
     local field = {
         id = input.name,
@@ -56,38 +65,42 @@ local function translateField(input)
 
     local inputType = input.type
 
-    if inputType == "text" or inputType == "password" or inputType == "textarea" then
+    if inputType == 'text' or inputType == 'password' or inputType == 'textarea' then
         field.type = inputType
-    elseif inputType == "number" then
-        field.type = "number"
+    elseif inputType == 'number' then
+        field.type = 'number'
         field.min = input.min
         field.max = input.max
-    elseif inputType == "checkbox" then
-        field.type = "checkbox"
-        if input.checked ~= nil then field.default = input.checked end
-    elseif inputType == "radio" or inputType == "select" then
-        field.type = "select"
+    elseif inputType == 'checkbox' then
+        field.type = 'checkbox'
+        if input.checked ~= nil then
+            field.default = input.checked
+        end
+    elseif inputType == 'radio' or inputType == 'select' then
+        field.type = 'select'
         field.options = translateOptions(input.options)
-    elseif inputType == "slider" then
-        field.type = "range"
+    elseif inputType == 'slider' then
+        field.type = 'range'
         field.min = input.min
         field.max = input.max
         field.step = input.step
     else
         warnUnknownTypeOnce(inputType)
-        field.type = "text"
+        field.type = 'text'
     end
 
     return field
 end
 
 local function showInput(data)
-    if type(data) ~= "table" or type(data.inputs) ~= "table" or inputOpen then return nil end
+    if type(data) ~= 'table' or type(data.inputs) ~= 'table' or inputOpen then
+        return nil
+    end
 
     local fields = {}
     for inputIndex = 1, #data.inputs do
         local input = data.inputs[inputIndex]
-        if input.type == "checkbox" and type(input.options) == "table" and #input.options > 0 then
+        if input.type == 'checkbox' and type(input.options) == 'table' and #input.options > 0 then
             translateCheckboxOptions(input, fields)
         else
             fields[#fields + 1] = translateField(input)
@@ -99,14 +112,20 @@ local function showInput(data)
     inputOpen = true
     local ok, result = pcall(function()
         local response = Kora.nui.openInputDialog(fields, data.header)
-        if not calledFromExport then return Citizen.Await(response) end
+        if not calledFromExport then
+            return Citizen.Await(response)
+        end
         return response
     end)
     inputOpen = false
-    if not ok then error(result, 0) end
-    if not result or result.cancelled then return nil end
+    if not ok then
+        error(result, 0)
+    end
+    if not result or result.cancelled then
+        return nil
+    end
 
     return result.values
 end
 
-Kora.compat.provideExport("qb-input", "ShowInput", showInput)
+Kora.compat.provideExport('qb-input', 'ShowInput', showInput)

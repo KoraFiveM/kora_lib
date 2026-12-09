@@ -1,5 +1,3 @@
--- One implementation per realm. Internal helpers live in a table so finalise
--- does not expose them as cross-resource exports.
 local L = {
     levels = { trace = 1, debug = 5, info = 9, warn = 13, error = 17, fatal = 21 },
     failures = 0,

@@ -3,8 +3,7 @@ local listeners = {}
 local SERVER_ID_RETRY_INTERVAL = 250
 local refreshInterval = Config.cache.tickInterval
 
-assert(Kora.util.isInteger(refreshInterval) and refreshInterval > 0,
-    KoraLang('Modules.Cache.tick_interval_invalid'))
+assert(Kora.util.isInteger(refreshInterval) and refreshInterval > 0, KoraLang('Modules.Cache.tick_interval_invalid'))
 
 local RESERVED_KEYS = {
     playerId = true,
@@ -28,19 +27,22 @@ local nextListenerId = 0
 local listenerRegistry
 
 local function assertKey(key)
-    assert(type(key) == "string" and #key > 0 and #key <= 256,
-        KoraLang('Modules.Cache.key_invalid'))
+    assert(type(key) == 'string' and #key > 0 and #key <= 256, KoraLang('Modules.Cache.key_invalid'))
 end
 
 local isCallable = Kora.compat.isCallable
 
 local function setValue(key, value)
     local old = cache[key]
-    if old == value then return end
+    if old == value then
+        return
+    end
     cache[key] = value
 
     local handlers = listeners[key]
-    if not handlers then return end
+    if not handlers then
+        return
+    end
 
     local entryIndex = 1
     local lastEntryIndex = #handlers
@@ -49,11 +51,15 @@ local function setValue(key, value)
         if entry then
             local ok, err = pcall(entry.handler, value, old)
             if not ok then
-                Kora.logging.error('lib.client.onchange_handler_for', KoraLang(
-                    'Modules.Cache.change_handler_errored', key, tostring(err)))
+                Kora.logging.error(
+                    'lib.client.onchange_handler_for',
+                    KoraLang('Modules.Cache.change_handler_errored', key, tostring(err))
+                )
             end
 
-            if handlers[entryIndex] == entry then entryIndex = entryIndex + 1 end
+            if handlers[entryIndex] == entry then
+                entryIndex = entryIndex + 1
+            end
         else
             entryIndex = entryIndex + 1
         end
@@ -61,9 +67,11 @@ local function setValue(key, value)
 end
 
 local function computeSeat(vehicle, ped, cachedSeat)
-    if not vehicle then return false end
+    if not vehicle then
+        return false
+    end
 
-    if type(cachedSeat) == "number" and GetPedInVehicleSeat(vehicle, cachedSeat) == ped then
+    if type(cachedSeat) == 'number' and GetPedInVehicleSeat(vehicle, cachedSeat) == ped then
         return cachedSeat
     end
 
@@ -77,10 +85,10 @@ local function computeSeat(vehicle, ped, cachedSeat)
 end
 
 local playerId = PlayerId()
-setValue("playerId", playerId)
+setValue('playerId', playerId)
 
 local serverId = GetPlayerServerId(playerId)
-setValue("serverId", serverId)
+setValue('serverId', serverId)
 
 if serverId == -1 and NetworkIsSessionStarted then
     CreateThread(function()
@@ -88,7 +96,7 @@ if serverId == -1 and NetworkIsSessionStarted then
             if NetworkIsSessionStarted() then
                 serverId = GetPlayerServerId(playerId)
                 if serverId ~= -1 then
-                    setValue("serverId", serverId)
+                    setValue('serverId', serverId)
                     return
                 end
             end
@@ -99,30 +107,34 @@ end
 
 local function refresh()
     local ped = PlayerPedId()
-    setValue("ped", ped)
-    setValue("health", GetEntityHealth(ped))
-    setValue("armour", GetPedArmour(ped))
-    setValue("stamina", GetPlayerStamina(playerId))
+    setValue('ped', ped)
+    setValue('health', GetEntityHealth(ped))
+    setValue('armour', GetPedArmour(ped))
+    setValue('stamina', GetPlayerStamina(playerId))
 
     local enteringVehicle = GetVehiclePedIsTryingToEnter and GetVehiclePedIsTryingToEnter(ped) or 0
-    if enteringVehicle == 0 then enteringVehicle = false end
+    if enteringVehicle == 0 then
+        enteringVehicle = false
+    end
     local enteringSeat = enteringVehicle and GetSeatPedIsTryingToEnter and GetSeatPedIsTryingToEnter(ped) or false
 
     local vehicle = GetVehiclePedIsIn(ped, false)
-    if vehicle == 0 then vehicle = false end
+    if vehicle == 0 then
+        vehicle = false
+    end
     local seat = computeSeat(vehicle, ped, cache.seat)
 
-    setValue("enteringSeat", enteringSeat)
-    setValue("enteringVehicle", enteringVehicle)
-    setValue("seat", seat)
-    setValue("vehicle", vehicle)
-    setValue("weapon", GetSelectedPedWeapon(ped))
+    setValue('enteringSeat', enteringSeat)
+    setValue('enteringVehicle', enteringVehicle)
+    setValue('seat', seat)
+    setValue('vehicle', vehicle)
+    setValue('weapon', GetSelectedPedWeapon(ped))
     local coords = GetEntityCoords(ped)
     local oldCoords = cache.coords
     if not oldCoords or oldCoords.x ~= coords.x or oldCoords.y ~= coords.y or oldCoords.z ~= coords.z then
         setValue('coords', coords)
     end
-    setValue("isDead", IsPedFatallyInjured and IsPedFatallyInjured(ped) or false)
+    setValue('isDead', IsPedFatallyInjured and IsPedFatallyInjured(ped) or false)
 end
 
 refresh()
@@ -150,8 +162,10 @@ function Kora.cache.set(key, value)
     assertKey(key)
 
     if RESERVED_KEYS[key] then
-        Kora.logging.warn('lib.client.ignoring_kora_cache_set', KoraLang(
-            'Modules.Cache.reserved_key_ignored', key, key))
+        Kora.logging.warn(
+            'lib.client.ignoring_kora_cache_set',
+            KoraLang('Modules.Cache.reserved_key_ignored', key, key)
+        )
         return
     end
 
@@ -183,18 +197,26 @@ end
 ---@param id number
 local function removeListener(id)
     local record = listenersById[id]
-    if not record then return end
+    if not record then
+        return
+    end
 
     listenersById[id] = nil
 
     local handlers = listeners[record.key]
-    if not handlers then return end
-
-    for i = #handlers, 1, -1 do
-        if handlers[i] == record.entry then table.remove(handlers, i) end
+    if not handlers then
+        return
     end
 
-    if #handlers == 0 then listeners[record.key] = nil end
+    for i = #handlers, 1, -1 do
+        if handlers[i] == record.entry then
+            table.remove(handlers, i)
+        end
+    end
+
+    if #handlers == 0 then
+        listeners[record.key] = nil
+    end
 end
 
 listenerRegistry = Kora.resources.registry(removeListener)
@@ -206,7 +228,9 @@ function Kora.cache.offChange(key)
     assertKey(key)
 
     local handlers = listeners[key]
-    if not handlers then return end
+    if not handlers then
+        return
+    end
 
     local caller = GetInvokingResource() or GetCurrentResourceName()
 
@@ -218,7 +242,9 @@ function Kora.cache.offChange(key)
         end
     end
 
-    if #handlers == 0 then listeners[key] = nil end
+    if #handlers == 0 then
+        listeners[key] = nil
+    end
 end
 
 ---The local player id (PlayerId()) -- stable for the whole session.

@@ -1,5 +1,7 @@
 local function handleException(reason, value)
-    if type(value) == 'function' then return tostring(value) end
+    if type(value) == 'function' then
+        return tostring(value)
+    end
     return reason
 end
 
@@ -9,16 +11,16 @@ local function formatArgs(...)
     local jsonOptions = {
         sort_keys = true,
         indent = true,
-        exception = handleException
+        exception = handleException,
     }
 
     for i = 1, args.n do
         local value = args[i]
 
-        if type(value) == "table" then
+        if type(value) == 'table' then
             local ok, encoded = pcall(json.encode, value, jsonOptions)
             formatted[i] = ok and type(encoded) == 'string' and encoded or tostring(value)
-        elseif type(value) == "boolean" then
+        elseif type(value) == 'boolean' then
             formatted[i] = tostring(value)
         elseif value == nil then
             formatted[i] = 'nil'
