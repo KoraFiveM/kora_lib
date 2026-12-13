@@ -2,10 +2,14 @@ local function playSafely(gameType, opts)
     local calledFromExport = GetInvokingResource() ~= nil
     local ok, result = pcall(function()
         local response = Kora.minigames.play(gameType, opts)
-        if not calledFromExport then return Citizen.Await(response) end
+        if not calledFromExport then
+            return Citizen.Await(response)
+        end
         return response
     end)
-    if not ok then return { success = false, cancelled = true, attempts = 0 } end
+    if not ok then
+        return { success = false, cancelled = true, attempts = 0 }
+    end
     return result
 end
 
@@ -59,11 +63,11 @@ local function playWordScramble(word, hint, timer)
     return result.success
 end
 
-Kora.compat.provideExport("qb-minigames", "Hacking", playHacking)
-Kora.compat.provideExport("qb-minigames", "KeyMinigame", playKeyMinigame)
-Kora.compat.provideExport("qb-minigames", "Lockpick", playLockpick)
-Kora.compat.provideExport("qb-minigames", "StartPinpad", startPinpad)
-Kora.compat.provideExport("qb-minigames", "Quiz", playQuiz)
-Kora.compat.provideExport("qb-minigames", "Skillbar", playSkillbar)
-Kora.compat.provideExport("qb-minigames", "WordGuess", playWordGuess)
-Kora.compat.provideExport("qb-minigames", "WordScramble", playWordScramble)
+Kora.compat.provideExport('qb-minigames', 'Hacking', playHacking)
+Kora.compat.provideExport('qb-minigames', 'KeyMinigame', playKeyMinigame)
+Kora.compat.provideExport('qb-minigames', 'Lockpick', playLockpick)
+Kora.compat.provideExport('qb-minigames', 'StartPinpad', startPinpad)
+Kora.compat.provideExport('qb-minigames', 'Quiz', playQuiz)
+Kora.compat.provideExport('qb-minigames', 'Skillbar', playSkillbar)
+Kora.compat.provideExport('qb-minigames', 'WordGuess', playWordGuess)
+Kora.compat.provideExport('qb-minigames', 'WordScramble', playWordScramble)

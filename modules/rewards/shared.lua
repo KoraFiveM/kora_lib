@@ -1,4 +1,4 @@
-local DEFAULT_MODE = "weighted"
+local DEFAULT_MODE = 'weighted'
 local MAX_REWARD_RESULTS = 10000
 
 ---Resolves an item's `amount` field into a concrete number.
@@ -15,8 +15,14 @@ local function resolveAmount(item)
         return amount
     end
 
-    assert(type(amount) == "table" and Kora.util.isInteger(amount.min) and Kora.util.isInteger(amount.max), KoraLang('Modules.Rewards.validation_item_amount_must_be_a_number_or_a_min_max_ta'))
-    assert(amount.min <= amount.max, KoraLang('Modules.Rewards.validation_item_amount_min_must_not_be_greater_than_ite'))
+    assert(
+        type(amount) == 'table' and Kora.util.isInteger(amount.min) and Kora.util.isInteger(amount.max),
+        KoraLang('Modules.Rewards.validation_item_amount_must_be_a_number_or_a_min_max_ta')
+    )
+    assert(
+        amount.min <= amount.max,
+        KoraLang('Modules.Rewards.validation_item_amount_min_must_not_be_greater_than_ite')
+    )
 
     return math.random(amount.min, amount.max)
 end
@@ -28,7 +34,7 @@ local function toReward(item)
     local reward = {}
 
     for key, value in pairs(item) do
-        if key ~= "chance" then
+        if key ~= 'chance' then
             reward[key] = value
         end
     end
@@ -49,9 +55,15 @@ local function resolveChances(items, mode)
     for i = 1, #items do
         local item = items[i]
         if item.chance ~= nil then
-            assert(Kora.util.isFiniteNumber(item.chance) and item.chance > 0, KoraLang('Modules.Rewards.validation_item_chance_must_be_a_positive_number'))
-            if mode == "percent" then
-                assert(item.chance <= 100, KoraLang('Modules.Rewards.validation_item_chance_must_not_exceed_100_in_percent_m'))
+            assert(
+                Kora.util.isFiniteNumber(item.chance) and item.chance > 0,
+                KoraLang('Modules.Rewards.validation_item_chance_must_be_a_positive_number')
+            )
+            if mode == 'percent' then
+                assert(
+                    item.chance <= 100,
+                    KoraLang('Modules.Rewards.validation_item_chance_must_not_exceed_100_in_percent_m')
+                )
             end
             chances[i] = item.chance
         else
@@ -60,7 +72,7 @@ local function resolveChances(items, mode)
     end
 
     if unspecified > 0 then
-        local defaultChance = mode == "percent" and (100 / unspecified) or 1
+        local defaultChance = mode == 'percent' and (100 / unspecified) or 1
         for i = 1, #items do
             local item = items[i]
             if item.chance == nil then
@@ -91,7 +103,7 @@ end
 ---@param mode "weighted" | "percent"
 ---@return KoraRewardItem[]
 local function roll(items, chances, weightedPairs, mode)
-    if mode == "weighted" then
+    if mode == 'weighted' then
         return { Kora.util.weightedChoice(weightedPairs) }
     end
 
@@ -110,26 +122,39 @@ end
 ---@param opts? { mode?: "weighted" | "percent", rolls?: integer, allowNone?: boolean }
 ---@return table[] rewards Copies of the winning items, each with `amount` resolved to a number. Guaranteed non-empty unless `opts.allowNone` is `true`.
 function Kora.rewards.generate(items, opts)
-    assert(type(items) == "table", KoraLang('Modules.Rewards.validation_items_must_be_a_non_empty_array'))
+    assert(type(items) == 'table', KoraLang('Modules.Rewards.validation_items_must_be_a_non_empty_array'))
     local itemCount = 0
     for index, item in pairs(items) do
-        assert(Kora.util.isInteger(index) and index >= 1 and type(item) == 'table', KoraLang('Modules.Rewards.validation_items_must_be_a_dense_array_of_tables'))
+        assert(
+            Kora.util.isInteger(index) and index >= 1 and type(item) == 'table',
+            KoraLang('Modules.Rewards.validation_items_must_be_a_dense_array_of_tables')
+        )
         itemCount = itemCount + 1
     end
-    assert(itemCount > 0 and itemCount == #items, KoraLang('Modules.Rewards.validation_items_must_be_a_non_empty_dense_array'))
-    assert(opts == nil or type(opts) == "table", KoraLang('Modules.Rewards.validation_opts_must_be_a_table'))
+    assert(
+        itemCount > 0 and itemCount == #items,
+        KoraLang('Modules.Rewards.validation_items_must_be_a_non_empty_dense_array')
+    )
+    assert(opts == nil or type(opts) == 'table', KoraLang('Modules.Rewards.validation_opts_must_be_a_table'))
 
     opts = opts or {}
 
     local mode = opts.mode == nil and DEFAULT_MODE or opts.mode
-    assert(mode == "weighted" or mode == "percent", KoraLang('Modules.Rewards.validation_opts_mode_must_be_weighted_or_percent'))
+    assert(
+        mode == 'weighted' or mode == 'percent',
+        KoraLang('Modules.Rewards.validation_opts_mode_must_be_weighted_or_percent')
+    )
 
     local rolls = opts.rolls == nil and 1 or opts.rolls
-    assert(Kora.util.isInteger(rolls) and rolls >= 1 and rolls <= MAX_REWARD_RESULTS,
-        ("opts.rolls must be an integer between 1 and %d"):format(MAX_REWARD_RESULTS))
-    assert(opts.allowNone == nil or type(opts.allowNone) == "boolean", "opts.allowNone must be a boolean")
-    assert(mode ~= 'percent' or itemCount * rolls <= MAX_REWARD_RESULTS,
-        ("percent reward generation cannot exceed %d potential results"):format(MAX_REWARD_RESULTS))
+    assert(
+        Kora.util.isInteger(rolls) and rolls >= 1 and rolls <= MAX_REWARD_RESULTS,
+        ('opts.rolls must be an integer between 1 and %d'):format(MAX_REWARD_RESULTS)
+    )
+    assert(opts.allowNone == nil or type(opts.allowNone) == 'boolean', 'opts.allowNone must be a boolean')
+    assert(
+        mode ~= 'percent' or itemCount * rolls <= MAX_REWARD_RESULTS,
+        ('percent reward generation cannot exceed %d potential results'):format(MAX_REWARD_RESULTS)
+    )
 
     local chances = resolveChances(items, mode)
     local weightedPairs = toWeightedPairs(items, chances)

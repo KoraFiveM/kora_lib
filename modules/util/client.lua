@@ -8,8 +8,10 @@ local KoraLang = type((...)) == 'function' and (...) or KoraLang
 ---@return boolean onScreen
 function Kora.util.worldToScreen(coords)
     assert(
-        coords and Kora.util.isFiniteNumber(coords.x) and Kora.util.isFiniteNumber(coords.y)
-        and Kora.util.isFiniteNumber(coords.z),
+        coords
+            and Kora.util.isFiniteNumber(coords.x)
+            and Kora.util.isFiniteNumber(coords.y)
+            and Kora.util.isFiniteNumber(coords.z),
         KoraLang('Modules.Util.util_worldtoscreen_expec')
     )
 

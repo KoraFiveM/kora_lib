@@ -28,7 +28,9 @@ local function configuredLanguages()
         end
     end
 
-    for language in configured:gmatch('[^,%s]+') do add(language) end
+    for language in configured:gmatch('[^,%s]+') do
+        add(language)
+    end
     add(defaultLanguage())
     add('en')
     table.sort(languages)
@@ -40,19 +42,31 @@ local function loadLocaleFile(resource, language)
     local jsonRaw = LoadResourceFile(resource, jsonPath)
     if jsonRaw then
         local ok, decoded = pcall(json.decode, jsonRaw)
-        if ok and type(decoded) == 'table' then return decoded end
+        if ok and type(decoded) == 'table' then
+            return decoded
+        end
     end
 
     local luaPath = ('locales/%s.lua'):format(language)
     local luaRaw = LoadResourceFile(resource, luaPath)
-    if not luaRaw then return nil end
+    if not luaRaw then
+        return nil
+    end
 
-    local noopLocale = { new = function() return { addLocale = function() end } end }
+    local noopLocale = {
+        new = function()
+            return { addLocale = function() end }
+        end,
+    }
     local chunk = load(luaRaw, ('@@%s/%s'):format(resource, luaPath), 't', {
         Locale = noopLocale,
-        GetConvar = function(_, fallback) return fallback end,
+        GetConvar = function(_, fallback)
+            return fallback
+        end,
     })
-    if not chunk then return nil end
+    if not chunk then
+        return nil
+    end
 
     local ok, result = pcall(chunk)
     return ok and type(result) == 'table' and result or nil
@@ -64,35 +78,47 @@ local function resourceLocales(resource, language)
         cached = {}
         storedLocales[resource] = cached
     end
-    if cached[language] == nil then cached[language] = loadLocaleFile(resource, language) or false end
+    if cached[language] == nil then
+        cached[language] = loadLocaleFile(resource, language) or false
+    end
     return cached[language] or nil
 end
 
 local function phrase(locales, key)
     local current = locales
     for part in key:gmatch('([^%.]+)') do
-        if type(current) ~= 'table' then return nil end
+        if type(current) ~= 'table' then
+            return nil
+        end
         current = current[part]
-        if current == nil then return nil end
+        if current == nil then
+            return nil
+        end
     end
     return current
 end
 
 local function interpolate(value, ...)
-    if type(value) ~= 'string' then return value end
+    if type(value) ~= 'string' then
+        return value
+    end
 
     local substitutions = select(1, ...)
     if type(substitutions) == 'table' then
         for key, replacement in pairs(substitutions) do
             local escapedKey = tostring(key):gsub('([^%w])', '%%%1')
-            value = value:gsub('%%{' .. escapedKey .. '}', function() return tostring(replacement) end)
+            value = value:gsub('%%{' .. escapedKey .. '}', function()
+                return tostring(replacement)
+            end)
         end
         return value
     end
 
     if select('#', ...) > 0 then
         local ok, formatted = pcall(string.format, value, ...)
-        if ok then return formatted end
+        if ok then
+            return formatted
+        end
     end
     return value
 end

@@ -1,7 +1,3 @@
--- Client half of Kora.qa. While the local player has an active QA run,
--- marks and passive observations (notifications, AppShell/menu opens) are
--- forwarded to the server, which attaches them to the run. Inactive: every
--- wrapper below costs one boolean test.
 
 local internal = Kora.compat.qa
 local FORWARD_EVENT = 'kora_lib:qa:client'
@@ -12,12 +8,16 @@ local activeOwner = nil
 local windowStart, windowCount = 0, 0
 
 local function emit(eventType, name, data)
-    if not active then return end
+    if not active then
+        return
+    end
     local now = GetGameTimer()
     if now - windowStart >= 1000 then
         windowStart, windowCount = now, 0
     end
-    if windowCount >= MAX_PER_SECOND then return end
+    if windowCount >= MAX_PER_SECOND then
+        return
+    end
     windowCount = windowCount + 1
 
     local event = {
@@ -35,7 +35,9 @@ internal.emit = emit
 ---@param name string e.g. 'fishing:caught'
 ---@param data? table small, JSON-safe context
 function Kora.qa.mark(name, data)
-    if not active then return end
+    if not active then
+        return
+    end
     assert(internal.validName(name), KoraLang('Modules.Qa.validation_kora_qa_mark_name_must_be_1_64_characters_of'))
     emit('mark', name, data)
 end
@@ -65,11 +67,15 @@ end
 
 local function wrap(module, name, before)
     local original = module and module[name]
-    if type(original) ~= 'function' then return end
+    if type(original) ~= 'function' then
+        return
+    end
     module[name] = function(...)
         if active then
             local ok, err = pcall(before, ...)
-            if not ok then print(('[kora_lib:qa] observer %s failed: %s'):format(name, tostring(err))) end
+            if not ok then
+                print(('[kora_lib:qa] observer %s failed: %s'):format(name, tostring(err)))
+            end
         end
         return original(...)
     end
@@ -81,7 +87,9 @@ end
 -- render through Kora.nui.send, so the same wrapper reports them.
 wrap(Kora.nui, 'send', function(action, data)
     if action == 'notify' then
-        if type(data) ~= 'table' then return end
+        if type(data) ~= 'table' then
+            return
+        end
         emit('notify', nil, { title = data.title, message = data.message, type = data.type })
     elseif action == 'progressStart' then
         emit('progress', 'start', type(data) == 'table' and { label = data.label, duration = data.duration } or nil)
@@ -115,7 +123,9 @@ end)
 -- Config.third_party_notify hands notifications to another resource through
 -- this event instead of Kora.nui.send.
 AddEventHandler('kora_lib:notify:send', function(payload)
-    if not active or type(payload) ~= 'table' then return end
+    if not active or type(payload) ~= 'table' then
+        return
+    end
     emit('notify', nil, { title = payload.title, message = payload.message, type = payload.type })
 end)
 

@@ -1,43 +1,92 @@
 local MOD_FIELDS = {
-    modSpoilers = 0, modFrontBumper = 1, modRearBumper = 2, modSideSkirt = 3,
-    modExhaust = 4, modFrame = 5, modGrille = 6, modHood = 7,
-    modFender = 8, modRightFender = 9, modRoof = 10, modEngine = 11,
-    modBrakes = 12, modTransmission = 13, modHorns = 14, modSuspension = 15,
-    modArmor = 16, modKit17 = 17, modKit19 = 19, modKit21 = 21,
-    modPlateHolder = 25, modVanityPlate = 26, modTrimA = 27, modOrnaments = 28,
-    modDashboard = 29, modDial = 30, modDoorSpeaker = 31, modSeats = 32,
-    modSteeringWheel = 33, modShifterLeavers = 34, modAPlate = 35,
-    modSpeakers = 36, modTrunk = 37, modHydrolic = 38, modEngineBlock = 39,
-    modAirFilter = 40, modStruts = 41, modArchCover = 42, modAerials = 43,
-    modTrimB = 44, modTank = 45, modWindows = 46, modKit47 = 47,
+    modSpoilers = 0,
+    modFrontBumper = 1,
+    modRearBumper = 2,
+    modSideSkirt = 3,
+    modExhaust = 4,
+    modFrame = 5,
+    modGrille = 6,
+    modHood = 7,
+    modFender = 8,
+    modRightFender = 9,
+    modRoof = 10,
+    modEngine = 11,
+    modBrakes = 12,
+    modTransmission = 13,
+    modHorns = 14,
+    modSuspension = 15,
+    modArmor = 16,
+    modKit17 = 17,
+    modKit19 = 19,
+    modKit21 = 21,
+    modPlateHolder = 25,
+    modVanityPlate = 26,
+    modTrimA = 27,
+    modOrnaments = 28,
+    modDashboard = 29,
+    modDial = 30,
+    modDoorSpeaker = 31,
+    modSeats = 32,
+    modSteeringWheel = 33,
+    modShifterLeavers = 34,
+    modAPlate = 35,
+    modSpeakers = 36,
+    modTrunk = 37,
+    modHydrolic = 38,
+    modEngineBlock = 39,
+    modAirFilter = 40,
+    modStruts = 41,
+    modArchCover = 42,
+    modAerials = 43,
+    modTrimB = 44,
+    modTank = 45,
+    modWindows = 46,
+    modKit47 = 47,
     modKit49 = 49,
 }
 
 local SCALAR_NUMBER_FIELDS = {
-    'plateIndex', 'bodyHealth', 'engineHealth', 'tankHealth', 'fuelLevel', 'dirtLevel', 'oilLevel',
-    'pearlescentColor', 'dashboardColor', 'wheelColor', 'interiorColor', 'wheels', 'wheelSize', 'wheelWidth', 'windowTint',
-    'modFrontWheels', 'modBackWheels', 'modLivery', 'liveryRoof',
+    'plateIndex',
+    'bodyHealth',
+    'engineHealth',
+    'tankHealth',
+    'fuelLevel',
+    'dirtLevel',
+    'oilLevel',
+    'pearlescentColor',
+    'dashboardColor',
+    'wheelColor',
+    'interiorColor',
+    'wheels',
+    'wheelSize',
+    'wheelWidth',
+    'windowTint',
+    'modFrontWheels',
+    'modBackWheels',
+    'modLivery',
+    'liveryRoof',
 }
-for field in pairs(MOD_FIELDS) do SCALAR_NUMBER_FIELDS[#SCALAR_NUMBER_FIELDS + 1] = field end
+for field in pairs(MOD_FIELDS) do
+    SCALAR_NUMBER_FIELDS[#SCALAR_NUMBER_FIELDS + 1] = field
+end
 
 local isFiniteNumber = Kora.util.isFiniteNumber
 local isInteger = Kora.util.isInteger
 
 local function validVehicle(vehicle)
-    return isInteger(vehicle) and vehicle > 0
-        and DoesEntityExist(vehicle) and IsEntityAVehicle(vehicle)
+    return isInteger(vehicle) and vehicle > 0 and DoesEntityExist(vehicle) and IsEntityAVehicle(vehicle)
 end
 
 local function rounded(value)
-    if type(value) ~= 'number' then return value end
+    if type(value) ~= 'number' then
+        return value
+    end
     local scaled = value * 10
     return (scaled >= 0 and math.floor(scaled + 0.5) or math.ceil(scaled - 0.5)) / 10
 end
 
 local function colorComponents(color)
-    return color[1] or color['1'] or color.r,
-        color[2] or color['2'] or color.g,
-        color[3] or color['3'] or color.b
+    return color[1] or color['1'] or color.r, color[2] or color['2'] or color.g, color[3] or color['3'] or color.b
 end
 
 local function colorTable(red, green, blue)
@@ -45,9 +94,13 @@ local function colorTable(red, green, blue)
 end
 
 local function indexed(values, index)
-    if not values then return nil end
+    if not values then
+        return nil
+    end
     local value = values[index]
-    if value == nil then value = values[tostring(index)] end
+    if value == nil then
+        value = values[tostring(index)]
+    end
     return value
 end
 
@@ -108,11 +161,21 @@ local function assertProperties(props)
             assert(isFiniteNumber(health), KoraLang('Modules.Vehicle.vehicle_tire_health'))
         end
     end
-    if props.extras ~= nil then assertBooleanIndexedProperties(props.extras, 'extras', 20) end
-    if props.tireBurstState ~= nil then assertBooleanIndexedProperties(props.tireBurstState, 'tire burst state', 5) end
-    if props.tireBurstCompletely ~= nil then assertBooleanIndexedProperties(props.tireBurstCompletely, 'complete tire burst state', 5) end
-    if props.windowStatus ~= nil then assertBooleanIndexedProperties(props.windowStatus, 'window status', 7) end
-    if props.doorStatus ~= nil then assertBooleanIndexedProperties(props.doorStatus, 'door status', 5) end
+    if props.extras ~= nil then
+        assertBooleanIndexedProperties(props.extras, 'extras', 20)
+    end
+    if props.tireBurstState ~= nil then
+        assertBooleanIndexedProperties(props.tireBurstState, 'tire burst state', 5)
+    end
+    if props.tireBurstCompletely ~= nil then
+        assertBooleanIndexedProperties(props.tireBurstCompletely, 'complete tire burst state', 5)
+    end
+    if props.windowStatus ~= nil then
+        assertBooleanIndexedProperties(props.windowStatus, 'window status', 7)
+    end
+    if props.doorStatus ~= nil then
+        assertBooleanIndexedProperties(props.doorStatus, 'door status', 5)
+    end
     if props.neonEnabled ~= nil then
         assertBooleanIndexedProperties(props.neonEnabled, 'neon enabled', 4)
         for key in pairs(props.neonEnabled) do
@@ -146,11 +209,17 @@ function Kora.vehicle.delete(vehicle, options)
     assert(isInteger(vehicle) and vehicle > 0, 'Kora.vehicle.delete requires a positive integer vehicle handle.')
     assert(options == nil or type(options) == 'table', 'Kora.vehicle.delete options must be a table.')
     options = options or {}
-    if not DoesEntityExist(vehicle) then return false, 'Vehicle does not exist.' end
-    if not IsEntityAVehicle(vehicle) then return false, 'Entity is not a vehicle.' end
+    if not DoesEntityExist(vehicle) then
+        return false, 'Vehicle does not exist.'
+    end
+    if not IsEntityAVehicle(vehicle) then
+        return false, 'Entity is not a vehicle.'
+    end
 
     local controlled, err = Kora.vehicle.requestControl(vehicle, options.timeout)
-    if not controlled then return false, err or 'Could not acquire vehicle control.' end
+    if not controlled then
+        return false, err or 'Could not acquire vehicle control.'
+    end
 
     SetEntityAsMissionEntity(vehicle, true, true)
     DeleteVehicle(vehicle)
@@ -166,7 +235,9 @@ end
 ---@param vehicle number
 ---@return number|false modelHash
 function Kora.vehicle.model(vehicle)
-    if not validVehicle(vehicle) then return false end
+    if not validVehicle(vehicle) then
+        return false
+    end
     return GetEntityModel(vehicle)
 end
 
@@ -174,9 +245,13 @@ end
 ---@param vehicle number
 ---@return string|false plate
 function Kora.vehicle.plate(vehicle)
-    if not validVehicle(vehicle) then return false end
+    if not validVehicle(vehicle) then
+        return false
+    end
     local value = GetVehicleNumberPlateText(vehicle)
-    if type(value) ~= 'string' then return false end
+    if type(value) ~= 'string' then
+        return false
+    end
     return value:match('^%s*(.-)%s*$')
 end
 
@@ -184,10 +259,14 @@ end
 ---@param vehicle number
 ---@return string|false label
 function Kora.vehicle.label(vehicle)
-    if not validVehicle(vehicle) then return false end
+    if not validVehicle(vehicle) then
+        return false
+    end
     local display = GetDisplayNameFromVehicleModel(GetEntityModel(vehicle))
     local label = GetLabelText(display)
-    if type(label) ~= 'string' or label == '' or label == 'NULL' then return display end
+    if type(label) ~= 'string' or label == '' or label == 'NULL' then
+        return display
+    end
     return label
 end
 
@@ -196,7 +275,9 @@ end
 ---@return table|false properties
 ---@return string? error
 function Kora.vehicle.getProperties(vehicle)
-    if not validVehicle(vehicle) then return false, 'Entity is not a vehicle.' end
+    if not validVehicle(vehicle) then
+        return false, 'Entity is not a vehicle.'
+    end
 
     local pearlescentColor, wheelColor = GetVehicleExtraColours(vehicle)
     local colorPrimary, colorSecondary = GetVehicleColours(vehicle)
@@ -222,15 +303,25 @@ function Kora.vehicle.getProperties(vehicle)
     end
 
     local windowStatus, doorStatus = {}, {}
-    for id = 0, 7 do windowStatus[id] = boolResult(IsVehicleWindowIntact(vehicle, id)) end
-    for id = 0, 5 do doorStatus[id] = boolResult(IsVehicleDoorDamaged(vehicle, id)) end
+    for id = 0, 7 do
+        windowStatus[id] = boolResult(IsVehicleWindowIntact(vehicle, id))
+    end
+    for id = 0, 5 do
+        doorStatus[id] = boolResult(IsVehicleDoorDamaged(vehicle, id))
+    end
 
     local xenonColor
     local customXenon, xr, xg, xb = GetVehicleXenonLightsCustomColor(vehicle)
-    if customXenon then xenonColor = colorTable(xr, xg, xb) else xenonColor = GetVehicleXenonLightsColor(vehicle) end
+    if customXenon then
+        xenonColor = colorTable(xr, xg, xb)
+    else
+        xenonColor = GetVehicleXenonLightsColor(vehicle)
+    end
 
     local modLivery = GetVehicleMod(vehicle, 48)
-    if modLivery == -1 and GetVehicleLivery(vehicle) ~= 0 then modLivery = GetVehicleLivery(vehicle) end
+    if modLivery == -1 and GetVehicleLivery(vehicle) ~= 0 then
+        modLivery = GetVehicleLivery(vehicle)
+    end
 
     local properties = {
         model = GetEntityModel(vehicle),
@@ -257,8 +348,10 @@ function Kora.vehicle.getProperties(vehicle)
         windowStatus = windowStatus,
         doorStatus = doorStatus,
         neonEnabled = {
-            IsVehicleNeonLightEnabled(vehicle, 0), IsVehicleNeonLightEnabled(vehicle, 1),
-            IsVehicleNeonLightEnabled(vehicle, 2), IsVehicleNeonLightEnabled(vehicle, 3),
+            IsVehicleNeonLightEnabled(vehicle, 0),
+            IsVehicleNeonLightEnabled(vehicle, 1),
+            IsVehicleNeonLightEnabled(vehicle, 2),
+            IsVehicleNeonLightEnabled(vehicle, 3),
         },
         neonColor = colorTable(GetVehicleNeonLightsColour(vehicle)),
         interiorColor = GetVehicleInteriorColour(vehicle),
@@ -276,7 +369,9 @@ function Kora.vehicle.getProperties(vehicle)
         liveryRoof = GetVehicleRoofLivery(vehicle),
     }
 
-    for field, index in pairs(MOD_FIELDS) do properties[field] = GetVehicleMod(vehicle, index) end
+    for field, index in pairs(MOD_FIELDS) do
+        properties[field] = GetVehicleMod(vehicle, index)
+    end
     return properties
 end
 
@@ -287,27 +382,47 @@ end
 ---@return boolean success
 ---@return string? error
 function Kora.vehicle.setProperties(vehicle, props, opts)
-    if not validVehicle(vehicle) then return false, 'Entity is not a vehicle.' end
+    if not validVehicle(vehicle) then
+        return false, 'Entity is not a vehicle.'
+    end
     assert(type(props) == 'table', 'Vehicle properties must be a table.')
     assert(opts == nil or type(opts) == 'table', 'Vehicle property options must be a table.')
     opts = opts or {}
     assertProperties(props)
 
     local controlled, err = Kora.vehicle.requestControl(vehicle, opts.timeout)
-    if not controlled then return false, err or 'Could not acquire vehicle control.' end
+    if not controlled then
+        return false, err or 'Could not acquire vehicle control.'
+    end
 
     local colorPrimary, colorSecondary = GetVehicleColours(vehicle)
     local pearlescentColor, wheelColor = GetVehicleExtraColours(vehicle)
     SetVehicleModKit(vehicle, 0)
 
-    if props.plate ~= nil then SetVehicleNumberPlateText(vehicle, props.plate) end
-    if props.plateIndex ~= nil then SetVehicleNumberPlateTextIndex(vehicle, props.plateIndex) end
-    if props.bodyHealth ~= nil then SetVehicleBodyHealth(vehicle, props.bodyHealth + 0.0) end
-    if props.engineHealth ~= nil then SetVehicleEngineHealth(vehicle, props.engineHealth + 0.0) end
-    if props.tankHealth ~= nil then SetVehiclePetrolTankHealth(vehicle, props.tankHealth + 0.0) end
-    if props.fuelLevel ~= nil then SetVehicleFuelLevel(vehicle, props.fuelLevel + 0.0) end
-    if props.dirtLevel ~= nil then SetVehicleDirtLevel(vehicle, props.dirtLevel + 0.0) end
-    if props.oilLevel ~= nil then SetVehicleOilLevel(vehicle, props.oilLevel + 0.0) end
+    if props.plate ~= nil then
+        SetVehicleNumberPlateText(vehicle, props.plate)
+    end
+    if props.plateIndex ~= nil then
+        SetVehicleNumberPlateTextIndex(vehicle, props.plateIndex)
+    end
+    if props.bodyHealth ~= nil then
+        SetVehicleBodyHealth(vehicle, props.bodyHealth + 0.0)
+    end
+    if props.engineHealth ~= nil then
+        SetVehicleEngineHealth(vehicle, props.engineHealth + 0.0)
+    end
+    if props.tankHealth ~= nil then
+        SetVehiclePetrolTankHealth(vehicle, props.tankHealth + 0.0)
+    end
+    if props.fuelLevel ~= nil then
+        SetVehicleFuelLevel(vehicle, props.fuelLevel + 0.0)
+    end
+    if props.dirtLevel ~= nil then
+        SetVehicleDirtLevel(vehicle, props.dirtLevel + 0.0)
+    end
+    if props.oilLevel ~= nil then
+        SetVehicleOilLevel(vehicle, props.oilLevel + 0.0)
+    end
 
     if props.color1 ~= nil then
         if type(props.color1) == 'number' then
@@ -330,22 +445,40 @@ function Kora.vehicle.setProperties(vehicle, props, opts)
         pearlescentColor = props.pearlescentColor
         SetVehicleExtraColours(vehicle, pearlescentColor, wheelColor)
     end
-    if props.wheelColor ~= nil then SetVehicleExtraColours(vehicle, pearlescentColor, props.wheelColor) end
-    if props.dashboardColor ~= nil then SetVehicleDashboardColour(vehicle, props.dashboardColor) end
-    if props.interiorColor ~= nil then SetVehicleInteriorColour(vehicle, props.interiorColor) end
-    if props.wheels ~= nil then SetVehicleWheelType(vehicle, props.wheels) end
-    if props.wheelSize ~= nil then SetVehicleWheelSize(vehicle, props.wheelSize) end
-    if props.wheelWidth ~= nil then SetVehicleWheelWidth(vehicle, props.wheelWidth) end
+    if props.wheelColor ~= nil then
+        SetVehicleExtraColours(vehicle, pearlescentColor, props.wheelColor)
+    end
+    if props.dashboardColor ~= nil then
+        SetVehicleDashboardColour(vehicle, props.dashboardColor)
+    end
+    if props.interiorColor ~= nil then
+        SetVehicleInteriorColour(vehicle, props.interiorColor)
+    end
+    if props.wheels ~= nil then
+        SetVehicleWheelType(vehicle, props.wheels)
+    end
+    if props.wheelSize ~= nil then
+        SetVehicleWheelSize(vehicle, props.wheelSize)
+    end
+    if props.wheelWidth ~= nil then
+        SetVehicleWheelWidth(vehicle, props.wheelWidth)
+    end
 
     if props.extras ~= nil then
         for id = 0, 20 do
             local enabled = props.extras[id]
-            if enabled == nil then enabled = props.extras[tostring(id)] end
-            if enabled ~= nil and DoesExtraExist(vehicle, id) then SetVehicleExtra(vehicle, id, enabled and 0 or 1) end
+            if enabled == nil then
+                enabled = props.extras[tostring(id)]
+            end
+            if enabled ~= nil and DoesExtraExist(vehicle, id) then
+                SetVehicleExtra(vehicle, id, enabled and 0 or 1)
+            end
         end
     end
     if props.tireHealth ~= nil then
-        for id, health in pairs(props.tireHealth) do SetVehicleWheelHealth(vehicle, tonumber(id), health) end
+        for id, health in pairs(props.tireHealth) do
+            SetVehicleWheelHealth(vehicle, tonumber(id), health)
+        end
     end
     if props.tireBurstState ~= nil or props.tireBurstCompletely ~= nil then
         for id = 0, 5 do
@@ -360,33 +493,56 @@ function Kora.vehicle.setProperties(vehicle, props, opts)
             end
         end
     end
-    if props.windowTint ~= nil then SetVehicleWindowTint(vehicle, props.windowTint) end
+    if props.windowTint ~= nil then
+        SetVehicleWindowTint(vehicle, props.windowTint)
+    end
     if props.windowStatus ~= nil then
         for id, intact in pairs(props.windowStatus) do
-            if intact then FixVehicleWindow(vehicle, tonumber(id)) else SmashVehicleWindow(vehicle, tonumber(id)) end
+            if intact then
+                FixVehicleWindow(vehicle, tonumber(id))
+            else
+                SmashVehicleWindow(vehicle, tonumber(id))
+            end
         end
     end
     if props.doorStatus ~= nil then
         for id, broken in pairs(props.doorStatus) do
-            if broken then SetVehicleDoorBroken(vehicle, tonumber(id), true)
-            else SetVehicleDoorShut(vehicle, tonumber(id), true) end
+            if broken then
+                SetVehicleDoorBroken(vehicle, tonumber(id), true)
+            else
+                SetVehicleDoorShut(vehicle, tonumber(id), true)
+            end
         end
     end
     if props.neonEnabled ~= nil then
         for id = 0, 3 do
             local enabled = indexed(props.neonEnabled, id + 1)
-            if enabled ~= nil then SetVehicleNeonLightEnabled(vehicle, id, enabled) end
+            if enabled ~= nil then
+                SetVehicleNeonLightEnabled(vehicle, id, enabled)
+            end
         end
     end
-    if props.neonColor ~= nil then SetVehicleNeonLightsColour(vehicle, colorComponents(props.neonColor)) end
-    if props.tyreSmokeColor ~= nil then SetVehicleTyreSmokeColor(vehicle, colorComponents(props.tyreSmokeColor)) end
+    if props.neonColor ~= nil then
+        SetVehicleNeonLightsColour(vehicle, colorComponents(props.neonColor))
+    end
+    if props.tyreSmokeColor ~= nil then
+        SetVehicleTyreSmokeColor(vehicle, colorComponents(props.tyreSmokeColor))
+    end
 
     for field, index in pairs(MOD_FIELDS) do
-        if props[field] ~= nil then SetVehicleMod(vehicle, index, props[field], false) end
+        if props[field] ~= nil then
+            SetVehicleMod(vehicle, index, props[field], false)
+        end
     end
-    if props.modTurbo ~= nil then ToggleVehicleMod(vehicle, 18, props.modTurbo) end
-    if props.modSmokeEnabled ~= nil then ToggleVehicleMod(vehicle, 20, props.modSmokeEnabled) end
-    if props.modXenon ~= nil then ToggleVehicleMod(vehicle, 22, props.modXenon) end
+    if props.modTurbo ~= nil then
+        ToggleVehicleMod(vehicle, 18, props.modTurbo)
+    end
+    if props.modSmokeEnabled ~= nil then
+        ToggleVehicleMod(vehicle, 20, props.modSmokeEnabled)
+    end
+    if props.modXenon ~= nil then
+        ToggleVehicleMod(vehicle, 22, props.modXenon)
+    end
     if props.modFrontWheels ~= nil or props.modCustomTiresF ~= nil then
         SetVehicleMod(vehicle, 23, props.modFrontWheels or GetVehicleMod(vehicle, 23), props.modCustomTiresF == true)
     end
@@ -397,7 +553,9 @@ function Kora.vehicle.setProperties(vehicle, props, opts)
         SetVehicleMod(vehicle, 48, props.modLivery, false)
         SetVehicleLivery(vehicle, props.modLivery)
     end
-    if props.liveryRoof ~= nil then SetVehicleRoofLivery(vehicle, props.liveryRoof) end
+    if props.liveryRoof ~= nil then
+        SetVehicleRoofLivery(vehicle, props.liveryRoof)
+    end
     if props.xenonColor ~= nil then
         if type(props.xenonColor) == 'table' then
             SetVehicleXenonLightsCustomColor(vehicle, colorComponents(props.xenonColor))

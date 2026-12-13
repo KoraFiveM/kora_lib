@@ -45,7 +45,9 @@ RegisterNUICallback('kora_logging', function(data, cb)
     cb({ ok = ok and result == true })
 end)
 local function sendState()
-    if not frameReady then return end
+    if not frameReady then
+        return
+    end
     SendNUIMessage({ action = 'kora_logging:state', data = state() })
 end
 AddEventHandler('kora_lib:logging:state', sendState)

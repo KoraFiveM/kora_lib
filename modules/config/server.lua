@@ -2,12 +2,18 @@ local registry = {}
 local discoverRegistrations
 
 local function copy(value, seen)
-    if type(value) ~= 'table' then return value end
+    if type(value) ~= 'table' then
+        return value
+    end
     seen = seen or {}
-    if seen[value] then return seen[value] end
+    if seen[value] then
+        return seen[value]
+    end
     local out = {}
     seen[value] = out
-    for key, child in pairs(value) do out[copy(key, seen)] = copy(child, seen) end
+    for key, child in pairs(value) do
+        out[copy(key, seen)] = copy(child, seen)
+    end
     return out
 end
 
@@ -16,8 +22,12 @@ local function validResource(resource)
 end
 
 local function validRevision(revision)
-    return type(revision) == 'number' and revision >= 1 and revision % 1 == 0
-        and revision == revision and revision ~= math.huge and revision ~= -math.huge
+    return type(revision) == 'number'
+        and revision >= 1
+        and revision % 1 == 0
+        and revision == revision
+        and revision ~= math.huge
+        and revision ~= -math.huge
 end
 
 local function assertRegistered(resource)
@@ -42,16 +52,25 @@ local function isRegistrationFrom(resource, definition)
 end
 
 discoverRegistrations = function()
-    if type(GetNumResources) ~= 'function' or type(GetResourceByFindIndex) ~= 'function'
-        or type(GetResourceState) ~= 'function' then return end
+    if
+        type(GetNumResources) ~= 'function'
+        or type(GetResourceByFindIndex) ~= 'function'
+        or type(GetResourceState) ~= 'function'
+    then
+        return
+    end
 
     for index = 0, GetNumResources() - 1 do
         local resource = GetResourceByFindIndex(index)
         if resource and not registry[resource] and GetResourceState(resource) == 'started' then
             local target = exports[resource]
             if target then
-                local ok, definition = pcall(function() return target:kora_lib_configRead() end)
-                if ok and isRegistrationFrom(resource, definition) then registry[resource] = copy(definition) end
+                local ok, definition = pcall(function()
+                    return target:kora_lib_configRead()
+                end)
+                if ok and isRegistrationFrom(resource, definition) then
+                    registry[resource] = copy(definition)
+                end
             end
         end
     end
@@ -61,15 +80,29 @@ local function callResource(resource, method, request)
     local target = exports[resource]
     assert(target, KoraLang('Modules.Config.errors.resource_unavailable', resource))
     local ok, result = pcall(function()
-        if method == 'kora_lib_configRead' then return target:kora_lib_configRead() end
-        if method == 'kora_lib_configCommit' then return target:kora_lib_configCommit(request) end
-        if method == 'kora_lib_configReset' then return target:kora_lib_configReset(request) end
+        if method == 'kora_lib_configRead' then
+            return target:kora_lib_configRead()
+        end
+        if method == 'kora_lib_configCommit' then
+            return target:kora_lib_configCommit(request)
+        end
+        if method == 'kora_lib_configReset' then
+            return target:kora_lib_configReset(request)
+        end
         error(KoraLang('Modules.Config.errors.bridge_method_unknown', method), 0)
     end)
-    if ok then return result end
-    if not tostring(result):find('No such export', 1, true) then error(result, 0) end
-    if method == 'kora_lib_configRead' then return target:kora_lib_configRead() end
-    if method == 'kora_lib_configCommit' then return target:kora_lib_configCommit(request) end
+    if ok then
+        return result
+    end
+    if not tostring(result):find('No such export', 1, true) then
+        error(result, 0)
+    end
+    if method == 'kora_lib_configRead' then
+        return target:kora_lib_configRead()
+    end
+    if method == 'kora_lib_configCommit' then
+        return target:kora_lib_configCommit(request)
+    end
     return target:kora_lib_configReset(request)
 end
 
@@ -80,12 +113,13 @@ local function register(definition, caller)
     assert(type(definition.schema) == 'table', KoraLang('Modules.Config.errors.registration_schema'))
     assert(type(definition.configured) == 'table', KoraLang('Modules.Config.errors.registration_configured'))
     assert(type(definition.client) == 'table', KoraLang('Modules.Config.errors.registration_client'))
-    assert(validRevision(definition.revision),
-        KoraLang('Modules.Config.errors.registration_revision'))
+    assert(validRevision(definition.revision), KoraLang('Modules.Config.errors.registration_revision'))
 
     local selfRegistration = caller == nil and definition.resource == GetCurrentResourceName()
-    assert(caller == definition.resource or selfRegistration,
-        KoraLang('Modules.Config.errors.registration_owner', tostring(caller), definition.resource))
+    assert(
+        caller == definition.resource or selfRegistration,
+        KoraLang('Modules.Config.errors.registration_owner', tostring(caller), definition.resource)
+    )
 
     registry[definition.resource] = copy(definition)
     return true
@@ -103,7 +137,9 @@ function Kora.config.catalog()
     for resource, entry in pairs(registry) do
         out[#out + 1] = { resource = resource, schema = copy(entry.schema), revision = entry.revision }
     end
-    table.sort(out, function(a, b) return a.resource < b.resource end)
+    table.sort(out, function(a, b)
+        return a.resource < b.resource
+    end)
     return out
 end
 
@@ -117,10 +153,17 @@ function Kora.config.read(resource)
         entry.configured = copy(fresh.configured or entry.configured)
         entry.values = copy(fresh.values or entry.values)
         entry.client = copy(fresh.client or entry.client)
-        if validRevision(fresh.revision) then entry.revision = fresh.revision end
+        if validRevision(fresh.revision) then
+            entry.revision = fresh.revision
+        end
     end
-    return copy({ resource = resource, schema = entry.schema, configured = entry.configured,
-        values = entry.values, revision = entry.revision })
+    return copy({
+        resource = resource,
+        schema = entry.schema,
+        configured = entry.configured,
+        values = entry.values,
+        revision = entry.revision,
+    })
 end
 
 ---@param resource string
@@ -190,13 +233,22 @@ end)
 
 local function onConfigRequested(resource, requestId)
     local src = source
-    if type(src) ~= 'number' or src < 1 or src % 1 ~= 0 or src ~= src
-        or src == math.huge or src == -math.huge then return end
-    if not allowSnapshotRequest(src) then return end
-    if not validRevision(requestId) then return end
-    if not validResource(resource) then return end
+    if type(src) ~= 'number' or src < 1 or src % 1 ~= 0 or src ~= src or src == math.huge or src == -math.huge then
+        return
+    end
+    if not allowSnapshotRequest(src) then
+        return
+    end
+    if not validRevision(requestId) then
+        return
+    end
+    if not validResource(resource) then
+        return
+    end
     local entry = registry[resource]
-    if not entry then return end
+    if not entry then
+        return
+    end
     local client = copy(entry.client)
     TriggerClientEvent('kora_lib:client:configSnapshot', src, resource, client, entry.revision, requestId)
 end
@@ -208,7 +260,13 @@ AddEventHandler('onResourceStop', function(resource)
 end)
 
 local function registerKoraLibConfig()
-    if type(Config) ~= 'table' or type(GetCurrentResourceName) ~= 'function' or GetCurrentResourceName() ~= 'kora_lib' then return end
+    if
+        type(Config) ~= 'table'
+        or type(GetCurrentResourceName) ~= 'function'
+        or GetCurrentResourceName() ~= 'kora_lib'
+    then
+        return
+    end
 
     local source = assert(LoadResourceFile('kora_lib', 'modules/config/consumer.lua'))
     local factory = assert(load(source, '@@kora_lib/modules/config/consumer.lua', 't', _ENV))()
@@ -218,7 +276,17 @@ local function registerKoraLibConfig()
         end,
     })
     if type(Config.Bridge) == 'table' then
-        for _, area in ipairs({ 'banking', 'bossmenu', 'clothing', 'dispatch', 'doorlock', 'fuel', 'helptext', 'notify', 'vehiclekeys' }) do
+        for _, area in ipairs({
+            'banking',
+            'bossmenu',
+            'clothing',
+            'dispatch',
+            'doorlock',
+            'fuel',
+            'helptext',
+            'notify',
+            'vehiclekeys',
+        }) do
             local provider = Config.Bridge[area]
             if type(provider) == 'string' then
                 Config.Bridge[area] = bridge.string(provider, {

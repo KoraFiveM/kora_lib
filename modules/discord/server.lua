@@ -24,7 +24,9 @@ local function decodeResponse(statusCode, body, headers, errorData)
 
     if response.body ~= '' then
         local ok, decoded = pcall(json.decode, response.body)
-        if ok then response.data = decoded end
+        if ok then
+            response.data = decoded
+        end
     end
 
     if errorData and errorData ~= '' then
@@ -44,8 +46,10 @@ local function performJsonRequest(url, method, payload, headers, callback)
         PerformHttpRequest(url, function(statusCode, responseBody, responseHeaders, errorData)
             local response = decodeResponse(statusCode, responseBody, responseHeaders, errorData)
 
-            local retryAfter = response.status == 429 and type(response.data) == 'table'
-                and tonumber(response.data.retry_after) or nil
+            local retryAfter = response.status == 429
+                    and type(response.data) == 'table'
+                    and tonumber(response.data.retry_after)
+                or nil
             if Kora.util.isFiniteNumber(retryAfter) and retryAfter >= 0 and attempt < MAX_RATE_LIMIT_RETRIES then
                 SetTimeout(math.ceil(retryAfter * 1000), function()
                     perform(attempt + 1)
@@ -72,8 +76,7 @@ local function copyTextObject(value, label, fields)
     for fieldIndex = 1, #fields do
         local field = fields[fieldIndex]
         local item = value[field]
-        assert(item == nil or type(item) == 'string',
-            KoraLang('Modules.Discord.embed_field_item_string', label, field))
+        assert(item == nil or type(item) == 'string', KoraLang('Modules.Discord.embed_field_item_string', label, field))
         out[field] = item
     end
     return out
@@ -86,8 +89,10 @@ local function normaliseColor(color)
         color = tonumber(hex, 16)
     end
 
-    assert(type(color) == 'number' and color % 1 == 0 and color >= 0 and color <= 0xFFFFFF,
-        KoraLang('Modules.Discord.color_range'))
+    assert(
+        type(color) == 'number' and color % 1 == 0 and color >= 0 and color <= 0xFFFFFF,
+        KoraLang('Modules.Discord.color_range')
+    )
     return color
 end
 
@@ -106,11 +111,17 @@ function Kora.discord.createEmbed(options)
         embed[field] = value
     end
 
-    if options.color ~= nil then embed.color = normaliseColor(options.color) end
+    if options.color ~= nil then
+        embed.color = normaliseColor(options.color)
+    end
 
     if options.timestamp ~= nil then
-        assert(options.timestamp == true or type(options.timestamp) == 'string' or Kora.util.isFiniteNumber(options.timestamp),
-            KoraLang('Modules.Discord.timestamp_invalid'))
+        assert(
+            options.timestamp == true
+                or type(options.timestamp) == 'string'
+                or Kora.util.isFiniteNumber(options.timestamp),
+            KoraLang('Modules.Discord.timestamp_invalid')
+        )
         if options.timestamp == true then
             embed.timestamp = os.date('!%Y-%m-%dT%H:%M:%SZ')
         elseif type(options.timestamp) == 'number' then
@@ -142,9 +153,10 @@ function Kora.discord.createEmbed(options)
         assert(#options.fields <= 25, KoraLang('Modules.Discord.fields_limit'))
         local fieldCount = 0
         for index in pairs(options.fields) do
-            assert(type(index) == 'number' and index >= 1 and index % 1 == 0
-                and index == index and index < math.huge,
-                KoraLang('Modules.Discord.fields_dense'))
+            assert(
+                type(index) == 'number' and index >= 1 and index % 1 == 0 and index == index and index < math.huge,
+                KoraLang('Modules.Discord.fields_dense')
+            )
             fieldCount = fieldCount + 1
         end
         assert(fieldCount == #options.fields, KoraLang('Modules.Discord.fields_dense'))
@@ -155,8 +167,10 @@ function Kora.discord.createEmbed(options)
             assert(type(field) == 'table', KoraLang('Modules.Discord.field_table', index))
             assert(type(field.name) == 'string', KoraLang('Modules.Discord.field_name', index))
             assert(type(field.value) == 'string', KoraLang('Modules.Discord.field_value', index))
-            assert(field.inline == nil or type(field.inline) == 'boolean',
-                KoraLang('Modules.Discord.field_inline', index))
+            assert(
+                field.inline == nil or type(field.inline) == 'boolean',
+                KoraLang('Modules.Discord.field_inline', index)
+            )
             embed.fields[index] = { name = field.name, value = field.value, inline = field.inline }
         end
     end
@@ -165,16 +179,28 @@ function Kora.discord.createEmbed(options)
 end
 
 local function looksLikeEmbed(payload)
-    if payload.content ~= nil or payload.embeds ~= nil then return false end
-    return payload.title ~= nil or payload.description ~= nil or payload.fields ~= nil
-        or payload.footer ~= nil or payload.author ~= nil or payload.image ~= nil
-        or payload.thumbnail ~= nil or payload.color ~= nil or payload.timestamp ~= nil
+    if payload.content ~= nil or payload.embeds ~= nil then
+        return false
+    end
+    return payload.title ~= nil
+        or payload.description ~= nil
+        or payload.fields ~= nil
+        or payload.footer ~= nil
+        or payload.author ~= nil
+        or payload.image ~= nil
+        or payload.thumbnail ~= nil
+        or payload.color ~= nil
+        or payload.timestamp ~= nil
 end
 
 local function normaliseMessagePayload(payload)
-    if type(payload) == 'string' then return { content = payload } end
+    if type(payload) == 'string' then
+        return { content = payload }
+    end
     assert(type(payload) == 'table', KoraLang('Modules.Discord.payload_invalid'))
-    if looksLikeEmbed(payload) then return { embeds = { payload } } end
+    if looksLikeEmbed(payload) then
+        return { embeds = { payload } }
+    end
     return payload
 end
 
@@ -199,8 +225,10 @@ function Kora.discord.sendWebhook(url, payload, callback)
     assert(url:match('^https://'), KoraLang('Modules.Discord.webhook_https'))
     payload = normaliseMessagePayload(payload)
     if payload.embeds ~= nil then
-        assert(type(payload.embeds) == 'table' and #payload.embeds <= 10,
-            KoraLang('Modules.Discord.webhook_embeds_invalid'))
+        assert(
+            type(payload.embeds) == 'table' and #payload.embeds <= 10,
+            KoraLang('Modules.Discord.webhook_embeds_invalid')
+        )
     end
 
     performJsonRequest(url, 'POST', payload, { ['Content-Type'] = 'application/json' }, callback)
@@ -229,8 +257,7 @@ local function botDisabled(callback)
 end
 
 local function requireSnowflake(value, label)
-    assert(type(value) == 'string' and value:match('^%d+$'),
-        KoraLang('Modules.Discord.id_invalid', label))
+    assert(type(value) == 'string' and value:match('^%d+$'), KoraLang('Modules.Discord.id_invalid', label))
     return value
 end
 
@@ -243,9 +270,10 @@ local function resolveGuildId(guildId)
 end
 
 local function encodeAuditReason(reason)
-    if reason == nil then return nil end
-    assert(type(reason) == 'string' and #reason > 0 and #reason <= 512,
-        KoraLang('Modules.Discord.audit_reason'))
+    if reason == nil then
+        return nil
+    end
+    assert(type(reason) == 'string' and #reason > 0 and #reason <= 512, KoraLang('Modules.Discord.audit_reason'))
     return (reason:gsub('[^%w%-%._~]', function(char)
         return ('%%%02X'):format(char:byte())
     end))
@@ -265,13 +293,19 @@ local BOT_METHODS = { GET = true, POST = true, PUT = true, PATCH = true, DELETE 
 function Kora.discord.botRequest(method, route, payload, callback, auditReason)
     assertCallback(callback)
     local token = botToken()
-    if token == '' then return botDisabled(callback) end
+    if token == '' then
+        return botDisabled(callback)
+    end
 
-    assert(type(method) == 'string' and BOT_METHODS[method:upper()],
-        KoraLang('Modules.Discord.bot_method'))
+    assert(type(method) == 'string' and BOT_METHODS[method:upper()], KoraLang('Modules.Discord.bot_method'))
     method = method:upper()
-    assert(type(route) == 'string' and route:sub(1, 1) == '/' and not route:find('://', 1, true)
-        and not route:find('[\r\n]'), KoraLang('Modules.Discord.bot_route'))
+    assert(
+        type(route) == 'string'
+            and route:sub(1, 1) == '/'
+            and not route:find('://', 1, true)
+            and not route:find('[\r\n]'),
+        KoraLang('Modules.Discord.bot_route')
+    )
     assert(payload == nil or type(payload) == 'table', KoraLang('Modules.Discord.bot_payload'))
 
     local headers = {
@@ -280,14 +314,18 @@ function Kora.discord.botRequest(method, route, payload, callback, auditReason)
         ['User-Agent'] = USER_AGENT,
     }
     local encodedReason = encodeAuditReason(auditReason)
-    if encodedReason then headers['X-Audit-Log-Reason'] = encodedReason end
+    if encodedReason then
+        headers['X-Audit-Log-Reason'] = encodedReason
+    end
 
     performJsonRequest(API_BASE .. route, method, payload, headers, callback)
     return true
 end
 
 local function requireBot(callback)
-    if Kora.discord.botEnabled() then return true end
+    if Kora.discord.botEnabled() then
+        return true
+    end
     botDisabled(callback)
     return false
 end
@@ -296,8 +334,12 @@ end
 ---@param callback function|nil
 ---@return boolean queued
 function Kora.discord.getGuild(guildId, callback)
-    if Kora.compat.isCallable(guildId) and callback == nil then callback, guildId = guildId, nil end
-    if not requireBot(callback) then return false end
+    if Kora.compat.isCallable(guildId) and callback == nil then
+        callback, guildId = guildId, nil
+    end
+    if not requireBot(callback) then
+        return false
+    end
     return Kora.discord.botRequest('GET', '/guilds/' .. resolveGuildId(guildId), nil, callback)
 end
 
@@ -306,7 +348,9 @@ end
 ---@param callback function|nil
 ---@return boolean queued
 function Kora.discord.getMember(guildId, userId, callback)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     local route = ('/guilds/%s/members/%s'):format(resolveGuildId(guildId), requireSnowflake(userId, 'user ID'))
     return Kora.discord.botRequest('GET', route, nil, callback)
 end
@@ -318,7 +362,9 @@ end
 ---@param auditReason string|nil
 ---@return boolean queued
 function Kora.discord.updateMember(guildId, userId, attributes, callback, auditReason)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     assert(type(attributes) == 'table', KoraLang('Modules.Discord.member_attributes'))
     local route = ('/guilds/%s/members/%s'):format(resolveGuildId(guildId), requireSnowflake(userId, 'user ID'))
     return Kora.discord.botRequest('PATCH', route, attributes, callback, auditReason)
@@ -328,8 +374,12 @@ end
 ---@param callback function|nil
 ---@return boolean queued
 function Kora.discord.fetchGuildRoles(guildId, callback)
-    if Kora.compat.isCallable(guildId) and callback == nil then callback, guildId = guildId, nil end
-    if not requireBot(callback) then return false end
+    if Kora.compat.isCallable(guildId) and callback == nil then
+        callback, guildId = guildId, nil
+    end
+    if not requireBot(callback) then
+        return false
+    end
     return Kora.discord.botRequest('GET', '/guilds/' .. resolveGuildId(guildId) .. '/roles', nil, callback)
 end
 
@@ -340,10 +390,14 @@ end
 ---@param auditReason string|nil
 ---@return boolean queued
 function Kora.discord.setMemberRoles(guildId, userId, roleIds, callback, auditReason)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     assert(type(roleIds) == 'table', KoraLang('Modules.Discord.role_ids'))
     local roles = {}
-    for index = 1, #roleIds do roles[index] = requireSnowflake(roleIds[index], 'role ID') end
+    for index = 1, #roleIds do
+        roles[index] = requireSnowflake(roleIds[index], 'role ID')
+    end
     return Kora.discord.updateMember(guildId, userId, { roles = roles }, callback, auditReason)
 end
 
@@ -354,9 +408,14 @@ end
 ---@param auditReason string|nil
 ---@return boolean queued
 function Kora.discord.addMemberRole(guildId, userId, roleId, callback, auditReason)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     local route = ('/guilds/%s/members/%s/roles/%s'):format(
-        resolveGuildId(guildId), requireSnowflake(userId, 'user ID'), requireSnowflake(roleId, 'role ID'))
+        resolveGuildId(guildId),
+        requireSnowflake(userId, 'user ID'),
+        requireSnowflake(roleId, 'role ID')
+    )
     return Kora.discord.botRequest('PUT', route, nil, callback, auditReason)
 end
 
@@ -367,9 +426,14 @@ end
 ---@param auditReason string|nil
 ---@return boolean queued
 function Kora.discord.removeMemberRole(guildId, userId, roleId, callback, auditReason)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     local route = ('/guilds/%s/members/%s/roles/%s'):format(
-        resolveGuildId(guildId), requireSnowflake(userId, 'user ID'), requireSnowflake(roleId, 'role ID'))
+        resolveGuildId(guildId),
+        requireSnowflake(userId, 'user ID'),
+        requireSnowflake(roleId, 'role ID')
+    )
     return Kora.discord.botRequest('DELETE', route, nil, callback, auditReason)
 end
 
@@ -379,9 +443,17 @@ end
 ---@param auditReason string|nil
 ---@return boolean queued
 function Kora.discord.createRole(guildId, role, callback, auditReason)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     assert(type(role) == 'table', KoraLang('Modules.Discord.role_table'))
-    return Kora.discord.botRequest('POST', '/guilds/' .. resolveGuildId(guildId) .. '/roles', role, callback, auditReason)
+    return Kora.discord.botRequest(
+        'POST',
+        '/guilds/' .. resolveGuildId(guildId) .. '/roles',
+        role,
+        callback,
+        auditReason
+    )
 end
 
 ---@param guildId string|nil
@@ -391,7 +463,9 @@ end
 ---@param auditReason string|nil
 ---@return boolean queued
 function Kora.discord.updateRole(guildId, roleId, role, callback, auditReason)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     assert(type(role) == 'table', KoraLang('Modules.Discord.role_table'))
     local route = ('/guilds/%s/roles/%s'):format(resolveGuildId(guildId), requireSnowflake(roleId, 'role ID'))
     return Kora.discord.botRequest('PATCH', route, role, callback, auditReason)
@@ -403,7 +477,9 @@ end
 ---@param auditReason string|nil
 ---@return boolean queued
 function Kora.discord.deleteRole(guildId, roleId, callback, auditReason)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     local route = ('/guilds/%s/roles/%s'):format(resolveGuildId(guildId), requireSnowflake(roleId, 'role ID'))
     return Kora.discord.botRequest('DELETE', route, nil, callback, auditReason)
 end
@@ -412,8 +488,12 @@ end
 ---@param callback function|nil
 ---@return boolean queued
 function Kora.discord.getChannels(guildId, callback)
-    if Kora.compat.isCallable(guildId) and callback == nil then callback, guildId = guildId, nil end
-    if not requireBot(callback) then return false end
+    if Kora.compat.isCallable(guildId) and callback == nil then
+        callback, guildId = guildId, nil
+    end
+    if not requireBot(callback) then
+        return false
+    end
     return Kora.discord.botRequest('GET', '/guilds/' .. resolveGuildId(guildId) .. '/channels', nil, callback)
 end
 
@@ -421,7 +501,9 @@ end
 ---@param callback function|nil
 ---@return boolean queued
 function Kora.discord.getChannel(channelId, callback)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     return Kora.discord.botRequest('GET', '/channels/' .. requireSnowflake(channelId, 'channel ID'), nil, callback)
 end
 
@@ -431,10 +513,17 @@ end
 ---@param auditReason string|nil
 ---@return boolean queued
 function Kora.discord.createChannel(guildId, channel, callback, auditReason)
-    if not requireBot(callback) then return false end
-    assert(type(channel) == 'table' and type(channel.name) == 'string',
-        KoraLang('Modules.Discord.channel_invalid'))
-    return Kora.discord.botRequest('POST', '/guilds/' .. resolveGuildId(guildId) .. '/channels', channel, callback, auditReason)
+    if not requireBot(callback) then
+        return false
+    end
+    assert(type(channel) == 'table' and type(channel.name) == 'string', KoraLang('Modules.Discord.channel_invalid'))
+    return Kora.discord.botRequest(
+        'POST',
+        '/guilds/' .. resolveGuildId(guildId) .. '/channels',
+        channel,
+        callback,
+        auditReason
+    )
 end
 
 ---@param channelId string
@@ -443,10 +532,17 @@ end
 ---@param auditReason string|nil
 ---@return boolean queued
 function Kora.discord.updateChannel(channelId, attributes, callback, auditReason)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     assert(type(attributes) == 'table', KoraLang('Modules.Discord.channel_attributes'))
-    return Kora.discord.botRequest('PATCH', '/channels/' .. requireSnowflake(channelId, 'channel ID'), attributes,
-        callback, auditReason)
+    return Kora.discord.botRequest(
+        'PATCH',
+        '/channels/' .. requireSnowflake(channelId, 'channel ID'),
+        attributes,
+        callback,
+        auditReason
+    )
 end
 
 ---@param channelId string
@@ -454,9 +550,16 @@ end
 ---@param auditReason string|nil
 ---@return boolean queued
 function Kora.discord.deleteChannel(channelId, callback, auditReason)
-    if not requireBot(callback) then return false end
-    return Kora.discord.botRequest('DELETE', '/channels/' .. requireSnowflake(channelId, 'channel ID'), nil,
-        callback, auditReason)
+    if not requireBot(callback) then
+        return false
+    end
+    return Kora.discord.botRequest(
+        'DELETE',
+        '/channels/' .. requireSnowflake(channelId, 'channel ID'),
+        nil,
+        callback,
+        auditReason
+    )
 end
 
 ---@param channelId string
@@ -464,9 +567,15 @@ end
 ---@param callback function|nil
 ---@return boolean queued
 function Kora.discord.sendMessage(channelId, payload, callback)
-    if not requireBot(callback) then return false end
-    return Kora.discord.botRequest('POST', '/channels/' .. requireSnowflake(channelId, 'channel ID') .. '/messages',
-        normaliseMessagePayload(payload), callback)
+    if not requireBot(callback) then
+        return false
+    end
+    return Kora.discord.botRequest(
+        'POST',
+        '/channels/' .. requireSnowflake(channelId, 'channel ID') .. '/messages',
+        normaliseMessagePayload(payload),
+        callback
+    )
 end
 
 ---@param channelId string
@@ -475,9 +584,13 @@ end
 ---@param callback function|nil
 ---@return boolean queued
 function Kora.discord.editMessage(channelId, messageId, payload, callback)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     local route = ('/channels/%s/messages/%s'):format(
-        requireSnowflake(channelId, 'channel ID'), requireSnowflake(messageId, 'message ID'))
+        requireSnowflake(channelId, 'channel ID'),
+        requireSnowflake(messageId, 'message ID')
+    )
     return Kora.discord.botRequest('PATCH', route, normaliseMessagePayload(payload), callback)
 end
 
@@ -487,9 +600,13 @@ end
 ---@param auditReason string|nil
 ---@return boolean queued
 function Kora.discord.deleteMessage(channelId, messageId, callback, auditReason)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     local route = ('/channels/%s/messages/%s'):format(
-        requireSnowflake(channelId, 'channel ID'), requireSnowflake(messageId, 'message ID'))
+        requireSnowflake(channelId, 'channel ID'),
+        requireSnowflake(messageId, 'message ID')
+    )
     return Kora.discord.botRequest('DELETE', route, nil, callback, auditReason)
 end
 
@@ -542,7 +659,9 @@ local function cacheGuildRoles(guildId, roles, syncedAt)
     end
 
     table.sort(cache.list, function(a, b)
-        if a.position ~= b.position then return a.position > b.position end
+        if a.position ~= b.position then
+            return a.position > b.position
+        end
         return a.name:lower() < b.name:lower()
     end)
     guildRoleCache[guildId] = cache
@@ -555,7 +674,9 @@ local function cacheMemberRoles(guildId, userId, roleIds, syncedAt)
     roleIds = roleIds or {}
     for roleIndex = 1, #roleIds do
         local roleId = roleIds[roleIndex]
-        if type(roleId) == 'string' and roleId:match('^%d+$') then entry.roles[roleId] = true end
+        if type(roleId) == 'string' and roleId:match('^%d+$') then
+            entry.roles[roleId] = true
+        end
     end
     guildMemberCache[guildId][userId] = entry
     return entry
@@ -563,22 +684,30 @@ end
 
 local function markMemberStale(guildId, userId)
     local entry = guildMemberCache[guildId] and guildMemberCache[guildId][userId]
-    if entry then entry.stale = true end
+    if entry then
+        entry.stale = true
+    end
 end
 
 local function memberIsFresh(entry)
-    if not entry or entry.stale then return false end
+    if not entry or entry.stale then
+        return false
+    end
     local maxAgeSeconds = math.max(1, discordConfig('cacheMaxAge', 600000) / 1000)
     return os.time() - (tonumber(entry.syncedAt) or 0) <= maxAgeSeconds
 end
 
 local function discordIdForPlayer(src)
     src = tonumber(src)
-    if not src then return nil end
+    if not src then
+        return nil
+    end
     for index = 0, GetNumPlayerIdentifiers(src) - 1 do
         local identifier = GetPlayerIdentifier(src, index)
         local id = identifier and identifier:match('^discord:(%d+)$')
-        if id then return id end
+        if id then
+            return id
+        end
     end
     return nil
 end
@@ -586,35 +715,55 @@ end
 local function resolveUserId(id)
     if type(id) == 'number' then
         local discordId = discordIdForPlayer(id)
-        if not discordId then return nil, KoraLang('Modules.Discord.player_no_identifier', tostring(id)) end
+        if not discordId then
+            return nil, KoraLang('Modules.Discord.player_no_identifier', tostring(id))
+        end
         return discordId
     end
 
-    if type(id) ~= 'string' then return nil, KoraLang('Modules.Discord.user_id_online_or_decimal') end
+    if type(id) ~= 'string' then
+        return nil, KoraLang('Modules.Discord.user_id_online_or_decimal')
+    end
     id = id:match('^%s*(.-)%s*$')
     id = id:match('^discord:(%d+)$') or id
-    if not id:match('^%d+$') then return nil, KoraLang('Modules.Discord.user_id_decimal') end
+    if not id:match('^%d+$') then
+        return nil, KoraLang('Modules.Discord.user_id_decimal')
+    end
     return id
 end
 
 local function resolveCachedRole(guildId, role)
-    if type(role) ~= 'string' then return nil, KoraLang('Modules.Discord.role_invalid') end
+    if type(role) ~= 'string' then
+        return nil, KoraLang('Modules.Discord.role_invalid')
+    end
     role = role:match('^%s*(.-)%s*$')
-    if role == '' then return nil, KoraLang('Modules.Discord.role_empty') end
+    if role == '' then
+        return nil, KoraLang('Modules.Discord.role_empty')
+    end
 
     local cache = guildRoleCache[guildId]
-    if not cache then return nil, KoraLang('Modules.Discord.role_catalog_missing') end
-    if cache.byId[role] then return role, cache.byId[role] end
+    if not cache then
+        return nil, KoraLang('Modules.Discord.role_catalog_missing')
+    end
+    if cache.byId[role] then
+        return role, cache.byId[role]
+    end
 
     local roleId = cache.byName[role:lower()]
-    if roleId == false then return nil, KoraLang('Modules.Discord.role_ambiguous', role) end
-    if not roleId then return nil, KoraLang('Modules.Discord.role_missing', role) end
+    if roleId == false then
+        return nil, KoraLang('Modules.Discord.role_ambiguous', role)
+    end
+    if not roleId then
+        return nil, KoraLang('Modules.Discord.role_missing', role)
+    end
     return roleId, cache.byId[roleId]
 end
 
 local function discordColumn(name, columnType, extra)
     local column = { name = name, type = columnType }
-    for key, value in pairs(extra or {}) do column[key] = value end
+    for key, value in pairs(extra or {}) do
+        column[key] = value
+    end
     return column
 end
 
@@ -632,7 +781,8 @@ local DISCORD_SCHEMA = {
             discordColumn('managed', 'tinyint(1)', { default = 0 }),
             discordColumn('mentionable', 'tinyint(1)', { default = 0 }),
             discordColumn('updated_at', 'timestamp', {
-                default = { raw = 'CURRENT_TIMESTAMP' }, on_update = 'CURRENT_TIMESTAMP',
+                default = { raw = 'CURRENT_TIMESTAMP' },
+                on_update = 'CURRENT_TIMESTAMP',
             }),
         },
         primary = { 'guild_id', 'role_id' },
@@ -660,10 +810,20 @@ local DISCORD_SCHEMA = {
         primary = { 'guild_id', 'user_id', 'role_id' },
         indexes = { { name = 'idx_kora_lib_discord_member_roles_role', columns = { 'guild_id', 'role_id' } } },
         foreign = {
-            { name = 'fk_kora_lib_discord_member', columns = { 'guild_id', 'user_id' }, ref_table = 'kora_lib_discord_members',
-              ref_columns = { 'guild_id', 'user_id' }, on_delete = 'CASCADE' },
-            { name = 'fk_kora_lib_discord_role', columns = { 'guild_id', 'role_id' }, ref_table = 'kora_lib_discord_roles',
-              ref_columns = { 'guild_id', 'role_id' }, on_delete = 'CASCADE' },
+            {
+                name = 'fk_kora_lib_discord_member',
+                columns = { 'guild_id', 'user_id' },
+                ref_table = 'kora_lib_discord_members',
+                ref_columns = { 'guild_id', 'user_id' },
+                on_delete = 'CASCADE',
+            },
+            {
+                name = 'fk_kora_lib_discord_role',
+                columns = { 'guild_id', 'role_id' },
+                ref_table = 'kora_lib_discord_roles',
+                ref_columns = { 'guild_id', 'role_id' },
+                on_delete = 'CASCADE',
+            },
         },
     },
 }
@@ -674,8 +834,12 @@ local function awaitSql(invoke)
         pending:resolve({ result = result, error = err })
     end)
     local ok, response = pcall(Citizen.Await, pending)
-    if not ok then return nil, tostring(response) end
-    if response.error then return nil, tostring(response.error) end
+    if not ok then
+        return nil, tostring(response)
+    end
+    if response.error then
+        return nil, tostring(response.error)
+    end
     return response.result
 end
 
@@ -702,10 +866,16 @@ local function waitForQbSql()
             return false, KoraLang('Modules.Discord.sql_state', state)
         end
         if state == 'started' then
-            local ok, ready = pcall(function() return exports.kora_sql:isReady() end)
-            if ok and ready then return true end
+            local ok, ready = pcall(function()
+                return exports.kora_sql:isReady()
+            end)
+            if ok and ready then
+                return true
+            end
         end
-        if GetGameTimer() >= deadline then return false, KoraLang('Modules.Discord.sql_timeout') end
+        if GetGameTimer() >= deadline then
+            return false, KoraLang('Modules.Discord.sql_timeout')
+        end
         Wait(100)
     end
 end
@@ -715,7 +885,9 @@ local function loadDatabaseCache()
         SELECT `guild_id`,`role_id` AS `id`,`name`,`color`,`position`,`permissions`,`managed`,`mentionable`
         FROM `kora_lib_discord_roles`
     ]])
-    if not roleRows then return false, roleErr end
+    if not roleRows then
+        return false, roleErr
+    end
 
     local rolesByGuild = {}
     for roleIndex = 1, #roleRows do
@@ -724,11 +896,15 @@ local function loadDatabaseCache()
         rolesByGuild[role.guild_id][#rolesByGuild[role.guild_id] + 1] = role
     end
     for guildId, roles in pairs(rolesByGuild) do
-        if not guildRoleCache[guildId] then cacheGuildRoles(guildId, roles, 0) end
+        if not guildRoleCache[guildId] then
+            cacheGuildRoles(guildId, roles, 0)
+        end
     end
 
     local memberRows, memberErr = sqlQuery('SELECT `guild_id`,`user_id`,`synced_at` FROM `kora_lib_discord_members`')
-    if not memberRows then return false, memberErr end
+    if not memberRows then
+        return false, memberErr
+    end
     local loadedMembers = {}
     for memberIndex = 1, #memberRows do
         local member = memberRows[memberIndex]
@@ -739,9 +915,11 @@ local function loadDatabaseCache()
         end
     end
 
-    local assignmentRows, assignmentErr = sqlQuery(
-        'SELECT `guild_id`,`user_id`,`role_id` FROM `kora_lib_discord_member_roles`')
-    if not assignmentRows then return false, assignmentErr end
+    local assignmentRows, assignmentErr =
+        sqlQuery('SELECT `guild_id`,`user_id`,`role_id` FROM `kora_lib_discord_member_roles`')
+    if not assignmentRows then
+        return false, assignmentErr
+    end
     for assignmentIndex = 1, #assignmentRows do
         local assignment = assignmentRows[assignmentIndex]
         local guild = guildMemberCache[assignment.guild_id]
@@ -754,8 +932,12 @@ local function loadDatabaseCache()
 end
 
 local function ensureDatabase()
-    if databaseReady then return true end
-    if databaseInitializing then return false, KoraLang('Modules.Discord.database_initializing') end
+    if databaseReady then
+        return true
+    end
+    if databaseInitializing then
+        return false, KoraLang('Modules.Discord.database_initializing')
+    end
     databaseInitializing = true
 
     local ready, readyErr = waitForQbSql()
@@ -763,8 +945,10 @@ local function ensureDatabase()
         databaseInitializing = false
         if not databaseWarningPrinted then
             databaseWarningPrinted = true
-            Kora.logging.warn('lib.server.role_caching_will_be_memory_only', KoraLang(
-                'Modules.Discord.sql_memory_only', readyErr))
+            Kora.logging.warn(
+                'lib.server.role_caching_will_be_memory_only',
+                KoraLang('Modules.Discord.sql_memory_only', readyErr)
+            )
         end
         return false, readyErr
     end
@@ -780,20 +964,26 @@ local function ensureDatabase()
     for reportIndex = 1, #reports do
         local report = reports[reportIndex]
         for warningIndex = 1, #(report.warnings or {}) do
-            Kora.logging.warn('lib.server.diagnostic', KoraLang(
-                'Modules.Discord.sql_warning', tostring(report.table), tostring(report.warnings[warningIndex])))
+            Kora.logging.warn(
+                'lib.server.diagnostic',
+                KoraLang('Modules.Discord.sql_warning', tostring(report.table), tostring(report.warnings[warningIndex]))
+            )
         end
     end
 
     local loaded, loadErr = loadDatabaseCache()
     databaseInitializing = false
-    if not loaded then return false, loadErr end
+    if not loaded then
+        return false, loadErr
+    end
     databaseReady = true
     return true
 end
 
 local function persistGuildRoles(guildId, roles)
-    if not databaseReady then return false, KoraLang('Modules.Discord.role_database_unavailable') end
+    if not databaseReady then
+        return false, KoraLang('Modules.Discord.role_database_unavailable')
+    end
     local statements = {}
 
     if #roles > 0 then
@@ -842,7 +1032,9 @@ local function persistGuildRoles(guildId, roles)
 end
 
 local function persistMemberRoles(guildId, userId, entry)
-    if not databaseReady then return false, KoraLang('Modules.Discord.role_database_unavailable') end
+    if not databaseReady then
+        return false, KoraLang('Modules.Discord.role_database_unavailable')
+    end
     local statements = {
         {
             query = [[
@@ -858,7 +1050,9 @@ local function persistMemberRoles(guildId, userId, entry)
     }
 
     local roleIds = {}
-    for roleId in pairs(entry.roles) do roleIds[#roleIds + 1] = roleId end
+    for roleId in pairs(entry.roles) do
+        roleIds[#roleIds + 1] = roleId
+    end
     table.sort(roleIds)
     if #roleIds > 0 then
         local values, params = {}, {}
@@ -883,18 +1077,24 @@ end
 local function persistMemberSoon(guildId, userId, entry)
     CreateThread(function()
         local ready, readyErr = ensureDatabase()
-        if not ready then return end
+        if not ready then
+            return
+        end
         local ok, err = persistMemberRoles(guildId, userId, entry)
         if not ok then
-            Kora.logging.warn('lib.server.could_not_persist_roles_for', KoraLang(
-                'Modules.Discord.persist_failed', userId, tostring(err or readyErr)))
+            Kora.logging.warn(
+                'lib.server.could_not_persist_roles_for',
+                KoraLang('Modules.Discord.persist_failed', userId, tostring(err or readyErr))
+            )
         end
     end)
 end
 
 local function localFailure(callback, message)
     assertCallback(callback)
-    if callback then callback(false, { status = 0, error = message }) end
+    if callback then
+        callback(false, { status = 0, error = message })
+    end
     return false
 end
 
@@ -903,13 +1103,21 @@ end
 ---@return table[]|nil roles
 ---@return string|nil error
 function Kora.discord.getGuildRoles(guildId)
-    if not Kora.discord.botEnabled() then return nil, KoraLang('Modules.Discord.bot_disabled') end
+    if not Kora.discord.botEnabled() then
+        return nil, KoraLang('Modules.Discord.bot_disabled')
+    end
     local ok, resolved = pcall(resolveGuildId, guildId)
-    if not ok then return nil, tostring(resolved) end
+    if not ok then
+        return nil, tostring(resolved)
+    end
     local cache = guildRoleCache[resolved]
-    if not cache then return nil, KoraLang('Modules.Discord.role_catalog_missing') end
+    if not cache then
+        return nil, KoraLang('Modules.Discord.role_catalog_missing')
+    end
     local out = {}
-    for index = 1, #cache.list do out[index] = copyRole(cache.list[index]) end
+    for index = 1, #cache.list do
+        out[index] = copyRole(cache.list[index])
+    end
     return out
 end
 
@@ -919,11 +1127,17 @@ end
 ---@return table|nil role
 ---@return string|nil error
 function Kora.discord.getRole(role, guildId)
-    if not Kora.discord.botEnabled() then return nil, KoraLang('Modules.Discord.bot_disabled') end
+    if not Kora.discord.botEnabled() then
+        return nil, KoraLang('Modules.Discord.bot_disabled')
+    end
     local ok, resolved = pcall(resolveGuildId, guildId)
-    if not ok then return nil, tostring(resolved) end
+    if not ok then
+        return nil, tostring(resolved)
+    end
     local _, cachedOrErr = resolveCachedRole(resolved, role)
-    if type(cachedOrErr) == 'string' then return nil, cachedOrErr end
+    if type(cachedOrErr) == 'string' then
+        return nil, cachedOrErr
+    end
     return copyRole(cachedOrErr)
 end
 
@@ -933,11 +1147,17 @@ end
 ---@param callback fun(ok:boolean, response:table)|nil
 ---@return boolean queued
 function Kora.discord.refreshMember(id, callback)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     local userId, userErr = resolveUserId(id)
-    if not userId then return localFailure(callback, userErr) end
+    if not userId then
+        return localFailure(callback, userErr)
+    end
     local ok, guildId = pcall(resolveGuildId, nil)
-    if not ok then return localFailure(callback, tostring(guildId)) end
+    if not ok then
+        return localFailure(callback, tostring(guildId))
+    end
 
     return Kora.discord.getMember(guildId, userId, function(requestOk, response)
         if requestOk and type(response.data) == 'table' and type(response.data.roles) == 'table' then
@@ -949,7 +1169,9 @@ function Kora.discord.refreshMember(id, callback)
         else
             markMemberStale(guildId, userId)
         end
-        if callback then callback(requestOk, response) end
+        if callback then
+            callback(requestOk, response)
+        end
     end)
 end
 
@@ -959,13 +1181,21 @@ end
 ---@return table[]|nil roles
 ---@return string|nil error
 function Kora.discord.getRoles(id)
-    if not Kora.discord.botEnabled() then return nil, KoraLang('Modules.Discord.bot_disabled') end
+    if not Kora.discord.botEnabled() then
+        return nil, KoraLang('Modules.Discord.bot_disabled')
+    end
     local userId, userErr = resolveUserId(id)
-    if not userId then return nil, userErr end
+    if not userId then
+        return nil, userErr
+    end
     local ok, guildId = pcall(resolveGuildId, nil)
-    if not ok then return nil, tostring(guildId) end
+    if not ok then
+        return nil, tostring(guildId)
+    end
     local entry = guildMemberCache[guildId] and guildMemberCache[guildId][userId]
-    if not entry then return nil, KoraLang('Modules.Discord.member_roles_missing') end
+    if not entry then
+        return nil, KoraLang('Modules.Discord.member_roles_missing')
+    end
 
     local roles, catalog = {}, guildRoleCache[guildId]
     for roleId in pairs(entry.roles) do
@@ -974,10 +1204,14 @@ function Kora.discord.getRoles(id)
     end
     table.sort(roles, function(a, b)
         local ap, bp = tonumber(a.position) or -1, tonumber(b.position) or -1
-        if ap ~= bp then return ap > bp end
+        if ap ~= bp then
+            return ap > bp
+        end
         return tostring(a.name):lower() < tostring(b.name):lower()
     end)
-    if not memberIsFresh(entry) then return roles, KoraLang('Modules.Discord.member_roles_stale') end
+    if not memberIsFresh(entry) then
+        return roles, KoraLang('Modules.Discord.member_roles_stale')
+    end
     return roles
 end
 
@@ -986,15 +1220,25 @@ end
 ---@return boolean hasRole
 ---@return string|nil error
 function Kora.discord.hasRole(id, role)
-    if not Kora.discord.botEnabled() then return false, KoraLang('Modules.Discord.bot_disabled') end
+    if not Kora.discord.botEnabled() then
+        return false, KoraLang('Modules.Discord.bot_disabled')
+    end
     local userId, userErr = resolveUserId(id)
-    if not userId then return false, userErr end
+    if not userId then
+        return false, userErr
+    end
     local ok, guildId = pcall(resolveGuildId, nil)
-    if not ok then return false, tostring(guildId) end
+    if not ok then
+        return false, tostring(guildId)
+    end
     local entry = guildMemberCache[guildId] and guildMemberCache[guildId][userId]
-    if not memberIsFresh(entry) then return false, KoraLang('Modules.Discord.member_roles_missing_or_stale') end
+    if not memberIsFresh(entry) then
+        return false, KoraLang('Modules.Discord.member_roles_missing_or_stale')
+    end
     local roleId, roleErr = resolveCachedRole(guildId, role)
-    if not roleId then return false, roleErr end
+    if not roleId then
+        return false, roleErr
+    end
     return entry.roles[roleId] == true
 end
 
@@ -1005,7 +1249,9 @@ end
 ---@return boolean matches
 ---@return string|nil error
 function Kora.discord.hasRoles(id, roles, requireAll)
-    if type(roles) == 'string' then roles = { roles } end
+    if type(roles) == 'string' then
+        roles = { roles }
+    end
     if type(roles) ~= 'table' or #roles == 0 then
         return false, KoraLang('Modules.Discord.roles_array_or_string')
     end
@@ -1014,9 +1260,15 @@ function Kora.discord.hasRoles(id, roles, requireAll)
     for roleIndex = 1, #roles do
         local role = roles[roleIndex]
         local has, err = Kora.discord.hasRole(id, role)
-        if err then return false, err end
-        if requireAll and not has then return false end
-        if not requireAll and has then return true end
+        if err then
+            return false, err
+        end
+        if requireAll and not has then
+            return false
+        end
+        if not requireAll and has then
+            return true
+        end
     end
     return requireAll
 end
@@ -1038,18 +1290,28 @@ function Kora.discord.hasAllRoles(id, roles)
 end
 
 local function mutateCachedRole(action, id, role, callback, auditReason)
-    if not requireBot(callback) then return false end
+    if not requireBot(callback) then
+        return false
+    end
     local userId, userErr = resolveUserId(id)
-    if not userId then return localFailure(callback, userErr) end
+    if not userId then
+        return localFailure(callback, userErr)
+    end
     local ok, guildId = pcall(resolveGuildId, nil)
-    if not ok then return localFailure(callback, tostring(guildId)) end
+    if not ok then
+        return localFailure(callback, tostring(guildId))
+    end
     local roleId, roleErr = resolveCachedRole(guildId, role)
-    if not roleId then return localFailure(callback, roleErr) end
+    if not roleId then
+        return localFailure(callback, roleErr)
+    end
 
     local operation = action == 'give' and Kora.discord.addMemberRole or Kora.discord.removeMemberRole
     return operation(guildId, userId, roleId, function(requestOk, response)
         if not requestOk then
-            if callback then callback(false, response) end
+            if callback then
+                callback(false, response)
+            end
             return
         end
 
@@ -1058,14 +1320,20 @@ local function mutateCachedRole(action, id, role, callback, auditReason)
             entry.roles[roleId] = action == 'give' or nil
             entry.syncedAt = os.time()
             persistMemberSoon(guildId, userId, entry)
-            if callback then callback(true, response) end
+            if callback then
+                callback(true, response)
+            end
             return
         end
 
         Kora.discord.refreshMember(userId, function(refreshOk, refreshResponse)
             response.cacheRefreshed = refreshOk
-            if not refreshOk then response.cacheError = refreshResponse and refreshResponse.error end
-            if callback then callback(true, response) end
+            if not refreshOk then
+                response.cacheError = refreshResponse and refreshResponse.error
+            end
+            if callback then
+                callback(true, response)
+            end
         end)
     end, auditReason)
 end
@@ -1092,15 +1360,21 @@ end
 
 local function awaitRest(invoke)
     local pending = promise.new()
-    invoke(function(ok, response) pending:resolve({ ok = ok, response = response }) end)
+    invoke(function(ok, response)
+        pending:resolve({ ok = ok, response = response })
+    end)
     local ok, result = pcall(Citizen.Await, pending)
-    if not ok then return false, { status = 0, error = tostring(result) } end
+    if not ok then
+        return false, { status = 0, error = tostring(result) }
+    end
     return result.ok, result.response
 end
 
 local function runFullRoleSync()
     local ok, guildId = pcall(resolveGuildId, nil)
-    if not ok then return false, tostring(guildId) end
+    if not ok then
+        return false, tostring(guildId)
+    end
 
     local summary = { guildId = guildId, roles = 0, players = 0, members = 0, skipped = 0, errors = 0 }
     local dbOk, dbErr = ensureDatabase()
@@ -1118,7 +1392,9 @@ local function runFullRoleSync()
     summary.roles = #catalog.list
     if databaseReady then
         local persisted, persistErr = persistGuildRoles(guildId, catalog.list)
-        if not persisted then summary.databaseError = persistErr end
+        if not persisted then
+            summary.databaseError = persistErr
+        end
     end
 
     local players = GetPlayers()
@@ -1166,8 +1442,12 @@ end
 ---@return boolean queued
 function Kora.discord.syncRoles(callback)
     assertCallback(callback)
-    if not Kora.discord.botEnabled() then return botDisabled(callback) end
-    if syncInProgress then return localFailure(callback, KoraLang('Modules.Discord.role_sync_running')) end
+    if not Kora.discord.botEnabled() then
+        return botDisabled(callback)
+    end
+    if syncInProgress then
+        return localFailure(callback, KoraLang('Modules.Discord.role_sync_running'))
+    end
     syncInProgress = true
 
     CreateThread(function()
@@ -1175,9 +1455,13 @@ function Kora.discord.syncRoles(callback)
         syncInProgress = false
 
         if not ran then
-            if callback then callback(false, { status = 0, error = tostring(ok) }) end
+            if callback then
+                callback(false, { status = 0, error = tostring(ok) })
+            end
         elseif ok then
-            if callback then callback(true, { status = 200, data = result }) end
+            if callback then
+                callback(true, { status = 200, data = result })
+            end
         elseif callback then
             callback(false, { status = 0, error = tostring(result) })
         end
@@ -1186,7 +1470,9 @@ function Kora.discord.syncRoles(callback)
 end
 
 local function discordSyncCommand(source)
-    if source ~= 0 then return end
+    if source ~= 0 then
+        return
+    end
     if not Kora.discord.botEnabled() then
         print(KoraLang('Modules.Discord.sync_bot_disabled'))
         return
@@ -1198,29 +1484,40 @@ local function discordSyncCommand(source)
             return
         end
         local data = response.data
-        print(KoraLang('Modules.Discord.sync_complete', data.roles, data.members, data.players,
-            data.skipped, data.errors))
+        print(
+            KoraLang('Modules.Discord.sync_complete', data.roles, data.members, data.players, data.skipped, data.errors)
+        )
         if not data.database then
             print(KoraLang('Modules.Discord.db_unavailable', tostring(data.databaseError)))
         elseif data.databaseError then
             print(KoraLang('Modules.Discord.db_warning', tostring(data.databaseError)))
         end
     end)
-    if queued then print(KoraLang('Modules.Discord.sync_started')) end
+    if queued then
+        print(KoraLang('Modules.Discord.sync_started'))
+    end
 end
 
 RegisterCommand('kora_lib_discord_sync', discordSyncCommand, false)
 
 AddEventHandler('playerJoining', function()
-    if not Kora.discord.botEnabled() then return end
+    if not Kora.discord.botEnabled() then
+        return
+    end
     local joiningSource = source
     SetTimeout(1000, function()
         local userId = discordIdForPlayer(joiningSource)
         if userId then
             Kora.discord.refreshMember(userId, function(ok, response)
                 if not ok and response.status ~= 404 then
-                    Kora.logging.warn('lib.server.could_not_refresh_joining_player', KoraLang(
-                        'Modules.Discord.refresh_player_failed', tostring(joiningSource), tostring(response.error)))
+                    Kora.logging.warn(
+                        'lib.server.could_not_refresh_joining_player',
+                        KoraLang(
+                            'Modules.Discord.refresh_player_failed',
+                            tostring(joiningSource),
+                            tostring(response.error)
+                        )
+                    )
                 end
             end)
         end
@@ -1228,15 +1525,21 @@ AddEventHandler('playerJoining', function()
 end)
 
 CreateThread(function()
-    if not Kora.discord.botEnabled() then return end
+    if not Kora.discord.botEnabled() then
+        return
+    end
 
     Kora.discord.syncRoles(function(ok, response)
         if not ok then
-            Kora.logging.error('lib.server.initial_role_sync_failed', KoraLang(
-                'Modules.Discord.initial_sync_failed', tostring(response.error)))
+            Kora.logging.error(
+                'lib.server.initial_role_sync_failed',
+                KoraLang('Modules.Discord.initial_sync_failed', tostring(response.error))
+            )
         elseif response.data.databaseError then
-            Kora.logging.warn('lib.server.initial_role_database_sync_warning', KoraLang(
-                'Modules.Discord.initial_db_warning', tostring(response.data.databaseError)))
+            Kora.logging.warn(
+                'lib.server.initial_role_database_sync_warning',
+                KoraLang('Modules.Discord.initial_db_warning', tostring(response.data.databaseError))
+            )
         end
     end)
 
@@ -1244,11 +1547,15 @@ CreateThread(function()
         Wait(discordConfig('roleSyncInterval', 300000))
         Kora.discord.syncRoles(function(ok, response)
             if not ok then
-                Kora.logging.error('lib.server.heartbeat_role_sync_failed', KoraLang(
-                    'Modules.Discord.heartbeat_sync_failed', tostring(response.error)))
+                Kora.logging.error(
+                    'lib.server.heartbeat_role_sync_failed',
+                    KoraLang('Modules.Discord.heartbeat_sync_failed', tostring(response.error))
+                )
             elseif response.data.databaseError then
-                Kora.logging.warn('lib.server.heartbeat_role_database_sync_warning', KoraLang(
-                    'Modules.Discord.heartbeat_db_warning', tostring(response.data.databaseError)))
+                Kora.logging.warn(
+                    'lib.server.heartbeat_role_database_sync_warning',
+                    KoraLang('Modules.Discord.heartbeat_db_warning', tostring(response.data.databaseError))
+                )
             end
         end)
     end

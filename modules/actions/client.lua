@@ -18,13 +18,18 @@ function Kora.actions.run(options, ...)
     assert(isCallable(options.begin), KoraLang('Modules.Actions.begin_function'))
     assert(isCallable(options.complete), KoraLang('Modules.Actions.complete_function'))
     assert(type(options.label) == 'string' and #options.label > 0, KoraLang('Modules.Actions.label_required'))
-    assert(options.duration == nil or isPositiveInteger(options.duration),
-        KoraLang('Modules.Actions.duration_positive_integer'))
-    assert(options.minigame == nil or type(options.minigame) == 'string'
-        and Kora.minigames.GAME_TYPES[options.minigame],
-        KoraLang('Modules.Actions.minigame_unsupported'))
-    assert(options.canCancel == nil or type(options.canCancel) == 'boolean',
-        KoraLang('Modules.Actions.can_cancel_boolean'))
+    assert(
+        options.duration == nil or isPositiveInteger(options.duration),
+        KoraLang('Modules.Actions.duration_positive_integer')
+    )
+    assert(
+        options.minigame == nil or type(options.minigame) == 'string' and Kora.minigames.GAME_TYPES[options.minigame],
+        KoraLang('Modules.Actions.minigame_unsupported')
+    )
+    assert(
+        options.canCancel == nil or type(options.canCancel) == 'boolean',
+        KoraLang('Modules.Actions.can_cancel_boolean')
+    )
 
     local progressPayload
     if not options.minigame then
@@ -38,7 +43,9 @@ function Kora.actions.run(options, ...)
         Kora.progressbar.validate(progressPayload)
     end
 
-    if active then return false, KoraLang('Modules.Actions.already_active') end
+    if active then
+        return false, KoraLang('Modules.Actions.already_active')
+    end
     active = true
 
     local args = table.pack(...)
@@ -47,13 +54,14 @@ function Kora.actions.run(options, ...)
     local ok, started, result = pcall(function()
         local beginErr
         token, beginErr, authorization = options.begin(table.unpack(args, 1, args.n))
-        if not token then return false, beginErr end
+        if not token then
+            return false, beginErr
+        end
         began = true
 
         local uxCompleted, proof
         if options.minigame then
-            local minigame = Kora.minigames.play(options.minigame,
-                { duration = options.duration }, authorization)
+            local minigame = Kora.minigames.play(options.minigame, { duration = options.duration }, authorization)
             uxCompleted = minigame and minigame.success == true
             proof = uxCompleted and minigame.proof or nil
         else
@@ -61,12 +69,13 @@ function Kora.actions.run(options, ...)
         end
 
         completionAttempted = true
-        return true, options.complete({
-            token = token,
-            completed = uxCompleted == true,
-            proof = proof,
-            authorization = authorization,
-        }, table.unpack(args, 1, args.n))
+        return true,
+            options.complete({
+                token = token,
+                completed = uxCompleted == true,
+                proof = proof,
+                authorization = authorization,
+            }, table.unpack(args, 1, args.n))
     end)
 
     active = false
@@ -78,8 +87,10 @@ function Kora.actions.run(options, ...)
                 authorization = authorization,
             }, table.unpack(args, 1, args.n))
             if not abortOk then
-                Kora.logging.error('lib.client.action_abort_callback_failed', KoraLang(
-                    'Modules.Actions.abort_callback_failed', tostring(abortErr)))
+                Kora.logging.error(
+                    'lib.client.action_abort_callback_failed',
+                    KoraLang('Modules.Actions.abort_callback_failed', tostring(abortErr))
+                )
             end
         end
         error(started, 0)

@@ -4,15 +4,15 @@ local function assertCoords(coords)
         KoraLang('Modules.Teleport.teleport_coordinates_vec')
     )
     assert(
-        Kora.util.isFiniteNumber(coords.x)
-                    and Kora.util.isFiniteNumber(coords.y)
-                    and Kora.util.isFiniteNumber(coords.z),
+        Kora.util.isFiniteNumber(coords.x) and Kora.util.isFiniteNumber(coords.y) and Kora.util.isFiniteNumber(coords.z),
         KoraLang('Modules.Teleport.teleport_coordinates_req')
     )
 end
 
 local function finiteOrDefault(value, default, label)
-    if value == nil then return default end
+    if value == nil then
+        return default
+    end
     assert(Kora.util.isFiniteNumber(value), KoraLang('Modules.Teleport.s_finite', label))
     return value
 end
@@ -31,21 +31,22 @@ function Kora.teleport.entity(entity, coords, opts)
     assert(opts == nil or type(opts) == 'table', KoraLang('Modules.Teleport.teleport_options'))
     opts = opts or {}
     assert(
-        opts.fade == nil
-                    or opts.fade == false
-                    or opts.fade == true
-                    or Kora.util.isFiniteNumber(opts.fade),
+        opts.fade == nil or opts.fade == false or opts.fade == true or Kora.util.isFiniteNumber(opts.fade),
         KoraLang('Modules.Teleport.teleport_fade_false')
     )
     local heading = coords.w
-    if heading == nil then heading = coords.heading end
+    if heading == nil then
+        heading = coords.heading
+    end
     if heading ~= nil then
         assert(Kora.util.isFiniteNumber(heading), KoraLang('Modules.Teleport.teleport_heading_finite'))
     end
 
     local function move()
         SetEntityCoords(entity, coords.x, coords.y, coords.z)
-        if type(heading) == 'number' then SetEntityHeading(entity, heading) end
+        if type(heading) == 'number' then
+            SetEntityHeading(entity, heading)
+        end
     end
 
     local fade = opts.fade
@@ -66,9 +67,13 @@ function Kora.teleport.player(coords, opts)
 end
 
 local function waypointEntity(options)
-    if options.entity ~= nil then return options.entity end
+    if options.entity ~= nil then
+        return options.entity
+    end
     local vehicle = Kora.cache.vehicle()
-    if vehicle and Kora.cache.seat() == -1 then return vehicle end
+    if vehicle and Kora.cache.seat() == -1 then
+        return vehicle
+    end
     return Kora.cache.ped()
 end
 
@@ -80,15 +85,14 @@ function Kora.teleport.toWaypoint(opts)
     assert(opts == nil or type(opts) == 'table', KoraLang('Modules.Teleport.waypoint_teleport_option'))
     opts = opts or {}
     assert(
-        opts.fade == nil
-                    or opts.fade == false
-                    or opts.fade == true
-                    or Kora.util.isFiniteNumber(opts.fade),
+        opts.fade == nil or opts.fade == false or opts.fade == true or Kora.util.isFiniteNumber(opts.fade),
         KoraLang('Modules.Teleport.waypoint_teleport_fade')
     )
 
     local waypoint, waypointError = Kora.world.getWaypointCoords()
-    if not waypoint then return false, waypointError end
+    if not waypoint then
+        return false, waypointError
+    end
 
     local entity = waypointEntity(opts)
     if not Kora.util.isInteger(entity) or entity <= 0 or not DoesEntityExist(entity) then
@@ -96,13 +100,19 @@ function Kora.teleport.toWaypoint(opts)
     end
 
     local launchHeight = finiteOrDefault(opts.launchHeight, Config.teleport.waypointLaunchHeight, 'launchHeight')
-    local collisionTimeout = math.max(0, math.floor(finiteOrDefault(opts.collisionTimeout,
-        Config.teleport.waypointCollisionTimeout, 'collisionTimeout')))
-    local groundAttempts = math.floor(finiteOrDefault(opts.groundAttempts,
-        Config.teleport.waypointGroundAttempts, 'groundAttempts'))
-    local groundRetryDelay = math.max(0, math.floor(finiteOrDefault(opts.groundRetryDelay,
-        Config.teleport.waypointGroundRetryDelay, 'groundRetryDelay')))
-    if groundAttempts < 1 then return false, 'groundAttempts must be a positive integer.' end
+    local collisionTimeout = math.max(
+        0,
+        math.floor(finiteOrDefault(opts.collisionTimeout, Config.teleport.waypointCollisionTimeout, 'collisionTimeout'))
+    )
+    local groundAttempts =
+        math.floor(finiteOrDefault(opts.groundAttempts, Config.teleport.waypointGroundAttempts, 'groundAttempts'))
+    local groundRetryDelay = math.max(
+        0,
+        math.floor(finiteOrDefault(opts.groundRetryDelay, Config.teleport.waypointGroundRetryDelay, 'groundRetryDelay'))
+    )
+    if groundAttempts < 1 then
+        return false, 'groundAttempts must be a positive integer.'
+    end
 
     local original = GetEntityCoords(entity)
     original = { x = original.x, y = original.y, z = original.z }
@@ -121,7 +131,9 @@ function Kora.teleport.toWaypoint(opts)
             DoScreenFadeOut(fadeTime)
             faded = true
             local fadeDeadline = GetGameTimer() + fadeTime + 1000
-            while not IsScreenFadedOut() and GetGameTimer() < fadeDeadline do Wait(10) end
+            while not IsScreenFadedOut() and GetGameTimer() < fadeDeadline do
+                Wait(10)
+            end
         end
 
         FreezeEntityPosition(entity, true)
@@ -160,7 +172,9 @@ function Kora.teleport.toWaypoint(opts)
         success = true
     end)
 
-    if not ok then failure = tostring(runtimeError) end
+    if not ok then
+        failure = tostring(runtimeError)
+    end
 
     if not success and moved then
         local restored, restoreError = pcall(function()
@@ -168,14 +182,25 @@ function Kora.teleport.toWaypoint(opts)
             SetEntityHeading(entity, originalHeading)
         end)
         if not restored then
-            failure = ('%s (failed to restore origin: %s)'):format(failure or 'Teleport failed.', tostring(restoreError))
+            failure = ('%s (failed to restore origin: %s)'):format(
+                failure or 'Teleport failed.',
+                tostring(restoreError)
+            )
         end
     end
 
-    if focused and ClearFocus then pcall(ClearFocus) end
-    if frozen then pcall(FreezeEntityPosition, entity, false) end
-    if faded then pcall(DoScreenFadeIn, fadeTime) end
+    if focused and ClearFocus then
+        pcall(ClearFocus)
+    end
+    if frozen then
+        pcall(FreezeEntityPosition, entity, false)
+    end
+    if faded then
+        pcall(DoScreenFadeIn, fadeTime)
+    end
 
-    if success then return true end
+    if success then
+        return true
+    end
     return false, failure or 'Waypoint teleport failed.'
 end

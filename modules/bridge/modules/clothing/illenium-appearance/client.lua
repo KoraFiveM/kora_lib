@@ -17,7 +17,9 @@ function Kora.bridge.openClothingRoom(options)
             wardrobe = 'illenium-appearance:client:openClothingShopMenu',
         }
         local eventName = menuEvents[options]
-        if not eventName then return false, ('Unsupported illenium-appearance service %q.'):format(options) end
+        if not eventName then
+            return false, ('Unsupported illenium-appearance service %q.'):format(options)
+        end
         TriggerEvent(eventName, options == 'creation')
         return true
     end
@@ -44,7 +46,9 @@ function Kora.bridge.applyAppearanceToPed(ped, model, appearance)
         else
             local modelHash = type(model) == 'number' and model or joaat(model)
             RequestModel(modelHash)
-            while not HasModelLoaded(modelHash) do Wait(0) end
+            while not HasModelLoaded(modelHash) do
+                Wait(0)
+            end
             SetEntityModel(ped, modelHash)
             SetModelAsNoLongerNeeded(modelHash)
         end

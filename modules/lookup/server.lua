@@ -18,49 +18,77 @@ end
 
 local function sortedKeys(values)
     local keys = {}
-    for key in pairs(values) do keys[#keys + 1] = key end
+    for key in pairs(values) do
+        keys[#keys + 1] = key
+    end
     table.sort(keys, function(left, right)
-        if type(left) == type(right) then return left < right end
+        if type(left) == type(right) then
+            return left < right
+        end
         return tostring(left) < tostring(right)
     end)
     return keys
 end
 
 local function copyTable(value)
-    if type(value) ~= 'table' then return nil end
+    if type(value) ~= 'table' then
+        return nil
+    end
     local copy = {}
-    for key, entry in pairs(value) do copy[key] = entry end
+    for key, entry in pairs(value) do
+        copy[key] = entry
+    end
     return copy
 end
 
 local function readResourceFile(resource, relativePath, maxBytes)
     local raw = LoadResourceFile(resource, relativePath)
     if type(raw) == 'string' then
-        if #raw <= maxBytes then return raw end
+        if #raw <= maxBytes then
+            return raw
+        end
         return nil, KoraLang('Modules.Lookup.file_too_large')
     end
 
     local ok, handle = pcall(io.open, ('@%s/%s'):format(resource, relativePath), 'rb')
-    if not ok or handle == nil then return nil, KoraLang('Modules.Lookup.file_unreadable') end
-    local readOk, contents = pcall(function() return handle:read(maxBytes + 1) end)
-    pcall(function() handle:close() end)
-    if not readOk or type(contents) ~= 'string' then return nil, KoraLang('Modules.Lookup.file_unreadable') end
-    if #contents > maxBytes then return nil, KoraLang('Modules.Lookup.file_too_large') end
+    if not ok or handle == nil then
+        return nil, KoraLang('Modules.Lookup.file_unreadable')
+    end
+    local readOk, contents = pcall(function()
+        return handle:read(maxBytes + 1)
+    end)
+    pcall(function()
+        handle:close()
+    end)
+    if not readOk or type(contents) ~= 'string' then
+        return nil, KoraLang('Modules.Lookup.file_unreadable')
+    end
+    if #contents > maxBytes then
+        return nil, KoraLang('Modules.Lookup.file_too_large')
+    end
     return contents
 end
 
 local function readDirectory(path)
-    if type(io.readdir) ~= 'function' then return nil end
+    if type(io.readdir) ~= 'function' then
+        return nil
+    end
     local ok, handle = pcall(io.readdir, path)
-    if not ok or handle == nil then return nil end
+    if not ok or handle == nil then
+        return nil
+    end
 
     local entries = {}
     local iterOk, iterError = pcall(function()
         for name in handle:lines() do
-            if name ~= '.' and name ~= '..' then entries[#entries + 1] = name end
+            if name ~= '.' and name ~= '..' then
+                entries[#entries + 1] = name
+            end
         end
     end)
-    pcall(function() handle:close() end)
+    pcall(function()
+        handle:close()
+    end)
     if not iterOk then
         warn(('could not list %s: %s'):format(path, tostring(iterError)))
         return nil
@@ -79,9 +107,13 @@ local SKIPPED_DIRECTORIES = {
 }
 
 local function collectFiles(mountPath, relativePath, includeAll, output, depth, budget)
-    if depth > 12 then return end
+    if depth > 12 then
+        return
+    end
     local entries = readDirectory(mountPath)
-    if entries == nil then return end
+    if entries == nil then
+        return
+    end
 
     for nameIndex = 1, #entries do
         if budget.entries >= MAX_SCANNED_ENTRIES then
@@ -101,8 +133,13 @@ local function collectFiles(mountPath, relativePath, includeAll, output, depth, 
         else
             local lower = name:lower()
             if includeAll then
-                if lower:match('%.ydr$') or lower:match('%.yft$') or lower:match('%.ytyp$')
-                    or lower:match('%.meta$') or lower:match('%.xml$') then
+                if
+                    lower:match('%.ydr$')
+                    or lower:match('%.yft$')
+                    or lower:match('%.ytyp$')
+                    or lower:match('%.meta$')
+                    or lower:match('%.xml$')
+                then
                     output[#output + 1] = childRelative
                 end
             elseif lower:match('%.meta$') or lower:match('%.xml$') or lower:match('%.ytyp$') then
@@ -136,9 +173,10 @@ local function resourceFiles(resource)
 end
 
 local function xmlValue(value)
-    if type(value) ~= 'string' then return nil end
-    value = value:gsub('&lt;', '<'):gsub('&gt;', '>'):gsub('&quot;', '"')
-        :gsub('&apos;', "'"):gsub('&amp;', '&')
+    if type(value) ~= 'string' then
+        return nil
+    end
+    value = value:gsub('&lt;', '<'):gsub('&gt;', '>'):gsub('&quot;', '"'):gsub('&apos;', "'"):gsub('&amp;', '&')
     value = value:match('^%s*(.-)%s*$')
     return value ~= '' and value or nil
 end
@@ -148,19 +186,27 @@ local function tag(block, name)
 end
 
 local function boundedString(value, maxLength)
-    if type(value) ~= 'string' then return nil end
+    if type(value) ~= 'string' then
+        return nil
+    end
     value = value:match('^%s*(.-)%s*$')
-    if value == '' or #value > (maxLength or 256) then return nil end
+    if value == '' or #value > (maxLength or 256) then
+        return nil
+    end
     return value
 end
 
 local function inferredRecord(namespace, name, resource, fields)
     name = boundedString(name, 128)
-    if name == nil then return nil end
+    if name == nil then
+        return nil
+    end
 
     local metadata = fields and copyTable(fields.metadata) or nil
     for key, value in pairs(metadata or {}) do
-        if type(value) == 'string' then metadata[key] = boundedString(value) end
+        if type(value) == 'string' then
+            metadata[key] = boundedString(value)
+        end
     end
     local hash = state.normalize(name)
     local record = {
@@ -178,7 +224,9 @@ local function inferredRecord(namespace, name, resource, fields)
         metadata = metadata,
         _priority = fields and fields.priority or 1,
     }
-    if record.metadata and next(record.metadata) == nil then record.metadata = nil end
+    if record.metadata and next(record.metadata) == nil then
+        record.metadata = nil
+    end
     return record
 end
 
@@ -187,9 +235,13 @@ local function parseVehicleMetadata(raw, resource, records)
         local name = tag(item, 'modelName')
         if name then
             local class = tag(item, 'vehicleClass')
-            if class then class = class:gsub('^VC_', ''):lower() end
+            if class then
+                class = class:gsub('^VC_', ''):lower()
+            end
             local vehicleType = tag(item, 'type')
-            if vehicleType then vehicleType = vehicleType:gsub('^VEHICLE_TYPE_', ''):lower() end
+            if vehicleType then
+                vehicleType = vehicleType:gsub('^VEHICLE_TYPE_', ''):lower()
+            end
             local labelKey = tag(item, 'gameName')
             records[#records + 1] = inferredRecord('vehicle', name, resource, {
                 label = labelKey,
@@ -237,7 +289,9 @@ local function parseWeaponMetadata(raw, resource, records)
 end
 
 local function parseTextYtyp(raw, resource, records)
-    if raw:find('\0', 1, true) then return false end
+    if raw:find('\0', 1, true) then
+        return false
+    end
     local found = false
     for name in raw:gmatch('<name[^>]*>%s*([^<]-)%s*</name>') do
         name = xmlValue(name)
@@ -276,35 +330,53 @@ local METADATA_FIELDS = {
 }
 
 local function validateMetadata(namespace, value)
-    if value == nil then return nil end
-    if type(value) ~= 'table' then return false end
+    if value == nil then
+        return nil
+    end
+    if type(value) ~= 'table' then
+        return false
+    end
 
     local accepted, definition = {}, METADATA_FIELDS[namespace]
     for field in pairs(value) do
-        if definition[field] == nil then return false end
+        if definition[field] == nil then
+            return false
+        end
     end
     for field, fieldType in pairs(definition) do
         local entry = value[field]
         if entry ~= nil then
             if fieldType == 'string' then
                 entry = boundedString(entry)
-                if entry == nil then return false end
+                if entry == nil then
+                    return false
+                end
                 accepted[field] = entry
             elseif fieldType == 'integer' then
-                if type(entry) ~= 'number' or entry % 1 ~= 0 or entry < 0 or entry > 64 then return false end
+                if type(entry) ~= 'number' or entry % 1 ~= 0 or entry < 0 or entry > 64 then
+                    return false
+                end
                 accepted[field] = entry
             elseif fieldType == 'strings' then
-                if type(entry) ~= 'table' or #entry > 64 then return false end
+                if type(entry) ~= 'table' or #entry > 64 then
+                    return false
+                end
                 local seen, values, count = {}, {}, 0
                 for key in pairs(entry) do
                     count = count + 1
-                    if type(key) ~= 'number' or key % 1 ~= 0 or key < 1 or key > #entry then return false end
+                    if type(key) ~= 'number' or key % 1 ~= 0 or key < 1 or key > #entry then
+                        return false
+                    end
                 end
-                if count ~= #entry then return false end
+                if count ~= #entry then
+                    return false
+                end
                 for itemIndex = 1, #entry do
                     local item = entry[itemIndex]
                     item = boundedString(item, 128)
-                    if item == nil then return false end
+                    if item == nil then
+                        return false
+                    end
                     if not seen[item] then
                         seen[item] = true
                         values[#values + 1] = item
@@ -430,16 +502,27 @@ local function scanResource(resource)
     for entryIndex = 1, #overrideEntries do
         local entry = overrideEntries[entryIndex]
         local record = validateOverrideEntry(resource, entry)
-        if record then records[#records + 1] = record end
+        if record then
+            records[#records + 1] = record
+        end
     end
 
     if unresolvedYft > 0 or binaryYtyp > 0 then
-        warn(('%s left %d .yft and %d binary .ytyp files unclassified; add kora_lib.lookup.json entries if needed')
-            :format(resource, unresolvedYft, binaryYtyp))
+        warn(
+            ('%s left %d .yft and %d binary .ytyp files unclassified; add kora_lib.lookup.json entries if needed'):format(
+                resource,
+                unresolvedYft,
+                binaryYtyp
+            )
+        )
     end
     if truncated then
-        warn(('%s exceeded the %s-entry lookup scan limit; remaining files were ignored')
-            :format(resource, MAX_SCANNED_ENTRIES_LABEL))
+        warn(
+            ('%s exceeded the %s-entry lookup scan limit; remaining files were ignored'):format(
+                resource,
+                MAX_SCANNED_ENTRIES_LABEL
+            )
+        )
     end
     return records
 end
@@ -465,7 +548,10 @@ end
 local function addWorking(working, record)
     local byHash = working[record.namespace]
     local bucket = byHash[record.hash]
-    if bucket == nil then bucket = {}; byHash[record.hash] = bucket end
+    if bucket == nil then
+        bucket = {}
+        byHash[record.hash] = bucket
+    end
 
     local key = record.name:lower()
     local current = bucket[key]
@@ -479,10 +565,14 @@ local function addWorking(working, record)
         record.resources = resources
         for i = 1, #COMMON_FIELDS do
             local field = COMMON_FIELDS[i]
-            if record[field] == nil then record[field] = current[field] end
+            if record[field] == nil then
+                record[field] = current[field]
+            end
         end
         local metadata = copyTable(current.metadata) or {}
-        for field, value in pairs(record.metadata or {}) do metadata[field] = value end
+        for field, value in pairs(record.metadata or {}) do
+            metadata[field] = value
+        end
         record.metadata = next(metadata) and metadata or nil
         bucket[key] = record
         return
@@ -491,13 +581,19 @@ local function addWorking(working, record)
     current.resources = resources
     for i = 1, #COMMON_FIELDS do
         local field = COMMON_FIELDS[i]
-        if current[field] == nil then current[field] = record[field] end
+        if current[field] == nil then
+            current[field] = record[field]
+        end
     end
     current.metadata = current.metadata or {}
     for field, value in pairs(record.metadata or {}) do
-        if current.metadata[field] == nil then current.metadata[field] = value end
+        if current.metadata[field] == nil then
+            current.metadata[field] = value
+        end
     end
-    if next(current.metadata) == nil then current.metadata = nil end
+    if next(current.metadata) == nil then
+        current.metadata = nil
+    end
 end
 
 local function finalizeOverlay(working)
@@ -530,7 +626,9 @@ local function scanAll()
     local resources = {}
     for index = 0, GetNumResources() - 1 do
         local resource = GetResourceByFindIndex(index)
-        if resource and resource ~= GetCurrentResourceName() then resources[#resources + 1] = resource end
+        if resource and resource ~= GetCurrentResourceName() then
+            resources[#resources + 1] = resource
+        end
     end
     table.sort(resources)
 
@@ -538,7 +636,9 @@ local function scanAll()
         local resource = resources[resourceIndex]
         local ok, records = pcall(scanResource, resource)
         if ok then
-            for recordIndex = 1, #records do addWorking(working, records[recordIndex]) end
+            for recordIndex = 1, #records do
+                addWorking(working, records[recordIndex])
+            end
         else
             warn(('%s could not be scanned and was skipped: %s'):format(resource, tostring(records)))
         end
@@ -598,7 +698,9 @@ local function buildBatches()
         batch[#batch + 1] = record
         size = size + bytes
     end
-    if #batch > 0 or #batches == 0 then batches[#batches + 1] = batch end
+    if #batch > 0 or #batches == 0 then
+        batches[#batches + 1] = batch
+    end
     return batches
 end
 
@@ -629,6 +731,8 @@ CreateThread(function()
     snapshotBatches = buildBatches()
     warn(('custom catalog ready: %d records across %d client batches'):format(total, #snapshotBatches))
 
-    for src in pairs(pendingClients) do sendSnapshot(src) end
+    for src in pairs(pendingClients) do
+        sendSnapshot(src)
+    end
     pendingClients = {}
 end)

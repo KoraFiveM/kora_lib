@@ -22,8 +22,10 @@ end
 ---@return number, number, number, number
 local function resolveCoords(coords)
     assert(type(coords) == 'table', KoraLang('Modules.Entities.vehicle_coords_table'))
-    assert(isFiniteNumber(coords.x) and isFiniteNumber(coords.y) and isFiniteNumber(coords.z),
-        KoraLang('Modules.Entities.vehicle_coords_invalid'))
+    assert(
+        isFiniteNumber(coords.x) and isFiniteNumber(coords.y) and isFiniteNumber(coords.z),
+        KoraLang('Modules.Entities.vehicle_coords_invalid')
+    )
 
     local heading = coords.w or coords.heading or 0.0
     assert(isFiniteNumber(heading), KoraLang('Modules.Entities.vehicle_heading_invalid'))

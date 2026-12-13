@@ -22,9 +22,9 @@ end
 ---@return boolean success
 ---@return string? error
 function Kora.status.apply(target, name, opts)
-    assertPlayerTarget(target, "apply")
+    assertPlayerTarget(target, 'apply')
     Kora.status.assertName(name)
-    assert(opts == nil or type(opts) == "table", KoraLang('Modules.Status.status_apply_options'))
+    assert(opts == nil or type(opts) == 'table', KoraLang('Modules.Status.status_apply_options'))
     opts = opts or {}
     assert(
         opts.duration == nil or (isInteger(opts.duration) and opts.duration >= 0),
@@ -37,7 +37,7 @@ function Kora.status.apply(target, name, opts)
 
     local def = Kora.status.getEffectDef(name)
     if not def then
-        return false, ("Unknown status effect: %s"):format(name)
+        return false, ('Unknown status effect: %s'):format(name)
     end
 
     if def.severityLevels and opts.severity ~= nil then
@@ -49,9 +49,11 @@ function Kora.status.apply(target, name, opts)
 
     local bucket = bucketFor(target)
     local existing = bucket[name]
-    local stacking = def.stacking or "replace"
+    local stacking = def.stacking or 'replace'
     local duration = opts.duration or def.duration
-    if duration then ensureExpirySweep() end
+    if duration then
+        ensureExpirySweep()
+    end
     local now = GetGameTimer()
 
     if existing and existing.expiresAt and existing.expiresAt <= now then
@@ -60,7 +62,7 @@ function Kora.status.apply(target, name, opts)
 
     local expiresAt
     if duration then
-        if stacking == "extend" and existing and existing.expiresAt then
+        if stacking == 'extend' and existing and existing.expiresAt then
             expiresAt = existing.expiresAt + duration
         else
             expiresAt = now + duration
@@ -70,14 +72,14 @@ function Kora.status.apply(target, name, opts)
     local severity = def.severityLevels and opts.severity or nil
     if severity == nil then
         severity = existing and existing.severity
-    elseif stacking == "stack" and existing and existing.severity then
+    elseif stacking == 'stack' and existing and existing.severity then
         severity = math.min(def.severityLevels or severity, existing.severity + severity)
     end
 
     bucket[name] = { expiresAt = expiresAt, severity = severity }
 
     local remainingDuration = expiresAt and math.max(0, expiresAt - now) or nil
-    Kora.events.push(target, "kora_lib:status:apply", name, { duration = remainingDuration, severity = severity })
+    Kora.events.push(target, 'kora_lib:status:apply', name, { duration = remainingDuration, severity = severity })
 
     return true
 end
@@ -86,14 +88,16 @@ end
 ---@param name string
 ---@return boolean removed False if `name` wasn't active for `target`.
 function Kora.status.remove(target, name)
-    assertPlayerTarget(target, "remove")
+    assertPlayerTarget(target, 'remove')
     Kora.status.assertName(name)
 
     local bucket = active[target]
-    if not bucket or not bucket[name] then return false end
+    if not bucket or not bucket[name] then
+        return false
+    end
 
     bucket[name] = nil
-    Kora.events.push(target, "kora_lib:status:remove", name)
+    Kora.events.push(target, 'kora_lib:status:remove', name)
 
     return true
 end
@@ -102,12 +106,14 @@ end
 ---@param name string
 ---@return boolean
 function Kora.status.isActive(target, name)
-    assertPlayerTarget(target, "isActive")
+    assertPlayerTarget(target, 'isActive')
     Kora.status.assertName(name)
 
     local bucket = active[target]
     local entry = bucket and bucket[name]
-    if not entry then return false end
+    if not entry then
+        return false
+    end
 
     if entry.expiresAt and entry.expiresAt <= GetGameTimer() then
         bucket[name] = nil
@@ -120,10 +126,12 @@ end
 ---@param target integer
 ---@return KoraStatusActiveEntry[]
 function Kora.status.getActive(target)
-    assertPlayerTarget(target, "getActive")
+    assertPlayerTarget(target, 'getActive')
 
     local bucket = active[target]
-    if not bucket then return {} end
+    if not bucket then
+        return {}
+    end
 
     local now = GetGameTimer()
     local result = {}
@@ -136,26 +144,32 @@ function Kora.status.getActive(target)
         end
     end
 
-    if next(bucket) == nil then active[target] = nil end
+    if next(bucket) == nil then
+        active[target] = nil
+    end
 
     return result
 end
 
-AddEventHandler("playerDropped", function()
+AddEventHandler('playerDropped', function()
     active[source] = nil
 end)
 
 local function hasExpiringEntries()
     for _, bucket in pairs(active) do
         for _, entry in pairs(bucket) do
-            if entry.expiresAt then return true end
+            if entry.expiresAt then
+                return true
+            end
         end
     end
     return false
 end
 
 ensureExpirySweep = function()
-    if expirySweepRunning then return end
+    if expirySweepRunning then
+        return
+    end
     expirySweepRunning = true
 
     CreateThread(function()
@@ -174,7 +188,9 @@ ensureExpirySweep = function()
                 end
             end
 
-            if not hasExpiringEntries() then break end
+            if not hasExpiringEntries() then
+                break
+            end
         end
 
         expirySweepRunning = false

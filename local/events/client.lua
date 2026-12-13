@@ -14,7 +14,9 @@ local pushOwnership = Kora.resources.registry(function(name)
 end)
 
 RegisterNetEvent(events.handshakeResponse, function(newToken)
-    if type(newToken) == "string" then token = newToken end
+    if type(newToken) == 'string' then
+        token = newToken
+    end
 end)
 
 CreateThread(function()
@@ -22,19 +24,27 @@ CreateThread(function()
 end)
 
 RegisterNetEvent(events.push, function(name, ...)
-    if type(name) ~= "string" then return end
+    if type(name) ~= 'string' then
+        return
+    end
     local handler = pushRegistry[name]
-    if handler == nil then return end
+    if handler == nil then
+        return
+    end
 
     local ok, err = pcall(handler, ...)
     if not ok then
-        Kora.logging.error('lib.client.push_handler_for', KoraLang(
-            'Local.Events.push_handler_errored', name, tostring(err)))
+        Kora.logging.error(
+            'lib.client.push_handler_for',
+            KoraLang('Local.Events.push_handler_errored', name, tostring(err))
+        )
     end
 end)
 
 local function awaitToken()
-    if token ~= nil then return true end
+    if token ~= nil then
+        return true
+    end
 
     return Kora.loops.controlled(function()
         return token ~= nil
@@ -75,8 +85,10 @@ function Kora.events.onPush(name, handler)
 
     local previousOwner = pushOwnership.owner(name)
     if previousOwner and previousOwner ~= owner then
-        Kora.logging.warn('lib.client.push_handler', KoraLang(
-            'Local.Events.push_handler_overwritten', name, previousOwner, owner))
+        Kora.logging.warn(
+            'lib.client.push_handler',
+            KoraLang('Local.Events.push_handler_overwritten', name, previousOwner, owner)
+        )
     end
 
     pushRegistry[name] = handler
@@ -89,7 +101,9 @@ end
 function Kora.events.offPush(name)
     Kora.events.assertName(name)
     local invoker = GetInvokingResource()
-    if invoker and pushOwnership.owner(name) ~= invoker then return false end
+    if invoker and pushOwnership.owner(name) ~= invoker then
+        return false
+    end
     pushRegistry[name] = nil
     pushOwnership.untrack(name)
     return true

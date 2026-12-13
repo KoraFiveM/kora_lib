@@ -9,10 +9,7 @@ local expirySweepRunning = false
 local ensureExpirySweep
 
 local function roundExpiry(now, cfg, overallExpiresAt)
-    local roundWindow = math.max(
-        Config.minigames.sessionTTL,
-        cfg.timeLimit + Config.minigames.roundTimeoutBuffer
-    )
+    local roundWindow = math.max(Config.minigames.sessionTTL, cfg.timeLimit + Config.minigames.roundTimeoutBuffer)
     return math.min(overallExpiresAt, now + roundWindow)
 end
 
@@ -26,13 +23,17 @@ end)
 
 local authorizedSessionOwnership = Kora.resources.serverRegistry(function(sessionId)
     local session = sessions[sessionId]
-    if session then endSession(session) end
+    if session then
+        endSession(session)
+    end
 end)
 
 local function generateOpaqueToken()
     while true do
         local token = Kora.compat.generateToken()
-        if authorizations[token] == nil and proofs[token] == nil then return token end
+        if authorizations[token] == nil and proofs[token] == nil then
+            return token
+        end
     end
 end
 
@@ -61,42 +62,45 @@ local function isInteger(value)
 end
 
 local function clampNumber(value, fallback, min, max)
-    if not isFiniteNumber(value) then return fallback end
+    if not isFiniteNumber(value) then
+        return fallback
+    end
     return math.max(min, math.min(max, value))
 end
 
 local function clampInt(value, fallback, min, max)
-    if not isFiniteNumber(value) then return fallback end
+    if not isFiniteNumber(value) then
+        return fallback
+    end
     return math.floor(math.max(min, math.min(max, value)))
 end
 
 local function boundedString(value, label, maxBytes, allowEmpty)
-    assert(type(value) == "string", label .. " must be a string.")
-    assert(allowEmpty or #value > 0, label .. " must not be empty.")
-    assert(#value <= maxBytes, label .. " exceeds the byte limit.")
+    assert(type(value) == 'string', label .. ' must be a string.')
+    assert(allowEmpty or #value > 0, label .. ' must not be empty.')
+    assert(#value <= maxBytes, label .. ' exceeds the byte limit.')
     return value
 end
 
 local function denseArrayLength(value, label, maxLength, minLength)
-    assert(type(value) == "table", label .. " must be an array.")
+    assert(type(value) == 'table', label .. ' must be an array.')
     local count = 0
     for key in pairs(value) do
         count = count + 1
-        assert(count <= maxLength, label .. " exceeds the item limit.")
-        assert(isInteger(key) and key >= 1 and key <= maxLength, label .. " must be a dense array.")
+        assert(count <= maxLength, label .. ' exceeds the item limit.')
+        assert(isInteger(key) and key >= 1 and key <= maxLength, label .. ' must be a dense array.')
     end
-    assert(count >= (minLength or 0), label .. " does not contain enough items.")
+    assert(count >= (minLength or 0), label .. ' does not contain enough items.')
     for i = 1, count do
-        assert(rawget(value, i) ~= nil, label .. " must be a dense array.")
+        assert(rawget(value, i) ~= nil, label .. ' must be a dense array.')
     end
     return count
 end
 
 local function assertElapsed(value, session, label)
-    assert(isFiniteNumber(value), label .. " must be a finite number.")
+    assert(isFiniteNumber(value), label .. ' must be a finite number.')
     assert(value >= 0 and value <= session.timeLimit, label .. " is outside the round's time limit.")
-    assert(value <= GetGameTimer() - session.roundStartedAt + 50,
-        label .. " exceeds the time elapsed on the server.")
+    assert(value <= GetGameTimer() - session.roundStartedAt + 50, label .. ' exceeds the time elapsed on the server.')
 end
 
 local resolveConfig = {}
@@ -115,8 +119,10 @@ end
 function resolveConfig.skillbar(opts)
     local cfg = Config.minigames.skillbar
     local input = opts and opts.input
-    assert(input == nil or (type(input) == 'string' and #input > 0 and #input <= 16),
-        'skillbar input must be a non-empty string up to 16 characters.')
+    assert(
+        input == nil or (type(input) == 'string' and #input > 0 and #input <= 16),
+        'skillbar input must be a non-empty string up to 16 characters.'
+    )
     return {
         attempts = clampInt(opts and opts.attempts, cfg.attempts, 1, Config.minigames.maxAttemptsCap),
         zoneSize = clampNumber(opts and opts.zoneSize, cfg.zoneSize, 0.05, 0.6),
@@ -149,7 +155,7 @@ function resolveConfig.fishing(opts)
     local requestedGames = opts and (opts.games or opts.bites)
     local requestedSpeed = opts and opts.speed
     local speedPresets = { easy = 0.6, medium = 0.85, hard = 1.2 }
-    if type(requestedSpeed) == "string" then
+    if type(requestedSpeed) == 'string' then
         requestedSpeed = speedPresets[requestedSpeed:lower()]
     end
 
@@ -168,16 +174,19 @@ function resolveConfig.pinpad(opts)
     local maxDigits = Config.minigames.inputLimits.pinDigits
     local digits = clampInt(opts and opts.digits, cfg.digits, 3, maxDigits)
     if numbers ~= nil then
-        assert(type(numbers) == "string" or isFiniteNumber(numbers), "pinpad numbers must be a finite number or string.")
+        assert(
+            type(numbers) == 'string' or isFiniteNumber(numbers),
+            'pinpad numbers must be a finite number or string.'
+        )
         local source = tostring(numbers)
-        boundedString(source, "pinpad numbers", Config.minigames.inputLimits.pinSourceBytes, false)
+        boundedString(source, 'pinpad numbers', Config.minigames.inputLimits.pinSourceBytes, false)
 
         local normalized = {}
-        for digit in source:gmatch("%d") do
-            assert(#normalized < Config.minigames.inputLimits.pinDigits, "pinpad numbers contains too many digits.")
+        for digit in source:gmatch('%d') do
+            assert(#normalized < Config.minigames.inputLimits.pinDigits, 'pinpad numbers contains too many digits.')
             normalized[#normalized + 1] = digit
         end
-        assert(#normalized > 0, "pinpad numbers must contain at least one digit.")
+        assert(#normalized > 0, 'pinpad numbers must contain at least one digit.')
         numbers = table.concat(normalized)
         digits = #normalized
     end
@@ -192,22 +201,26 @@ end
 
 function resolveConfig.quiz(opts)
     local cfg = Config.minigames.quiz
-    assert(opts and type(opts.questions) == "table", "quiz requires a non-empty questions list.")
-    local questionCount = denseArrayLength(opts.questions, "quiz questions", Config.minigames.inputLimits.quizQuestions, 1)
+    assert(opts and type(opts.questions) == 'table', 'quiz requires a non-empty questions list.')
+    local questionCount =
+        denseArrayLength(opts.questions, 'quiz questions', Config.minigames.inputLimits.quizQuestions, 1)
 
     local questions = {}
     for i = 1, questionCount do
         local q = opts.questions[i]
-        assert(type(q.question) == "string" and type(q.answer) == "string" and type(q.options) == "table",
-            "malformed quiz question.")
-        boundedString(q.question, "quiz question", Config.minigames.inputLimits.quizQuestionBytes, true)
-        boundedString(q.answer, "quiz answer", Config.minigames.inputLimits.quizOptionBytes, true)
+        assert(
+            type(q.question) == 'string' and type(q.answer) == 'string' and type(q.options) == 'table',
+            'malformed quiz question.'
+        )
+        boundedString(q.question, 'quiz question', Config.minigames.inputLimits.quizQuestionBytes, true)
+        boundedString(q.answer, 'quiz answer', Config.minigames.inputLimits.quizOptionBytes, true)
 
-        local optionCount = denseArrayLength(q.options, "quiz options", Config.minigames.inputLimits.quizOptionsPerQuestion, 1)
+        local optionCount =
+            denseArrayLength(q.options, 'quiz options', Config.minigames.inputLimits.quizOptionsPerQuestion, 1)
         local options = {}
         for optionIndex = 1, optionCount do
-            options[optionIndex] = boundedString(q.options[optionIndex], "quiz option",
-                Config.minigames.inputLimits.quizOptionBytes, true)
+            options[optionIndex] =
+                boundedString(q.options[optionIndex], 'quiz option', Config.minigames.inputLimits.quizOptionBytes, true)
         end
         questions[i] = { question = q.question, answer = q.answer, options = options }
     end
@@ -226,11 +239,11 @@ end
 
 function resolveConfig.wordguess(opts)
     local cfg = Config.minigames.wordguess
-    assert(opts and type(opts.word) == "string" and opts.word ~= "", "wordguess requires a non-empty word.")
-    boundedString(opts.word, "wordguess word", Config.minigames.inputLimits.wordGuessBytes, false)
-    assert(opts.word:match("^[A-Za-z]+$") ~= nil, "wordguess word must contain only ASCII letters.")
-    local hint = opts.hint == nil and "" or boundedString(opts.hint, "wordguess hint",
-        Config.minigames.inputLimits.hintBytes, true)
+    assert(opts and type(opts.word) == 'string' and opts.word ~= '', 'wordguess requires a non-empty word.')
+    boundedString(opts.word, 'wordguess word', Config.minigames.inputLimits.wordGuessBytes, false)
+    assert(opts.word:match('^[A-Za-z]+$') ~= nil, 'wordguess word must contain only ASCII letters.')
+    local hint = opts.hint == nil and ''
+        or boundedString(opts.hint, 'wordguess hint', Config.minigames.inputLimits.hintBytes, true)
 
     return {
         attempts = clampInt(opts.attempts, cfg.attempts, 1, Config.minigames.maxAttemptsCap),
@@ -243,10 +256,10 @@ end
 
 function resolveConfig.wordscramble(opts)
     local cfg = Config.minigames.wordscramble
-    assert(opts and type(opts.word) == "string" and opts.word ~= "", "wordscramble requires a non-empty word.")
-    boundedString(opts.word, "wordscramble word", Config.minigames.inputLimits.wordScrambleBytes, false)
-    local hint = opts.hint == nil and "" or boundedString(opts.hint, "wordscramble hint",
-        Config.minigames.inputLimits.hintBytes, true)
+    assert(opts and type(opts.word) == 'string' and opts.word ~= '', 'wordscramble requires a non-empty word.')
+    boundedString(opts.word, 'wordscramble word', Config.minigames.inputLimits.wordScrambleBytes, false)
+    local hint = opts.hint == nil and ''
+        or boundedString(opts.hint, 'wordscramble hint', Config.minigames.inputLimits.hintBytes, true)
     local requestedTimer = isFiniteNumber(opts.timer) and opts.timer * 1000 or nil
 
     return {
@@ -301,9 +314,9 @@ end
 ---@param trustedOpts? table
 ---@return string authorization
 function Kora.minigames.authorizeProof(src, gameType, trustedOpts)
-    assert(isInteger(src) and src >= 1, "src must be a positive player server ID.")
-    assert(type(gameType) == "string" and Kora.minigames.GAME_TYPES[gameType], "invalid minigame type.")
-    assert(trustedOpts == nil or type(trustedOpts) == "table", "trusted minigame opts must be a table.")
+    assert(isInteger(src) and src >= 1, 'src must be a positive player server ID.')
+    assert(type(gameType) == 'string' and Kora.minigames.GAME_TYPES[gameType], 'invalid minigame type.')
+    assert(trustedOpts == nil or type(trustedOpts) == 'table', 'trusted minigame opts must be a table.')
 
     return issueAuthorization(src, gameType, resolveConfig[gameType](trustedOpts))
 end
@@ -329,7 +342,9 @@ function Kora.minigames.authorizeSkillCheck(src, skill, gameType, trustedOpts)
 end
 
 local function createProof(session)
-    if session.authorization == nil then return nil end
+    if session.authorization == nil then
+        return nil
+    end
 
     local token = generateOpaqueToken()
     ensureExpirySweep()
@@ -352,21 +367,32 @@ end
 ---@param authorization string
 ---@return boolean
 function Kora.minigames.consumeProof(src, token, gameType, authorization)
-    if not isInteger(src) or src < 1 or not isOpaqueToken(token) or
-        type(gameType) ~= "string" or not isOpaqueToken(authorization) then
+    if
+        not isInteger(src)
+        or src < 1
+        or not isOpaqueToken(token)
+        or type(gameType) ~= 'string'
+        or not isOpaqueToken(authorization)
+    then
         return false
     end
 
     local proof = proofs[token]
-    if not proof then return false end
+    if not proof then
+        return false
+    end
     if proof.expiresAt < GetGameTimer() then
         removeProof(token)
         return false
     end
 
     local issuer = GetInvokingResource() or GetCurrentResourceName()
-    if proof.src ~= src or proof.gameType ~= gameType or
-        proof.authorization ~= authorization or proof.issuer ~= issuer then
+    if
+        proof.src ~= src
+        or proof.gameType ~= gameType
+        or proof.authorization ~= authorization
+        or proof.issuer ~= issuer
+    then
         return false
     end
 
@@ -390,21 +416,21 @@ function generate.lockpick(cfg)
 end
 
 function validate.lockpick(session, attempt)
-    assert(type(attempt) == "table" and type(attempt.presses) == "table", "malformed lockpick attempt.")
+    assert(type(attempt) == 'table' and type(attempt.presses) == 'table', 'malformed lockpick attempt.')
 
     local solution = session.solution
-    local pressCount = denseArrayLength(attempt.presses, "lockpick presses", #solution.pins, #solution.pins)
-    assert(pressCount == #solution.pins, "lockpick attempt must press every pin exactly once.")
+    local pressCount = denseArrayLength(attempt.presses, 'lockpick presses', #solution.pins, #solution.pins)
+    assert(pressCount == #solution.pins, 'lockpick attempt must press every pin exactly once.')
 
     local floor = Config.minigames.lockpick.minTimePerPin
     local lastElapsed = -floor
 
     for i = 1, pressCount do
         local press = attempt.presses[i]
-        assert(type(press) == "table" and isInteger(press.index), "malformed lockpick press.")
-        assert(press.index == i, "lockpick pins must be pressed in order.")
-        assertElapsed(press.elapsed, session, "lockpick press")
-        assert(press.elapsed >= lastElapsed + floor, "lockpick presses are too close together to be human.")
+        assert(type(press) == 'table' and isInteger(press.index), 'malformed lockpick press.')
+        assert(press.index == i, 'lockpick pins must be pressed in order.')
+        assertElapsed(press.elapsed, session, 'lockpick press')
+        assert(press.elapsed >= lastElapsed + floor, 'lockpick presses are too close together to be human.')
 
         local pin = solution.pins[press.index]
         local position = Kora.minigames.triangleWave(press.elapsed, solution.speed)
@@ -428,9 +454,9 @@ function generate.skillbar(cfg)
 end
 
 function validate.skillbar(session, attempt)
-    assert(type(attempt) == "table", "malformed skillbar attempt.")
-    assertElapsed(attempt.elapsed, session, "skillbar press")
-    assert(attempt.elapsed >= Config.minigames.skillbar.minReactionTime, "skillbar press too fast to be human.")
+    assert(type(attempt) == 'table', 'malformed skillbar attempt.')
+    assertElapsed(attempt.elapsed, session, 'skillbar press')
+    assert(attempt.elapsed >= Config.minigames.skillbar.minReactionTime, 'skillbar press too fast to be human.')
 
     local solution = session.solution
     local position = Kora.minigames.triangleWave(attempt.elapsed, solution.speed)
@@ -438,14 +464,16 @@ function validate.skillbar(session, attempt)
     return position >= solution.zoneStart and position <= solution.zoneEnd
 end
 
-local CIRCUIT_COLORS = { "red", "blue", "green", "yellow", "purple", "orange", "cyan", "pink" }
+local CIRCUIT_COLORS = { 'red', 'blue', 'green', 'yellow', 'purple', 'orange', 'cyan', 'pink' }
 
 function generate.circuit(cfg)
     local count = cfg.nodeCount
-    assert(count <= #CIRCUIT_COLORS, "circuit nodeCount exceeds the available color palette.")
+    assert(count <= #CIRCUIT_COLORS, 'circuit nodeCount exceeds the available color palette.')
 
     local colors = {}
-    for i = 1, count do colors[i] = CIRCUIT_COLORS[i] end
+    for i = 1, count do
+        colors[i] = CIRCUIT_COLORS[i]
+    end
     for i = count, 2, -1 do
         local j = math.random(1, i)
         colors[i], colors[j] = colors[j], colors[i]
@@ -455,11 +483,11 @@ function generate.circuit(cfg)
     local colorByInput, colorByOutput = {}, {}
 
     for i = 1, count do
-        local inputId, outputId = "in" .. i, "out" .. i
+        local inputId, outputId = 'in' .. i, 'out' .. i
         colorByInput[inputId] = colors[i]
         colorByOutput[outputId] = colors[i]
-        nodes[#nodes + 1] = { id = inputId, color = colors[i], side = "input" }
-        nodes[#nodes + 1] = { id = outputId, color = colors[i], side = "output" }
+        nodes[#nodes + 1] = { id = inputId, color = colors[i], side = 'input' }
+        nodes[#nodes + 1] = { id = outputId, color = colors[i], side = 'output' }
     end
 
     local solution = { colorByInput = colorByInput, colorByOutput = colorByOutput, inputCount = count }
@@ -469,12 +497,12 @@ function generate.circuit(cfg)
 end
 
 function validate.circuit(session, attempt)
-    assert(type(attempt) == "table" and type(attempt.connections) == "table", "malformed circuit attempt.")
+    assert(type(attempt) == 'table' and type(attempt.connections) == 'table', 'malformed circuit attempt.')
 
     local solution = session.solution
-    local connectionCount = denseArrayLength(attempt.connections, "circuit connections",
-        solution.inputCount, solution.inputCount)
-    assert(connectionCount == solution.inputCount, "circuit attempt must connect every input exactly once.")
+    local connectionCount =
+        denseArrayLength(attempt.connections, 'circuit connections', solution.inputCount, solution.inputCount)
+    assert(connectionCount == solution.inputCount, 'circuit attempt must connect every input exactly once.')
 
     local floor = Config.minigames.circuit.minTimePerConnection
     local lastElapsed = -floor
@@ -482,14 +510,16 @@ function validate.circuit(session, attempt)
 
     for i = 1, connectionCount do
         local conn = attempt.connections[i]
-        assert(type(conn) == "table" and type(conn.from) == "string" and type(conn.to) == "string",
-            "malformed circuit connection.")
-        boundedString(conn.from, "circuit input id", 16, false)
-        boundedString(conn.to, "circuit output id", 16, false)
-        assertElapsed(conn.elapsed, session, "circuit connection")
-        assert(conn.elapsed >= lastElapsed + floor, "circuit connections are too close together to be human.")
-        assert(not usedInputs[conn.from], "circuit input connected more than once.")
-        assert(not usedOutputs[conn.to], "circuit output connected more than once.")
+        assert(
+            type(conn) == 'table' and type(conn.from) == 'string' and type(conn.to) == 'string',
+            'malformed circuit connection.'
+        )
+        boundedString(conn.from, 'circuit input id', 16, false)
+        boundedString(conn.to, 'circuit output id', 16, false)
+        assertElapsed(conn.elapsed, session, 'circuit connection')
+        assert(conn.elapsed >= lastElapsed + floor, 'circuit connections are too close together to be human.')
+        assert(not usedInputs[conn.from], 'circuit input connected more than once.')
+        assert(not usedOutputs[conn.to], 'circuit output connected more than once.')
 
         usedInputs[conn.from] = true
         usedOutputs[conn.to] = true
@@ -514,18 +544,17 @@ function generate.mash(cfg)
 end
 
 function validate.mash(session, attempt)
-    assert(type(attempt) == "table" and type(attempt.pressTimestamps) == "table", "malformed mash attempt.")
+    assert(type(attempt) == 'table' and type(attempt.pressTimestamps) == 'table', 'malformed mash attempt.')
 
     local solution = session.solution
-    local pressCount = denseArrayLength(attempt.pressTimestamps, "mash press timestamps",
-        solution.requiredPresses, 0)
+    local pressCount = denseArrayLength(attempt.pressTimestamps, 'mash press timestamps', solution.requiredPresses, 0)
     local floor = Config.minigames.mash.minPressInterval
     local last = -floor
 
     for i = 1, pressCount do
         local t = attempt.pressTimestamps[i]
-        assertElapsed(t, session, "mash press")
-        assert(t >= last + floor, "mash presses are too close together to be human.")
+        assertElapsed(t, session, 'mash press')
+        assert(t >= last + floor, 'mash presses are too close together to be human.')
         last = t
     end
 
@@ -544,23 +573,25 @@ function generate.fishing(cfg)
 end
 
 function validate.fishing(session, attempt)
-    assert(type(attempt) == "table" and type(attempt.reels) == "table", "malformed fishing attempt.")
+    assert(type(attempt) == 'table' and type(attempt.reels) == 'table', 'malformed fishing attempt.')
 
     local solution = session.solution
-    local reelCount = denseArrayLength(attempt.reels, "fishing reels", #solution.targets, #solution.targets)
-    assert(reelCount == #solution.targets, "fishing attempt must reel every bite exactly once.")
+    local reelCount = denseArrayLength(attempt.reels, 'fishing reels', #solution.targets, #solution.targets)
+    assert(reelCount == #solution.targets, 'fishing attempt must reel every bite exactly once.')
 
     local floor = Config.minigames.fishing.minReelInterval
     local lastElapsed = -floor
     for i = 1, reelCount do
         local reel = attempt.reels[i]
-        assert(type(reel) == "table" and isInteger(reel.index), "malformed fishing reel.")
-        assert(reel.index == i, "fishing bites must be reeled in order.")
-        assertElapsed(reel.elapsed, session, "fishing reel")
-        assert(reel.elapsed >= lastElapsed + floor, "fishing reels are too close together to be human.")
+        assert(type(reel) == 'table' and isInteger(reel.index), 'malformed fishing reel.')
+        assert(reel.index == i, 'fishing bites must be reeled in order.')
+        assertElapsed(reel.elapsed, session, 'fishing reel')
+        assert(reel.elapsed >= lastElapsed + floor, 'fishing reels are too close together to be human.')
 
         local position = Kora.minigames.triangleWave(reel.elapsed, solution.speed)
-        if math.abs(position - solution.targets[i]) > solution.zoneSize / 2 then return false end
+        if math.abs(position - solution.targets[i]) > solution.zoneSize / 2 then
+            return false
+        end
         lastElapsed = reel.elapsed
     end
 
@@ -570,12 +601,14 @@ end
 function generate.pinpad(cfg)
     local digits = {}
     if cfg.numbers ~= nil then
-        for ch in tostring(cfg.numbers):gmatch("%d") do
+        for ch in tostring(cfg.numbers):gmatch('%d') do
             digits[#digits + 1] = tonumber(ch)
         end
     end
     if #digits == 0 then
-        for i = 1, cfg.digits do digits[i] = math.random(0, 9) end
+        for i = 1, cfg.digits do
+            digits[i] = math.random(0, 9)
+        end
     end
 
     local solution = { digits = digits }
@@ -585,11 +618,11 @@ function generate.pinpad(cfg)
 end
 
 function validate.pinpad(session, attempt)
-    assert(type(attempt) == "table" and type(attempt.digits) == "table", "malformed pinpad attempt.")
+    assert(type(attempt) == 'table' and type(attempt.digits) == 'table', 'malformed pinpad attempt.')
 
     local solution = session.solution
-    local digitCount = denseArrayLength(attempt.digits, "pinpad digits", #solution.digits, #solution.digits)
-    assert(digitCount == #solution.digits, "pinpad attempt must submit every digit exactly once.")
+    local digitCount = denseArrayLength(attempt.digits, 'pinpad digits', #solution.digits, #solution.digits)
+    assert(digitCount == #solution.digits, 'pinpad attempt must submit every digit exactly once.')
 
     local floor = Config.minigames.pinpad.minTimePerDigit
     local lastElapsed = -floor
@@ -597,13 +630,17 @@ function validate.pinpad(session, attempt)
 
     for i = 1, digitCount do
         local entry = attempt.digits[i]
-        assert(type(entry) == "table" and isInteger(entry.value) and entry.value >= 0 and entry.value <= 9,
-            "malformed pinpad digit.")
-        assertElapsed(entry.elapsed, session, "pinpad digit")
-        assert(entry.elapsed >= lastElapsed + floor, "pinpad digits are too close together to be human.")
+        assert(
+            type(entry) == 'table' and isInteger(entry.value) and entry.value >= 0 and entry.value <= 9,
+            'malformed pinpad digit.'
+        )
+        assertElapsed(entry.elapsed, session, 'pinpad digit')
+        assert(entry.elapsed >= lastElapsed + floor, 'pinpad digits are too close together to be human.')
         lastElapsed = entry.elapsed
 
-        if entry.value ~= solution.digits[i] then allMatch = false end
+        if entry.value ~= solution.digits[i] then
+            allMatch = false
+        end
     end
 
     return allMatch
@@ -617,17 +654,18 @@ function generate.quiz(cfg)
     end
 
     local solution = { questions = cfg.questions, correctRequired = cfg.correctRequired }
-    local public = { questions = publicQuestions, correctRequired = cfg.correctRequired, timePerQuestion = cfg.timePerQuestion }
+    local public =
+        { questions = publicQuestions, correctRequired = cfg.correctRequired, timePerQuestion = cfg.timePerQuestion }
 
     return solution, public
 end
 
 function validate.quiz(session, attempt)
-    assert(type(attempt) == "table" and type(attempt.answers) == "table", "malformed quiz attempt.")
+    assert(type(attempt) == 'table' and type(attempt.answers) == 'table', 'malformed quiz attempt.')
 
     local solution = session.solution
-    local answerCount = denseArrayLength(attempt.answers, "quiz answers", #solution.questions, #solution.questions)
-    assert(answerCount == #solution.questions, "quiz attempt must answer every question exactly once.")
+    local answerCount = denseArrayLength(attempt.answers, 'quiz answers', #solution.questions, #solution.questions)
+    assert(answerCount == #solution.questions, 'quiz attempt must answer every question exactly once.')
 
     local floor = Config.minigames.quiz.minTimePerAnswer
     local lastElapsed = -floor
@@ -635,13 +673,15 @@ function validate.quiz(session, attempt)
 
     for i = 1, answerCount do
         local entry = attempt.answers[i]
-        assert(type(entry) == "table" and type(entry.choice) == "string", "malformed quiz answer.")
-        boundedString(entry.choice, "quiz answer choice", Config.minigames.inputLimits.quizOptionBytes, true)
-        assertElapsed(entry.elapsed, session, "quiz answer")
-        assert(entry.elapsed >= lastElapsed + floor, "quiz answers are too close together to be human.")
+        assert(type(entry) == 'table' and type(entry.choice) == 'string', 'malformed quiz answer.')
+        boundedString(entry.choice, 'quiz answer choice', Config.minigames.inputLimits.quizOptionBytes, true)
+        assertElapsed(entry.elapsed, session, 'quiz answer')
+        assert(entry.elapsed >= lastElapsed + floor, 'quiz answers are too close together to be human.')
         lastElapsed = entry.elapsed
 
-        if entry.choice == solution.questions[i].answer then correct = correct + 1 end
+        if entry.choice == solution.questions[i].answer then
+            correct = correct + 1
+        end
     end
 
     return correct >= solution.correctRequired
@@ -655,23 +695,26 @@ function generate.wordguess(cfg)
 end
 
 function validate.wordguess(session, attempt)
-    assert(type(attempt) == "table" and type(attempt.guesses) == "table", "malformed wordguess attempt.")
+    assert(type(attempt) == 'table' and type(attempt.guesses) == 'table', 'malformed wordguess attempt.')
 
     local solution = session.solution
-    local guessCount = denseArrayLength(attempt.guesses, "wordguess guesses", 26, 0)
+    local guessCount = denseArrayLength(attempt.guesses, 'wordguess guesses', 26, 0)
     local floor = Config.minigames.wordguess.minTimePerGuess
     local lastElapsed = -floor
     local wrong = {}
     local found = {}
-    for i = 1, #solution.word do found[i] = false end
+    for i = 1, #solution.word do
+        found[i] = false
+    end
 
     for i = 1, guessCount do
         local g = attempt.guesses[i]
-        assert(type(g) == "table" and type(g.letter) == "string" and #g.letter == 1 and
-            g.letter:match("^[A-Za-z]$") ~= nil,
-            "malformed wordguess letter.")
-        assertElapsed(g.elapsed, session, "wordguess letter")
-        assert(g.elapsed >= lastElapsed + floor, "wordguess letters are too close together to be human.")
+        assert(
+            type(g) == 'table' and type(g.letter) == 'string' and #g.letter == 1 and g.letter:match('^[A-Za-z]$') ~= nil,
+            'malformed wordguess letter.'
+        )
+        assertElapsed(g.elapsed, session, 'wordguess letter')
+        assert(g.elapsed >= lastElapsed + floor, 'wordguess letters are too close together to be human.')
         lastElapsed = g.elapsed
 
         local letter = g.letter:lower()
@@ -682,15 +725,23 @@ function validate.wordguess(session, attempt)
                 hitAny = true
             end
         end
-        if not hitAny then wrong[letter] = true end
+        if not hitAny then
+            wrong[letter] = true
+        end
     end
 
     local wrongCount = 0
-    for _ in pairs(wrong) do wrongCount = wrongCount + 1 end
-    if wrongCount > solution.guesses then return false end
+    for _ in pairs(wrong) do
+        wrongCount = wrongCount + 1
+    end
+    if wrongCount > solution.guesses then
+        return false
+    end
 
     for i = 1, #solution.word do
-        if not found[i] then return false end
+        if not found[i] then
+            return false
+        end
     end
 
     return true
@@ -698,7 +749,9 @@ end
 
 function generate.wordscramble(cfg)
     local letters = {}
-    for i = 1, #cfg.word do letters[i] = cfg.word:sub(i, i) end
+    for i = 1, #cfg.word do
+        letters[i] = cfg.word:sub(i, i)
+    end
     for i = #letters, 2, -1 do
         local j = math.random(1, i)
         letters[i], letters[j] = letters[j], letters[i]
@@ -711,20 +764,24 @@ function generate.wordscramble(cfg)
 end
 
 function validate.wordscramble(session, attempt)
-    assert(type(attempt) == "table" and type(attempt.guess) == "string",
-        "malformed wordscramble attempt.")
-    boundedString(attempt.guess, "wordscramble guess", Config.minigames.inputLimits.wordScrambleBytes, true)
-    assertElapsed(attempt.elapsed, session, "wordscramble submit")
-    assert(attempt.elapsed >= Config.minigames.wordscramble.minSubmitTime, "wordscramble submitted too fast to be human.")
+    assert(type(attempt) == 'table' and type(attempt.guess) == 'string', 'malformed wordscramble attempt.')
+    boundedString(attempt.guess, 'wordscramble guess', Config.minigames.inputLimits.wordScrambleBytes, true)
+    assertElapsed(attempt.elapsed, session, 'wordscramble submit')
+    assert(
+        attempt.elapsed >= Config.minigames.wordscramble.minSubmitTime,
+        'wordscramble submitted too fast to be human.'
+    )
 
     return attempt.guess:lower() == session.solution.word
 end
 
-local ARROW_KEYS = { "up", "down", "left", "right" }
+local ARROW_KEYS = { 'up', 'down', 'left', 'right' }
 
 function generate.keys(cfg)
     local pattern = {}
-    for i = 1, cfg.amount do pattern[i] = ARROW_KEYS[math.random(1, #ARROW_KEYS)] end
+    for i = 1, cfg.amount do
+        pattern[i] = ARROW_KEYS[math.random(1, #ARROW_KEYS)]
+    end
 
     local solution = { pattern = pattern }
     local public = { pattern = pattern }
@@ -733,10 +790,10 @@ function generate.keys(cfg)
 end
 
 function validate.keys(session, attempt)
-    assert(type(attempt) == "table" and type(attempt.presses) == "table", "malformed keys attempt.")
+    assert(type(attempt) == 'table' and type(attempt.presses) == 'table', 'malformed keys attempt.')
 
     local solution = session.solution
-    denseArrayLength(attempt.presses, "keys presses", #solution.pattern, 0)
+    denseArrayLength(attempt.presses, 'keys presses', #solution.pattern, 0)
     local floor = Config.minigames.keys.minTimePerPress
     local lastElapsed = -floor
     local faults = 0
@@ -744,21 +801,28 @@ function validate.keys(session, attempt)
     for i = 1, #solution.pattern do
         local key = solution.pattern[i]
         local press = attempt.presses[i]
-        if type(press) ~= "table" or type(press.key) ~= "string" or
-            #press.key == 0 or #press.key > 5 or not isFiniteNumber(press.elapsed) then
+        if
+            type(press) ~= 'table'
+            or type(press.key) ~= 'string'
+            or #press.key == 0
+            or #press.key > 5
+            or not isFiniteNumber(press.elapsed)
+        then
             faults = faults + 1
         else
-            assertElapsed(press.elapsed, session, "keys press")
-            assert(press.elapsed >= lastElapsed + floor, "keys presses are too close together to be human.")
+            assertElapsed(press.elapsed, session, 'keys press')
+            assert(press.elapsed >= lastElapsed + floor, 'keys presses are too close together to be human.')
             lastElapsed = press.elapsed
-            if press.key ~= key then faults = faults + 1 end
+            if press.key ~= key then
+                faults = faults + 1
+            end
         end
     end
 
     return true, faults
 end
 
-local HEX_CHARS = "0123456789ABCDEF"
+local HEX_CHARS = '0123456789ABCDEF'
 
 local function randomHex(length)
     local chars = {}
@@ -779,39 +843,50 @@ function generate.hacking(cfg)
 end
 
 function validate.hacking(session, attempt)
-    assert(type(attempt) == "table" and type(attempt.submitted) == "string",
-        "malformed hacking attempt.")
-    boundedString(attempt.submitted, "hacking submission", 10, true)
-    assertElapsed(attempt.elapsed, session, "hacking submit")
-    assert(attempt.elapsed >= Config.minigames.hacking.minTimePerFind, "hacking submitted too fast to be human.")
+    assert(type(attempt) == 'table' and type(attempt.submitted) == 'string', 'malformed hacking attempt.')
+    boundedString(attempt.submitted, 'hacking submission', 10, true)
+    assertElapsed(attempt.elapsed, session, 'hacking submit')
+    assert(attempt.elapsed >= Config.minigames.hacking.minTimePerFind, 'hacking submitted too fast to be human.')
 
     return attempt.submitted == session.solution.code
 end
 
 endSession = function(session)
-    if session.ended then return end
+    if session.ended then
+        return
+    end
     session.ended = true
 
     sessions[session.id] = nil
-    if session.authorization then authorizedSessionOwnership.untrack(session.id) end
+    if session.authorization then
+        authorizedSessionOwnership.untrack(session.id)
+    end
 
     local count = sessionCountBySrc[session.src]
     if count then
         sessionCountBySrc[session.src] = count - 1
-        if sessionCountBySrc[session.src] <= 0 then sessionCountBySrc[session.src] = nil end
+        if sessionCountBySrc[session.src] <= 0 then
+            sessionCountBySrc[session.src] = nil
+        end
     end
 end
 
-AddEventHandler("playerDropped", function()
+AddEventHandler('playerDropped', function()
     local src = source
     for _, session in pairs(sessions) do
-        if session.src == src then endSession(session) end
+        if session.src == src then
+            endSession(session)
+        end
     end
     for token, authorization in pairs(authorizations) do
-        if authorization.src == src then removeAuthorization(token) end
+        if authorization.src == src then
+            removeAuthorization(token)
+        end
     end
     for token, proof in pairs(proofs) do
-        if proof.src == src then removeProof(token) end
+        if proof.src == src then
+            removeProof(token)
+        end
     end
 end)
 
@@ -820,7 +895,9 @@ local function hasExpiringState()
 end
 
 ensureExpirySweep = function()
-    if expirySweepRunning then return end
+    if expirySweepRunning then
+        return
+    end
     expirySweepRunning = true
 
     CreateThread(function()
@@ -829,16 +906,24 @@ ensureExpirySweep = function()
 
             local now = GetGameTimer()
             for _, session in pairs(sessions) do
-                if now > session.expiresAt then endSession(session) end
+                if now > session.expiresAt then
+                    endSession(session)
+                end
             end
             for token, authorization in pairs(authorizations) do
-                if now > authorization.expiresAt then removeAuthorization(token) end
+                if now > authorization.expiresAt then
+                    removeAuthorization(token)
+                end
             end
             for token, proof in pairs(proofs) do
-                if now > proof.expiresAt then removeProof(token) end
+                if now > proof.expiresAt then
+                    removeProof(token)
+                end
             end
 
-            if not hasExpiringState() then break end
+            if not hasExpiringState() then
+                break
+            end
         end
 
         expirySweepRunning = false
@@ -849,12 +934,14 @@ local function registerWithLegacyAlias(name, handler, options)
     Kora.callback.register(name, handler, options)
 end
 
-registerWithLegacyAlias("kora_lib:minigames:start", function(src, gameType, opts, authorizationToken)
-    assert(type(gameType) == "string" and Kora.minigames.GAME_TYPES[gameType], "invalid minigame type.")
+registerWithLegacyAlias('kora_lib:minigames:start', function(src, gameType, opts, authorizationToken)
+    assert(type(gameType) == 'string' and Kora.minigames.GAME_TYPES[gameType], 'invalid minigame type.')
 
     local current = GetGameTimer()
     for _, session in pairs(sessions) do
-        if session.src == src and current > session.expiresAt then endSession(session) end
+        if session.src == src and current > session.expiresAt then
+            endSession(session)
+        end
     end
     local activeCount = sessionCountBySrc[src] or 0
     if activeCount >= Config.minigames.maxConcurrentPerPlayer then
@@ -871,11 +958,13 @@ registerWithLegacyAlias("kora_lib:minigames:start", function(src, gameType, opts
             removeAuthorization(authorizationToken)
             error(KoraLang('Modules.Minigames.auth_expired'))
         end
-        assert(authorization.src == src and authorization.gameType == gameType,
-            KoraLang('Modules.Minigames.auth_mismatch'))
+        assert(
+            authorization.src == src and authorization.gameType == gameType,
+            KoraLang('Modules.Minigames.auth_mismatch')
+        )
         cfg = authorization.cfg
     else
-        assert(opts == nil or type(opts) == "table", "minigame opts must be a table.")
+        assert(opts == nil or type(opts) == 'table', 'minigame opts must be a table.')
         cfg = resolveConfig[gameType](opts)
     end
 
@@ -885,10 +974,13 @@ registerWithLegacyAlias("kora_lib:minigames:start", function(src, gameType, opts
     local sessionId = nextSessionId
     ensureExpirySweep()
     local now = GetGameTimer()
-    local overallExpiresAt = now + Config.minigames.sessionTTL
+    local overallExpiresAt = now
+        + Config.minigames.sessionTTL
         + (cfg.timeLimit + Config.minigames.roundTimeoutBuffer) * cfg.attempts
 
-    if authorization then removeAuthorization(authorizationToken) end
+    if authorization then
+        removeAuthorization(authorizationToken)
+    end
 
     sessions[sessionId] = {
         id = sessionId,
@@ -907,12 +999,14 @@ registerWithLegacyAlias("kora_lib:minigames:start", function(src, gameType, opts
         ended = false,
     }
     sessionCountBySrc[src] = activeCount + 1
-    if authorization then authorizedSessionOwnership.track(authorization.issuer, sessionId) end
+    if authorization then
+        authorizedSessionOwnership.track(authorization.issuer, sessionId)
+    end
 
     return { sessionId = sessionId, attempt = 1, attempts = cfg.attempts, timeLimit = cfg.timeLimit, public = public }
 end, { rateLimit = Config.minigames.callbackRateLimits.start })
 
-registerWithLegacyAlias("kora_lib:minigames:submit", function(src, sessionId, attempt)
+registerWithLegacyAlias('kora_lib:minigames:submit', function(src, sessionId, attempt)
     if not isInteger(sessionId) or sessionId < 1 then
         error(KoraLang('Modules.Minigames.no_active_session'))
     end
@@ -959,11 +1053,15 @@ registerWithLegacyAlias("kora_lib:minigames:submit", function(src, sessionId, at
     }
 end, { rateLimit = Config.minigames.callbackRateLimits.submit })
 
-registerWithLegacyAlias("kora_lib:minigames:cancel", function(src, sessionId)
-    if not isInteger(sessionId) or sessionId < 1 then return false end
+registerWithLegacyAlias('kora_lib:minigames:cancel', function(src, sessionId)
+    if not isInteger(sessionId) or sessionId < 1 then
+        return false
+    end
 
     local session = sessions[sessionId]
-    if session == nil or session.src ~= src then return false end
+    if session == nil or session.src ~= src then
+        return false
+    end
     endSession(session)
     return true
 end, { rateLimit = Config.minigames.callbackRateLimits.cancel })

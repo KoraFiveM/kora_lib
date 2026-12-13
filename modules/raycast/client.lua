@@ -1,10 +1,16 @@
 local function toVec3(v)
-    assert(v and Kora.util.isFiniteNumber(v.x) and Kora.util.isFiniteNumber(v.y) and Kora.util.isFiniteNumber(v.z), KoraLang('Modules.Raycast.validation_coordinates_must_have_finite_x_y_and_z_value'))
+    assert(
+        v and Kora.util.isFiniteNumber(v.x) and Kora.util.isFiniteNumber(v.y) and Kora.util.isFiniteNumber(v.z),
+        KoraLang('Modules.Raycast.validation_coordinates_must_have_finite_x_y_and_z_value')
+    )
     return { x = v.x, y = v.y, z = v.z }
 end
 
 local function assertDistance(maxDistance)
-    assert(Kora.util.isFiniteNumber(maxDistance) and maxDistance > 0, KoraLang('Modules.Raycast.validation_raycast_maxdistance_must_be_a_positive_finit'))
+    assert(
+        Kora.util.isFiniteNumber(maxDistance) and maxDistance > 0,
+        KoraLang('Modules.Raycast.validation_raycast_maxdistance_must_be_a_positive_finit')
+    )
 end
 
 local function assertInteger(value, name)
@@ -36,12 +42,16 @@ local function awaitShapeTest(rayHandle, onPendingFrame)
     local status, hit, hitCoords, surfaceNormal, entityHit = GetShapeTestResult(rayHandle)
 
     while status == 1 and GetGameTimer() < deadline do
-        if onPendingFrame then onPendingFrame() end
+        if onPendingFrame then
+            onPendingFrame()
+        end
         Wait(0)
         status, hit, hitCoords, surfaceNormal, entityHit = GetShapeTestResult(rayHandle)
     end
 
-    if status ~= 2 or hit == 0 then return false, nil, nil, nil end
+    if status ~= 2 or hit == 0 then
+        return false, nil, nil, nil
+    end
     return true, toVec3(hitCoords), entityHit, toVec3(surfaceNormal)
 end
 
@@ -78,13 +88,27 @@ end
 function Kora.raycast.start(startCoords, endCoords, flags, ignoreEntity)
     startCoords = toVec3(startCoords)
     endCoords = toVec3(endCoords)
-    if flags == nil then flags = -1 else assertInteger(flags, KoraLang('Modules.Raycast.validation_raycast_flags')) end
-    if ignoreEntity == nil then ignoreEntity = PlayerPedId() else assertInteger(ignoreEntity, "Ignored entity") end
+    if flags == nil then
+        flags = -1
+    else
+        assertInteger(flags, KoraLang('Modules.Raycast.validation_raycast_flags'))
+    end
+    if ignoreEntity == nil then
+        ignoreEntity = PlayerPedId()
+    else
+        assertInteger(ignoreEntity, 'Ignored entity')
+    end
 
     return StartShapeTestRay(
-        startCoords.x, startCoords.y, startCoords.z,
-        endCoords.x, endCoords.y, endCoords.z,
-        flags, ignoreEntity, 0
+        startCoords.x,
+        startCoords.y,
+        startCoords.z,
+        endCoords.x,
+        endCoords.y,
+        endCoords.z,
+        flags,
+        ignoreEntity,
+        0
     )
 end
 
@@ -97,7 +121,12 @@ function Kora.raycast.startFromCamera(maxDistance, flags, ignoreEntity)
     assertDistance(maxDistance)
     local camCoord = toVec3(GetGameplayCamCoord())
 
-    return Kora.raycast.start(camCoord, camDestination(camCoord, GetGameplayCamRot(2), maxDistance), flags, ignoreEntity)
+    return Kora.raycast.start(
+        camCoord,
+        camDestination(camCoord, GetGameplayCamRot(2), maxDistance),
+        flags,
+        ignoreEntity
+    )
 end
 
 ---Blocks (a frame at a time, up to one second) until a started ray settles, then reports it in the `fromCoords` shape.
@@ -107,7 +136,7 @@ end
 ---@return number? entityHit
 ---@return table? surfaceNormal
 function Kora.raycast.await(rayHandle)
-    assertInteger(rayHandle, "Raycast handle")
+    assertInteger(rayHandle, 'Raycast handle')
     return awaitShapeTest(rayHandle)
 end
 
@@ -119,10 +148,14 @@ end
 ---@return number? entityHit
 ---@return table? surfaceNormal
 function Kora.raycast.poll(rayHandle)
-    assertInteger(rayHandle, "Raycast handle")
+    assertInteger(rayHandle, 'Raycast handle')
     local status, hit, hitCoords, surfaceNormal, entityHit = GetShapeTestResult(rayHandle)
-    if status == 1 then return false, false, nil, nil, nil end
-    if status ~= 2 or hit == 0 then return true, false, nil, nil, nil end
+    if status == 1 then
+        return false, false, nil, nil, nil
+    end
+    if status ~= 2 or hit == 0 then
+        return true, false, nil, nil, nil
+    end
 
     return true, true, toVec3(hitCoords), entityHit, toVec3(surfaceNormal)
 end
@@ -149,19 +182,26 @@ end
 ---@return number? entityHit Entity handle the ray struck, only present when hit is true
 ---@return table? surfaceNormal {x, y, z} table, only present when hit is true
 function Kora.raycast.fromCam(cam, maxDistance, flags, ignoreEntity)
-    assertInteger(cam, "Scripted camera handle")
+    assertInteger(cam, 'Scripted camera handle')
     assertDistance(maxDistance)
     local camCoord = toVec3(GetCamCoord(cam))
 
-    return Kora.raycast.fromCoords(camCoord, camDestination(camCoord, GetCamRot(cam, 2), maxDistance), flags, ignoreEntity)
+    return Kora.raycast.fromCoords(
+        camCoord,
+        camDestination(camCoord, GetCamRot(cam, 2), maxDistance),
+        flags,
+        ignoreEntity
+    )
 end
 
 local function roundToTwoPlaces(value)
-    return tonumber(("%.2f"):format(value))
+    return tonumber(('%.2f'):format(value))
 end
 
 local function removeEntity(ent)
-    if not ent then return end
+    if not ent then
+        return
+    end
 
     pcall(Kora.entities.remove, ent)
 
@@ -172,12 +212,20 @@ local function removeEntity(ent)
 end
 
 local function releaseCoordGrabber(state)
-    if state.released then return end
+    if state.released then
+        return
+    end
     state.released = true
 
-    if activeCoordGrabber == state then activeCoordGrabber = nil end
-    if state.controlLease then pcall(Kora.compat.releaseControlLease, state.controlLease, state.owner) end
-    if state.textui then pcall(Kora.textui.hide, state.textui) end
+    if activeCoordGrabber == state then
+        activeCoordGrabber = nil
+    end
+    if state.controlLease then
+        pcall(Kora.compat.releaseControlLease, state.controlLease, state.owner)
+    end
+    if state.textui then
+        pcall(Kora.textui.hide, state.textui)
+    end
 
     removeEntity(state.entity)
     state.entity = nil
@@ -190,7 +238,9 @@ local function coordGrabberResult(coords, heading, model)
         z = roundToTwoPlaces(coords.z),
     }
 
-    if model then resultCoords.w = roundToTwoPlaces(heading) end
+    if model then
+        resultCoords.w = roundToTwoPlaces(heading)
+    end
 
     return {
         coords = resultCoords,
@@ -199,10 +249,32 @@ local function coordGrabberResult(coords, heading, model)
 end
 
 local function drawCoordMarker(coords)
-    DrawMarker(28, coords.x, coords.y, coords.z,
-        0.0, 0.0, 0.0, 0.0, 180.0, 0.0,
-        0.1, 0.1, 0.1, 255, 255, 255, 255,
-        false, true, 2, false, false, false, false)
+    DrawMarker(
+        28,
+        coords.x,
+        coords.y,
+        coords.z,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        180.0,
+        0.0,
+        0.1,
+        0.1,
+        0.1,
+        255,
+        255,
+        255,
+        255,
+        false,
+        true,
+        2,
+        false,
+        false,
+        false,
+        false
+    )
 end
 
 local function runCoordGrabber(state)
@@ -210,20 +282,26 @@ local function runCoordGrabber(state)
     local prompt = state.model and KoraLang('Modules.Raycast.rotate_confirm_cancel')
         or KoraLang('Modules.Raycast.confirm_cancel')
     state.textui = Kora.textui.show(KoraLang('Modules.Raycast.height_hint') .. '  ·  ' .. prompt, {
-        icon = state.model and "Box" or "Crosshair",
+        icon = state.model and 'Box' or 'Crosshair',
     }, state.owner)
 
     local heightSteps = 0
     local function readHeightInput()
-        if IsDisabledControlJustPressed(0, COORD_GRABBER_UP) then heightSteps = heightSteps + 1 end
-        if IsDisabledControlJustPressed(0, COORD_GRABBER_DOWN) then heightSteps = heightSteps - 1 end
+        if IsDisabledControlJustPressed(0, COORD_GRABBER_UP) then
+            heightSteps = heightSteps + 1
+        end
+        if IsDisabledControlJustPressed(0, COORD_GRABBER_DOWN) then
+            heightSteps = heightSteps - 1
+        end
     end
 
     while activeCoordGrabber == state do
         local ray = Kora.raycast.startFromCamera(state.maxDistance, state.flags, state.entity or state.playerPed)
         -- A ray can take several frames to settle. Read tap input on those frames too.
         local hit, coords = awaitShapeTest(ray, readHeightInput)
-        if activeCoordGrabber ~= state then return nil end
+        if activeCoordGrabber ~= state then
+            return nil
+        end
         readHeightInput()
 
         if hit and coords then
@@ -231,7 +309,7 @@ local function runCoordGrabber(state)
             if state.model then
                 if not state.entity then
                     local ent, createErr = Kora.entities.create(state.model, coords, {
-                        preset = "static",
+                        preset = 'static',
                         heading = state.heading,
                     })
                     assert(ent, createErr or KoraLang('Modules.Raycast.preview_failed'))
@@ -272,19 +350,36 @@ end
 ---@param data? { type?: 'object', object?: string|number, heading?: number, maxDistance?: number, flags?: number }
 ---@return { coords: { x: number, y: number, z: number, w?: number }, object: string|number|false }? result
 function Kora.raycast.getCoords(data)
-    if data == nil then data = {} end
+    if data == nil then
+        data = {}
+    end
     assert(type(data) == 'table', KoraLang('Modules.Raycast.options_invalid'))
-    assert(data.type == nil or data.type == "object", KoraLang('Modules.Raycast.validation_coordinate_grabber_type_must_be_object_when'))
-    assert(data.type ~= "object" or type(data.object) == "string" or Kora.util.isInteger(data.object), KoraLang('Modules.Raycast.validation_coordinate_grabber_object_must_be_a_model_na'))
-    assert(data.heading == nil or Kora.util.isFiniteNumber(data.heading), KoraLang('Modules.Raycast.validation_coordinate_grabber_heading_must_be_a_finite'))
-    assert(data.maxDistance == nil or Kora.util.isFiniteNumber(data.maxDistance) and data.maxDistance > 0, KoraLang('Modules.Raycast.validation_coordinate_grabber_maxdistance_must_be_a_pos'))
-    assert(data.flags == nil or Kora.util.isInteger(data.flags), KoraLang('Modules.Raycast.validation_coordinate_grabber_flags_must_be_a_finite_in'))
+    assert(
+        data.type == nil or data.type == 'object',
+        KoraLang('Modules.Raycast.validation_coordinate_grabber_type_must_be_object_when')
+    )
+    assert(
+        data.type ~= 'object' or type(data.object) == 'string' or Kora.util.isInteger(data.object),
+        KoraLang('Modules.Raycast.validation_coordinate_grabber_object_must_be_a_model_na')
+    )
+    assert(
+        data.heading == nil or Kora.util.isFiniteNumber(data.heading),
+        KoraLang('Modules.Raycast.validation_coordinate_grabber_heading_must_be_a_finite')
+    )
+    assert(
+        data.maxDistance == nil or Kora.util.isFiniteNumber(data.maxDistance) and data.maxDistance > 0,
+        KoraLang('Modules.Raycast.validation_coordinate_grabber_maxdistance_must_be_a_pos')
+    )
+    assert(
+        data.flags == nil or Kora.util.isInteger(data.flags),
+        KoraLang('Modules.Raycast.validation_coordinate_grabber_flags_must_be_a_finite_in')
+    )
     assert(not activeCoordGrabber, KoraLang('Modules.Raycast.validation_a_coordinate_grabber_is_already_active'))
 
     local state = {
         owner = GetInvokingResource() or GetCurrentResourceName(),
         playerPed = PlayerPedId(),
-        model = data.type == "object" and data.object or nil,
+        model = data.type == 'object' and data.object or nil,
         heading = (data.heading or 180.0) % 360.0,
         maxDistance = data.maxDistance or COORD_GRABBER_DISTANCE,
         flags = data.flags,
@@ -293,11 +388,13 @@ function Kora.raycast.getCoords(data)
 
     local ok, result = pcall(runCoordGrabber, state)
     releaseCoordGrabber(state)
-    if not ok then error(result, 0) end
+    if not ok then
+        error(result, 0)
+    end
     return result
 end
 
-AddEventHandler("onClientResourceStop", function(resourceName)
+AddEventHandler('onClientResourceStop', function(resourceName)
     local state = activeCoordGrabber
     if state and (resourceName == state.owner or resourceName == GetCurrentResourceName()) then
         releaseCoordGrabber(state)
