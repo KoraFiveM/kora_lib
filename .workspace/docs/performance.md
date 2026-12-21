@@ -17,11 +17,11 @@ stateless helpers lazily, while kora_lib keeps shared registries and active
 handles in one place. This avoids copying implementations and avoids a
 separate scheduler in every resource.
 
-The `ox_lib` and `PolyZone` compatibility resources are optional. They are
-not started by the default server configuration. Install and ensure one only
-when an unchanged legacy manifest imports it; new code should use kora_lib
-directly. See [legacy compatibility](./legacy-compat.md) and
-the [ox_lib migration guide](./migration/ox-lib.md).
+The `PolyZone` compatibility layer is optional and costs nothing until a
+legacy manifest imports it; new code should use kora_lib directly. kora_lib
+does not host ox_lib: resources that need it run against the real `ox_lib`
+resource. See [legacy compatibility](./legacy-compat.md) and
+[ox_lib](./migration/ox-lib.md).
 
 ## Pick the cheapest fit
 

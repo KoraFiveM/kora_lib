@@ -21,18 +21,12 @@ provide 'qb-minigames'
 -- existing resources can migrate without a second, permanently-rendering NUI
 -- resource. The legacy export identities are registered by the module itself.
 provide 'screenshot-basic'
--- kora_lib answers to the names ox_lib and PolyZone. FXServer resolves `@name/file` includes and
--- `dependency` lines through `provide` (reading the same relative path here), so legacy manifests are
--- used unmodified: `@ox_lib/init.lua` loads this resource's init.lua, which sees the name it was
--- included under and loads the hosted ox_lib loader; `@PolyZone/<file>.lua` loads the root forwarders
--- (client.lua, BoxZone.lua, ...) that run compat/PolyZone/. No manifest is read or written, and no
--- filesystem grant is needed. The ox_lib exports are registered by compat/ox_lib/host.lua; a real
--- resource named ox_lib is refused by server/ox_guard.lua.
-provide 'ox_lib'
+-- kora_lib answers to the name PolyZone. FXServer resolves `@name/file` includes and `dependency`
+-- lines through `provide` (reading the same relative path here), so legacy manifests are used
+-- unmodified: `@PolyZone/<file>.lua` loads the root forwarders (client.lua, BoxZone.lua, ...) that
+-- run compat/PolyZone/. No manifest is read or written, and no filesystem grant is needed.
+-- kora_lib does not host ox_lib: resources that use it run against the real ox_lib resource.
 provide 'PolyZone'
--- The name ox_lib reports this resource's `version`, so lib.checkDependency('ox_lib', ...) compares
--- against the ox_lib surface kora_lib hosts instead (keep in step with compat/ox_lib/fxmanifest.lua).
-ox_lib_version '3.39.0'
 
 -- Consumers pull the Kora proxy in with: shared_script '@kora_lib/init.lua'
 -- It must be listed here so the client can fetch it.
@@ -68,12 +62,6 @@ files {
     'locales/*.json',
     'locales/en.lua',
     'locales/*.lua',
-    'compat/ox_lib/init.lua',
-    'compat/ox_lib/resource/settings.lua',
-    'compat/ox_lib/resource/**/*.lua',
-    'compat/ox_lib/imports/**/*.lua',
-    'compat/ox_lib/locales/*.json',
-    'compat/ox_lib/modules/**/*.lua',
     -- Run in the including resource's VM, so FiveM must serve them to clients: the qb-core
     -- forwarders (loaded by kora_core's files at the '@qb-core/...' paths), the PolyZone files and
     -- their root forwarders ('@PolyZone/<file>.lua' through provide 'PolyZone'). Manifests patched
@@ -126,7 +114,6 @@ shared_scripts {
     'modules/loops/shared.lua',
     'modules/minigames/shared.lua',
     'modules/notify/shared.lua',
-    'modules/ox/shared.lua',
     'modules/prints/shared.lua',
     'modules/qa/shared.lua',
     'modules/random/shared.lua',
@@ -176,7 +163,6 @@ client_scripts {
     'modules/minigames/client.lua',
     'modules/notify/client.lua',
     'modules/nui/client.lua',
-    'modules/ox/client.lua',
     'modules/placement/client.lua',
     'modules/progressbar/client.lua',
     'modules/qa/client.lua',
@@ -208,12 +194,10 @@ client_scripts {
     -- Optional FFT hooks: returns immediately unless fft_kora_hooks is true. Must
     -- precede finalise.lua so the exported Kora.nui.send carries its observer.
     'client/fft_hooks.lua',
-    'compat/ox_lib/host.lua',
     'build/finalise.lua'
 }
 
 server_scripts {
-    'server/ox_guard.lua',
     'server/config.lua',
     'local/resources/server.lua',
     'local/callback/server.lua',
@@ -232,7 +216,6 @@ server_scripts {
     'modules/lookup/server.lua',
     'modules/minigames/server.lua',
     'modules/notify/server.lua',
-    'modules/ox/server.lua',
     'modules/permissions/server.lua',
     'modules/qa/server.lua',
     'modules/screenshot/server.lua',
@@ -242,7 +225,6 @@ server_scripts {
     'modules/versioncheck/server.lua',
     'modules/world/server.lua',
     'modules/config/editor_server.lua',
-    'compat/ox_lib/host.lua',
     'compat/PolyZone/relay.lua',
     'build/finalise.lua'
 }
