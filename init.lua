@@ -256,23 +256,10 @@ AddEventHandler('kora_lib:client:localeChanged', function()
     consumerLabels = {}
 end)
 
--- A manifest that still says `@ox_lib/init.lua` reaches this file unchanged: kora_lib has
--- `provide 'ox_lib'`, and FXServer resolves `@name/file` includes through `provide`. The chunk
--- keeps the name it was included under (`@ox_lib/init.lua`, with one or two leading `@`), so
--- that alone switches the ox loader on. No manifest edit, marker or grant is needed.
-local function includedAsOxLib()
-    if type(debug) ~= 'table' or type(debug.getinfo) ~= 'function' then
-        return false
-    end
-    local info = debug.getinfo(2, 'S')
-    local source = info and info.source
-    return type(source) == 'string' and source:match('^@*ox_lib/init%.lua$') ~= nil
-end
-
 -- Resources patched by kora_lib's former manifest patcher (removed 2026-12) still carry
--- `kora_compat 'ox,qb_locale,...'` and point at @kora_lib/init.lua; older ones carry
--- `kora_ox_compat 'yes'`, which means `ox`. One metadata read per key, once at load. Only the
--- listed shims are loaded.
+-- `kora_compat 'qb_locale,...'` and point at @kora_lib/init.lua. One metadata read, once at
+-- load. Only the listed shims are loaded. kora_lib no longer hosts ox_lib: resources that use
+-- ox_lib run against the real ox_lib resource (`@ox_lib/init.lua`).
 local consumerName = GetCurrentResourceName()
 local shims = GetResourceMetadata(consumerName, 'kora_compat', 0)
 if shims then
@@ -281,18 +268,16 @@ if shims then
         wanted[token] = true
     end
     shims = wanted
-elseif GetResourceMetadata(consumerName, 'kora_ox_compat', 0) == 'yes' then
-    shims = { ox = true }
 end
-if includedAsOxLib() then
-    shims = shims or {}
-    shims.ox = true
+if (shims and shims.ox) or GetResourceMetadata(consumerName, 'kora_ox_compat', 0) == 'yes' then
+    print(
+        ('^3[kora_lib] %s asks for the ox_lib shim, which kora_lib no longer hosts. Install ox_lib and '):format(
+            consumerName
+        ) .. "use shared_script '@ox_lib/init.lua' in its fxmanifest.lua.^7"
+    )
 end
 
 if shims then
-    if shims.ox then
-        compileKoraFile('compat/ox_lib/init.lua')()
-    end
     if shims.qb_locale and rawget(_G, 'Locale') == nil then
         compileKoraFile('compat/qb-core/shared/locale.lua')()
     end

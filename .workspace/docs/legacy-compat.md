@@ -83,12 +83,11 @@ The bridge uses kora_lib's on-demand capture path. It captures the FiveM game re
 
 ## Manifest imports through provide
 
-kora_lib itself does not require `ox_lib`, `qb-core` shared files or `PolyZone`.
-Do not start resources with those names for kora_lib's sake. A legacy manifest
-can still import their files, and the `MySQL` global of oxmysql or mysql-async:
+kora_lib itself does not require `qb-core` shared files or `PolyZone`. Do not
+start resources with those names for kora_lib's sake. A legacy manifest can
+still import their files, and the `MySQL` global of oxmysql or mysql-async:
 
 ```lua
-shared_script '@ox_lib/init.lua'
 shared_script '@qb-core/shared/locale.lua'
 client_script '@PolyZone/client.lua'
 server_script '@oxmysql/lib/MySQL.lua'
@@ -97,46 +96,39 @@ server_script '@oxmysql/lib/MySQL.lua'
 These manifests are used as they are. FXServer resolves an `@name/file`
 include, and a `dependency 'name'` line, through `provide`: when no resource
 called `name` is running, it reads the same relative path from the resource
-that provides `name`. kora_lib provides `ox_lib` and `PolyZone`, kora_core
+that provides `name`. kora_lib provides `PolyZone`, kora_core
 provides `qb-core`, and kora_sql provides `oxmysql` and `mysql-async`. No
 manifest is read or written, and no filesystem grant is needed.
 
 | Include | Resolves to | Behavior |
 | --- | --- | --- |
-| `@ox_lib/init.lua` | kora_lib's `init.lua` | It sees the name it was included under and loads the hosted loader: `lib`, `cache`, `SetInterval`, `ClearInterval` and `exports.ox_lib` from the [ox_lib 3.39.0 surface](./migration/ox-lib.md). |
 | `@qb-core/shared/locale.lua` | kora_core's `shared/locale.lua` | The real qb-core `Locale` class. |
 | `@qb-core/shared/main.lua`, `items.lua`, `jobs.lua`, `gangs.lua`, `vehicles.lua`, `weapons.lua`, `locations.lua`, `@qb-core/config.lua` | kora_core's file at that path | Loaded by another resource, the file runs kora_lib's `compat/qb-core/` forwarder instead of kora_core's own data. That fills `QBShared`/`QBConfig` from kora_core's `qb-core` export. If kora_core is not started yet, the table is empty and a warning is printed. |
 | `@PolyZone/client.lua`, `BoxZone.lua`, `CircleZone.lua`, `ComboZone.lua`, `EntityZone.lua` | kora_lib's root file of the same name | Runs `compat/PolyZone/<file>`: the PolyZone 2.6.2 API over `Kora.zones`. |
 | `@oxmysql/lib/MySQL.lua`, `@mysql-async/lib/MySQL.lua` | kora_sql's `lib/MySQL.lua` | The `MySQL` global from kora_sql (server scripts only). |
 
-`dependency 'ox_lib'`, `'PolyZone'`, `'qb-core'`, `'oxmysql'` and
-`'mysql-async'` are satisfied the same way, and the `ox_lib`/`ox_libs` preload
-keys are read as they are. A provided name reports the provider's state and
-`version`. The hosted `lib.checkDependency` allows for that: `ox_lib` is
-compared against `ox_lib_version` in kora_lib's manifest (3.39.0), and
-`oxmysql` passes while kora_sql is started.
+`dependency 'PolyZone'`, `'qb-core'`, `'oxmysql'` and `'mysql-async'` are
+satisfied the same way. A provided name reports the provider's state and
+`version`, so a version check against `oxmysql` (for example ox_lib's
+`lib.checkDependency('oxmysql', '2.7.3')`) sees kora_sql's own version.
+
+kora_lib does not provide `ox_lib`. Resources that use it
+(`shared_script '@ox_lib/init.lua'`, `dependency 'ox_lib'`) need the real ox_lib
+resource, started before them; it reports its own version to version checks.
 
 A real resource with one of these names takes precedence over the provider,
-so do not run `ox_lib`, the standalone PolyZone or qb-core wrappers, oxmysql or
-mysql-async next to Kora. kora_lib refuses to start a real `ox_lib`
-(`server/ox_guard.lua`).
+so do not run the standalone PolyZone or qb-core wrappers, oxmysql or
+mysql-async next to Kora.
 
-ox's client `cache` (`ped`, `vehicle`, `seat`, `weapon`, `playerId`, `serverId`)
-is fed by `Kora.cache` (`compat/ox_lib/resource/cache/kora_client.lua`) rather
-than upstream's own 100 ms loop, so ox consumers add no polling thread. Values
-and the `ox_lib:cache:<key>` events match upstream, with two differences:
-updates follow `Config.cache.tickInterval` (200 ms by default), and `mount`
-(RedM only) is not provided.
 
 `exports.oxmysql:*` and `exports['mysql-async']:*` calls are served by kora_sql
 itself. kora_lib registers `exports.PolyZone:TriggerZoneEvent` and the
 `PolyZone:TriggerZoneEvent` server event (`compat/PolyZone/relay.lua`).
 
 Any other path under these names has no file at the provider, for example
-`@ox_lib/imports/zones/client.lua`, `@qb-core/shared/functions.lua`,
+`@qb-core/shared/functions.lua`,
 `@PolyZone/server.lua` or `@oxmysql/dist/build.js`. FXServer reports the file as
-missing when that resource starts. Edit that manifest: an `@ox_lib/` file is
-available as `@kora_lib/compat/ox_lib/<file>`.
+missing when that resource starts. Edit that manifest.
 
 ### Manifests patched by earlier versions
 
@@ -153,11 +145,11 @@ kora_compat 'ox,qb_locale,qb_shared,polyzone'
 
 | Token | Loads at init |
 | --- | --- |
-| `ox` | the ox consumer (`lib`, `cache`) |
+| `ox` | nothing; kora_lib prints a warning to install ox_lib and include `@ox_lib/init.lua` |
 | `qb_locale` | the `Locale` class, when it is not already defined |
 | `qb_shared`, `polyzone` | nothing; the patched includes run on their own |
 
-An older `kora_ox_compat 'yes'` line still means `ox`. To return to the original
+An older `kora_ox_compat 'yes'` line still means `ox` and gets the same warning. To return to the original
 manifest, copy `fxmanifest.lua.kora-orig` over `fxmanifest.lua` and delete the
 backup. The Kora installer does this on update when the only differences are the
 ones the patcher made. The generated `kora_lib/grants.cfg` file and the
@@ -165,7 +157,7 @@ ones the patcher made. The generated `kora_lib/grants.cfg` file and the
 used; the installer removes both.
 
 Native kora_lib resources should use `Kora.nui` and `Kora.zones` directly;
-`Kora.ox` is private to the ox_lib surface hosted in kora_lib. PolyZone
+PolyZone
 EntityZone uses model-local containment so it follows a moving or rotating
 entity without rebuilding grid entries, and `destroy()`/`remove()` stops any
 transition or custom-point polling owned by that wrapper.
@@ -209,9 +201,10 @@ For example, start kora_lib above the legacy resources and nothing else:
 ```cfg
 ensure kora_theme
 ensure kora_lib
-# @ox_lib/init.lua, @PolyZone/..., @qb-core/shared/... and @oxmysql/@mysql-async
-# lib/MySQL.lua resolve through provide (kora_lib, kora_core, kora_sql).
-# Do not ensure ox_lib, the PolyZone wrapper, the qb-core wrapper, oxmysql or mysql-async.
+# @PolyZone/..., @qb-core/shared/... and @oxmysql/@mysql-async lib/MySQL.lua
+# resolve through provide (kora_lib, kora_core, kora_sql).
+# Do not ensure the PolyZone wrapper, the qb-core wrapper, oxmysql or mysql-async.
+# Resources that use ox_lib need the real ox_lib: ensure ox_lib before them.
 ```
 
 Remove the legacy resource's compatibility reliance once its final consumer has
@@ -221,19 +214,16 @@ can also start unrelated resources.
 
 ### Verify the shims
 
-The provide wiring, the ox consumer loader, the qb-core forwarders and the
-PolyZone copies are covered by kora_lib's own suite:
+The provide wiring, the qb-core forwarders and the PolyZone copies are covered by kora_lib's own suite:
 
 ```sh
 bash .workspace/test/run.sh
 ```
 
-`ox_provide.lua`, `ox_consumer.lua`, `qb_core_shared.lua`, `polyzone_shim.lua`
+`ox_provide.lua`, `qb_core_shared.lua`, `polyzone_shim.lua`
 and `polyzone_relay.lua` under `.workspace/test/smoke/` exercise the provide
-files, the ox_lib guard, the marker, the forwarders and the PolyZone shape
-behavior. The ox_lib
-suite compares vendored upstream files and exports against the declared ox_lib
-release. These checks validate compatibility coverage; they do not make any
+files, that ox_lib is no longer hosted, the forwarders and the PolyZone shape
+behavior. These checks validate compatibility coverage; they do not make any
 of these resources a default dependency.
 
 ## Names that other resources may depend on

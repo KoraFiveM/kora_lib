@@ -67,7 +67,6 @@ sidebar_position: 1
 
 | Module | Namespace | Realms |
 | --- | --- | --- |
-| [Ox provider bridge](./ox.md) | `Kora.ox` | shared, client, server |
 | [QA hooks](./qa.md) | `Kora.qa` | shared, client, server |
 
 ## Summaries by area

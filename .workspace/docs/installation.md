@@ -89,20 +89,20 @@ kora_lib's manifest also declares `kora_theme` as a dependency, so FiveM will re
 ## Optional legacy manifest imports
 
 New kora_lib resources need no `ox_lib`, `qb-core` wrapper or `PolyZone`
-resource. Use the public `Kora.nui` and `Kora.zones` APIs directly. `Kora.ox`
-is the private bridge behind the ox_lib surface that kora_lib hosts. Do not
-ensure a resource named `ox_lib` or `PolyZone`.
+resource. Use the public `Kora.nui` and `Kora.zones` APIs directly. Do not
+ensure a resource named `PolyZone`. Resources that use ox_lib need the real
+`ox_lib` resource (see [ox_lib](./migration/ox-lib.md)).
 
 | Consumer situation | Start |
 | --- | --- |
 | New resource using `Kora.*` | `kora_theme`, then `kora_lib` |
-| Legacy resource with `dependency 'ox_lib'` or `@ox_lib/init.lua` | `kora_theme`, then `kora_lib`. Nothing is rewritten: kora_lib answers to the name `ox_lib`. There is no `ox_lib` resource. |
+| Legacy resource with `dependency 'ox_lib'` or `@ox_lib/init.lua` | `ox_lib` (the real resource) before that resource. kora_lib does not provide `ox_lib`. |
 | Legacy resource importing `@qb-core/shared/...` or `@qb-core/config.lua` | `kora_theme`, `kora_lib`, then `kora_core` before that resource. Nothing is rewritten: kora_core answers to the name `qb-core`. |
 | Legacy resource importing `@PolyZone/...` | `kora_theme`, then `kora_lib`. Nothing is rewritten: kora_lib answers to the name `PolyZone`. |
 
 FXServer resolves `@name/file` includes and `dependency` lines through
-`provide`, so legacy manifests are used as they are: kora_lib provides `ox_lib`
-and `PolyZone`, kora_core provides `qb-core`, and kora_sql provides `oxmysql`
+`provide`, so legacy manifests are used as they are: kora_lib provides
+`PolyZone`, kora_core provides `qb-core`, and kora_sql provides `oxmysql`
 and `mysql-async`. No manifest is written and no filesystem grant is needed.
 Put the Kora resources above the legacy ones so they are running first:
 
@@ -133,9 +133,6 @@ unchanged legacy contract.
 | A static area trigger | [`Kora.zones`](./api/zones.md) — `box`, `sphere`, `circle`, or `poly` |
 | Client/server request-response | [`Kora.callback`](./api/callback.md) |
 | A valuable server-side action | [`Kora.actions`](./api/actions.md) or a server-validated callback |
-
-`Kora.ox` is not a native UI API: it is the owner-aware internal provider used
-only by the ox_lib surface hosted in kora_lib.
 
 
 ## Verify the installation

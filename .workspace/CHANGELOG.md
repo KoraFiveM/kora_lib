@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file. The format foll
 ## [Unreleased]
 
 ### Removed
+- The hosted ox_lib: `provide 'ox_lib'`, `ox_lib_version`, the vendored `compat/ox_lib/` (3.39.0), `compat/ox_lib/host.lua`, the `server/ox_guard.lua` guard that refused a real ox_lib, and the private `Kora.ox` module that backed it. A provided name reports kora_lib's own version (1.0.0), which broke third-party ox_lib version checks (#84) and pinned servers to 3.39.0 (#87). Resources that use ox_lib now need the real ox_lib resource, started before them; they show ox_lib's own UI. Manifests patched with `kora_compat 'ox'` or `kora_ox_compat 'yes'` get a console warning instead of `lib`.
+
+### Removed
 - The manifest patcher (`server/ox_patcher.lua`), its `kora_ox_unpatch` command and `kora_ox_patcher`/`kora_ox_patcher_ignore` convars, and the generated `grants.cfg` with its `exec resources/[kora]/kora_lib/grants.cfg` line. FXServer resolves `@name/file` includes and `dependency` lines through `provide`, so legacy manifests are used unmodified: kora_lib provides `ox_lib` and `PolyZone` (root forwarders `client.lua`, `BoxZone.lua`, `CircleZone.lua`, `ComboZone.lua`, `EntityZone.lua` run `compat/PolyZone/`), kora_core provides `qb-core`, kora_sql provides `oxmysql` and `mysql-async`. Manifests patched earlier keep working (compat paths and the `kora_compat` marker stay); the Kora installer restores their `.kora-orig` originals and removes the `exec` line and `grants.cfg`. A real `ox_lib` resource is still refused, now by `server/ox_guard.lua`.
 
 ### Changed

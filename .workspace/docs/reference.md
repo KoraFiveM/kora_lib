@@ -87,6 +87,4 @@ Every public kora_lib namespace has a reference page under `docs/api/` (see the 
 | [Require](./api/require.md) | `/reference/require/` | Consumer-side Kora.require module loader |
 | [Timers module](./api/timers.md) | `/reference/timers/` | Owner-tracked intervals, timeouts and rate shapers |
 | [Utility module](./api/util.md) | `/reference/util/` | Small shared helpers |
-| [ox_lib provider bridge](./api/ox.md) | `/reference/ox/` | Internal provider behind the ox_lib surface hosted by kora_lib |
 
-The `ox` provider is primarily an implementation contract for the separate compatibility resource. Most consumers should start with the [ox_lib migration guide](./migration/ox-lib.md).

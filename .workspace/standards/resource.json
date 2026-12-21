@@ -43,7 +43,6 @@
       "modules/minigames/client.lua",
       "modules/notify/client.lua",
       "modules/nui/client.lua",
-      "modules/ox/client.lua",
       "modules/placement/client.lua",
       "modules/progressbar/client.lua",
       "modules/qa/client.lua",
@@ -90,7 +89,6 @@
       "modules/lookup/server.lua",
       "modules/minigames/server.lua",
       "modules/notify/server.lua",
-      "modules/ox/server.lua",
       "modules/permissions/server.lua",
       "modules/qa/server.lua",
       "modules/screenshot/server.lua",
@@ -100,8 +98,7 @@
       "modules/versioncheck/server.lua",
       "modules/world/server.lua",
       "server/config.lua",
-      "compat/PolyZone/relay.lua",
-      "server/ox_guard.lua"
+      "compat/PolyZone/relay.lua"
     ],
     "shared": [
       "build/finalise.lua",
@@ -165,7 +162,6 @@
       "modules/loops/shared.lua",
       "modules/minigames/shared.lua",
       "modules/notify/shared.lua",
-      "modules/ox/shared.lua",
       "modules/prints/shared.lua",
       "modules/qa/audit.lua",
       "modules/qa/shared.lua",
@@ -189,19 +185,11 @@
       "compat/qb-core/shared/weapons.lua"
     ],
     "manifest": [
-      "fxmanifest.lua",
-      ".workspace/test/fixtures/ox_surface/fxmanifest.lua"
+      "fxmanifest.lua"
     ],
     "test": [
       ".workspace/test/bench_config_editor.lua",
       ".workspace/test/contracts/legacy_ui.lua",
-      ".workspace/test/fixtures/ox_surface/imports/bar/client.lua",
-      ".workspace/test/fixtures/ox_surface/imports/foo/shared.lua",
-      ".workspace/test/fixtures/ox_surface/init.lua",
-      ".workspace/test/fixtures/ox_surface/resource/client.lua",
-      ".workspace/test/fixtures/ox_surface/resource/init.lua",
-      ".workspace/test/fixtures/ox_surface/resource/server/thing.lua",
-      ".workspace/test/fixtures/ox_uses/server.lua",
       ".workspace/test/harness.lua",
       ".workspace/test/mocks.lua",
       ".workspace/test/smoke/actions.lua",
@@ -254,10 +242,6 @@
       ".workspace/test/smoke/minigames.lua",
       ".workspace/test/smoke/notify.lua",
       ".workspace/test/smoke/nui.lua",
-      ".workspace/test/smoke/ox.lua",
-      ".workspace/test/smoke/ox_cache.lua",
-      ".workspace/test/smoke/ox_identity_guard.lua",
-      ".workspace/test/smoke/ox_surface.lua",
       ".workspace/test/smoke/permissions.lua",
       ".workspace/test/smoke/placement.lua",
       ".workspace/test/smoke/prints.lua",
@@ -286,8 +270,6 @@
       ".workspace/test/smoke/zones.lua",
       ".workspace/tools/parity/common.lua",
       ".workspace/tools/parity/diff.lua",
-      ".workspace/tools/parity/extract_ox_surface.lua",
-      ".workspace/tools/parity/extract_ox_uses.lua",
       ".workspace/test/smoke/polyzone_shim.lua",
       ".workspace/test/smoke/polyzone_relay.lua",
       ".workspace/test/smoke/qb_core_shared.lua"
@@ -313,8 +295,7 @@
     ".workspace/docs/*",
     "__pycache__/*",
     "modules/lookup/data/*",
-    "types.lua",
-    "compat/ox_lib/*"
+    "types.lua"
   ],
   "project": "Kora Framework",
   "copyright": "Copyright \u00c2\u00a9 2026 Kora Framework"

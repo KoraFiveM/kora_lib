@@ -53,20 +53,12 @@ The palette and token derivation live in the standalone `kora_theme` resource.
 `modules/theme` permanently forwards the legacy `Kora.theme` API to kora_theme;
 kora_lib must not introduce a second palette or token implementation.
 
-### ox_lib host
+### ox_lib
 
-`compat/ox_lib/` is the vendored ox_lib 3.39.0 surface (LGPL). `compat/ox_lib/host.lua`
-loads it in a sandbox after the modules and before `build/finalise.lua`, and is the
-only file that registers `ox_lib` exports. A consumer's `@ox_lib/init.lua` is NOT rewritten:
-FXServer resolves `@name/file` includes and `dependency` lines through `provide` (checked on
-artifact 38781), so it loads kora_lib's `init.lua`, which detects that chunk name
-(`debug.getinfo(...).source` is `@@ox_lib/init.lua`) and loads `compat/ox_lib/init.lua`.
-`lib.checkDependency('ox_lib', ...)` compares against `ox_lib_version` in `fxmanifest.lua`
-(the name ox_lib reports kora_lib's own `version`). `server/ox_guard.lua` is the first server
-script and refuses a real resource named ox_lib (a running one would take precedence over the
-provide). Do not add a second `provide 'ox_lib'` or call `provideExport('ox_lib', ...)`
-outside `host.lua`. Native consumers must not receive `lib` unless they include `@ox_lib/init.lua` or their manifest has
-`kora_compat` listing `ox` (or the older `kora_ox_compat 'yes'`).
+kora_lib does not host ox_lib: no `provide 'ox_lib'`, no vendored copy, no guard. Resources that use
+ox_lib run against the real ox_lib resource. `init.lua` only warns when a patched manifest still asks
+for the `ox` shim (`kora_compat 'ox'` or `kora_ox_compat 'yes'`). Do not reintroduce `provide 'ox_lib'`:
+a provided name reports kora_lib's own `version`, which breaks third-party ox_lib version checks.
 
 ### Legacy includes through provide (no manifest patcher)
 
@@ -86,8 +78,8 @@ kora_lib never reads or writes another resource's manifest and needs no filesyst
 Every forwarder and every compat file a forwarder runs must exist and be listed in `fxmanifest.lua`
 `files {}` (enforced by `.workspace/test/smoke/ox_provide.lua`). Keep the compat paths: manifests
 patched by the former patcher (removed 2026-12) point at them directly. `init.lua` still reads their
-marker, `kora_compat 'ox,qb_locale,qb_shared,polyzone'`, once (a single `GetResourceMetadata` per key,
-falling back to `kora_ox_compat 'yes'` as `ox`); never remove or rename an existing token. Rules: no
+marker, `kora_compat 'ox,qb_locale,qb_shared,polyzone'`, once (a single `GetResourceMetadata` per key);
+`ox` and the older `kora_ox_compat 'yes'` now only print a warning. Never remove or rename an existing token. Rules: no
 threads, ticks or polling in the shims' load path; nothing is built until first use. `grants.cfg`
 stays in `.gitignore` so a copy left by older versions does not dirty the checkout.
 
