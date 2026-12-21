@@ -1,8 +1,9 @@
 local KoraLang = type((...)) == 'function' and (...) or KoraLang
 
-
 local function assertLocale(condition, key)
-    if not condition then error(KoraLang(key), 2) end
+    if not condition then
+        error(KoraLang(key), 2)
+    end
 end
 
 ---Recursively copies a plain table (nested tables included). Non-table
@@ -14,8 +15,12 @@ function Kora.util.deepClone(value)
     local seen = {}
 
     local function clone(item)
-        if type(item) ~= "table" then return item end
-        if seen[item] then return seen[item] end
+        if type(item) ~= 'table' then
+            return item
+        end
+        if seen[item] then
+            return seen[item]
+        end
 
         local copy = {}
         seen[item] = copy
@@ -33,14 +38,14 @@ end
 ---@param value string
 ---@return string checksum
 function Kora.util.fnv1a(value)
-    assertLocale(type(value) == "string", 'Modules.Util.util_fnv1a')
+    assertLocale(type(value) == 'string', 'Modules.Util.util_fnv1a')
 
     local hash = 2166136261
     for index = 1, #value do
         hash = ((hash ~ value:byte(index)) * 16777619) & 0xFFFFFFFF
     end
 
-    return ("%08x"):format(hash)
+    return ('%08x'):format(hash)
 end
 
 ---Returns whether a value can be called directly. In addition to functions,
@@ -55,8 +60,10 @@ Kora.util.isCallable = Kora.compat.isCallable
 ---@param value T
 ---@return T
 function Kora.util.trim(value)
-    if type(value) ~= "string" then return value end
-    return value:match("^%s*(.-)%s*$")
+    if type(value) ~= 'string' then
+        return value
+    end
+    return value:match('^%s*(.-)%s*$')
 end
 
 ---Cleans external text using one explicit, reusable policy.
@@ -65,46 +72,53 @@ end
 ---@return string|nil text
 ---@return string|nil reason
 function Kora.util.cleanText(value, options)
-    if options == nil then options = {} end
+    if options == nil then
+        options = {}
+    end
 
-    assertLocale(type(options) == "table", 'Modules.Util.util_cleantext_options')
+    assertLocale(type(options) == 'table', 'Modules.Util.util_cleantext_options')
     assertLocale(
         options.maxLength == nil or Kora.util.isInteger(options.maxLength) and options.maxLength >= 0,
         'Modules.Util.util_cleantext_maxlength'
     )
     assertLocale(
-        options.whitespace == nil
-                    or options.whitespace == "collapse"
-                    or options.whitespace == "preserve",
+        options.whitespace == nil or options.whitespace == 'collapse' or options.whitespace == 'preserve',
         'Modules.Util.util_cleantext_whitespac'
     )
     assertLocale(
-        options.controlCharacters == nil or options.controlCharacters == "remove"
-        or options.controlCharacters == "preserve",
+        options.controlCharacters == nil
+            or options.controlCharacters == 'remove'
+            or options.controlCharacters == 'preserve',
         'Modules.Util.util_cleantext_controlch'
     )
     assertLocale(
-        options.empty == nil or options.empty == "nil" or options.empty == "allow",
+        options.empty == nil or options.empty == 'nil' or options.empty == 'allow',
         'Modules.Util.util_cleantext_empty'
     )
 
-    if type(value) ~= "string" then return nil, "invalid_type" end
+    if type(value) ~= 'string' then
+        return nil, 'invalid_type'
+    end
 
     local text = value
-    if (options.controlCharacters or "remove") == "remove" then
-        text = text:gsub("[%z\1-\31\127]", " ")
+    if (options.controlCharacters or 'remove') == 'remove' then
+        text = text:gsub('[%z\1-\31\127]', ' ')
     end
-    if (options.whitespace or "collapse") == "collapse" then
-        text = text:gsub("%s+", " ")
+    if (options.whitespace or 'collapse') == 'collapse' then
+        text = text:gsub('%s+', ' ')
     end
     text = Kora.util.trim(text)
 
     local valid, length = pcall(utf8.len, text)
-    if not valid or not length then return nil, "invalid_utf8" end
+    if not valid or not length then
+        return nil, 'invalid_utf8'
+    end
     if options.maxLength and length > options.maxLength then
         text = assert(Kora.util.truncateUtf8(text, options.maxLength))
     end
-    if text == "" and (options.empty or "nil") == "nil" then return nil, "empty" end
+    if text == '' and (options.empty or 'nil') == 'nil' then
+        return nil, 'empty'
+    end
 
     return text
 end
@@ -116,15 +130,16 @@ end
 ---@return string|nil value
 ---@return string|nil reason
 function Kora.util.truncateUtf8(value, maximum)
-    assertLocale(type(value) == "string", 'Modules.Util.util_truncateutf8')
-    assertLocale(
-        type(maximum) == "number" and maximum >= 0 and maximum % 1 == 0,
-        'Modules.Util.util_truncateutf8_non'
-    )
+    assertLocale(type(value) == 'string', 'Modules.Util.util_truncateutf8')
+    assertLocale(type(maximum) == 'number' and maximum >= 0 and maximum % 1 == 0, 'Modules.Util.util_truncateutf8_non')
 
     local valid, length = pcall(utf8.len, value)
-    if not valid or not length then return nil, "invalid_utf8" end
-    if length <= maximum then return value end
+    if not valid or not length then
+        return nil, 'invalid_utf8'
+    end
+    if length <= maximum then
+        return value
+    end
 
     local offset = utf8.offset(value, maximum + 1)
     return offset and value:sub(1, offset - 1) or value
@@ -134,7 +149,7 @@ end
 ---@param value any
 ---@return boolean
 function Kora.util.isFiniteNumber(value)
-    return type(value) == "number" and value == value and value > -math.huge and value < math.huge
+    return type(value) == 'number' and value == value and value > -math.huge and value < math.huge
 end
 
 ---Returns whether a value is a finite integer.
@@ -151,7 +166,9 @@ end
 function Kora.util.decodeJson(value)
     assertLocale(type(value) == 'string', 'Modules.Util.util_decodejson')
     local ok, decoded = pcall(json.decode, value)
-    if not ok then return nil, 'invalid_json' end
+    if not ok then
+        return nil, 'invalid_json'
+    end
     return decoded
 end
 
@@ -162,13 +179,17 @@ end
 function Kora.util.clamp(value, min, max)
     assertLocale(
         Kora.util.isFiniteNumber(value)
-                    and Kora.util.isFiniteNumber(min)
-                    and Kora.util.isFiniteNumber(max)
-                    and min <= max,
+            and Kora.util.isFiniteNumber(min)
+            and Kora.util.isFiniteNumber(max)
+            and min <= max,
         'Modules.Util.util_clamp_finite'
     )
-    if value < min then return min end
-    if value > max then return max end
+    if value < min then
+        return min
+    end
+    if value > max then
+        return max
+    end
     return value
 end
 
@@ -176,11 +197,10 @@ end
 ---@param decimals? integer Defaults to 0.
 ---@return number
 function Kora.util.round(value, decimals)
-    if decimals == nil then decimals = 0 end
-    assertLocale(
-        Kora.util.isFiniteNumber(value) and Kora.util.isInteger(decimals),
-        'Modules.Util.util_round_finite'
-    )
+    if decimals == nil then
+        decimals = 0
+    end
+    assertLocale(Kora.util.isFiniteNumber(value) and Kora.util.isInteger(decimals), 'Modules.Util.util_round_finite')
     local mult = 10 ^ decimals
     assertLocale(Kora.util.isFiniteNumber(mult) and mult > 0, 'Modules.Util.util_round_decimal')
     local scaled = value * mult
@@ -205,24 +225,30 @@ end
 ---@param list {[1]: any, [2]: number}[] Array of `{value, weight}` pairs. Every weight must be > 0.
 ---@return any value
 function Kora.util.weightedChoice(list)
-    assert(type(list) == "table", "Kora.util.weightedChoice requires a non-empty dense array.")
+    assert(type(list) == 'table', 'Kora.util.weightedChoice requires a non-empty dense array.')
     local entryCount = 0
     for index, entry in pairs(list) do
-        assert(Kora.util.isInteger(index) and index >= 1 and type(entry) == 'table',
-            'Kora.util.weightedChoice requires a dense array of pairs.')
+        assert(
+            Kora.util.isInteger(index) and index >= 1 and type(entry) == 'table',
+            'Kora.util.weightedChoice requires a dense array of pairs.'
+        )
         entryCount = entryCount + 1
     end
-    assert(entryCount > 0 and entryCount == #list,
-        'Kora.util.weightedChoice requires a non-empty dense array of pairs.')
+    assert(
+        entryCount > 0 and entryCount == #list,
+        'Kora.util.weightedChoice requires a non-empty dense array of pairs.'
+    )
 
     local total = 0
     for entryIndex = 1, #list do
         local entry = list[entryIndex]
-        assert(Kora.util.isFiniteNumber(entry[2]) and entry[2] > 0,
-            "Every weightedChoice entry needs a positive finite weight.")
+        assert(
+            Kora.util.isFiniteNumber(entry[2]) and entry[2] > 0,
+            'Every weightedChoice entry needs a positive finite weight.'
+        )
         total = total + entry[2]
     end
-    assert(Kora.util.isFiniteNumber(total), "weightedChoice total must be finite.")
+    assert(Kora.util.isFiniteNumber(total), 'weightedChoice total must be finite.')
 
     local roll = math.random() * total
     local cumulative = 0
@@ -230,7 +256,9 @@ function Kora.util.weightedChoice(list)
     for entryIndex = 1, #list do
         local entry = list[entryIndex]
         cumulative = cumulative + entry[2]
-        if roll <= cumulative then return entry[1] end
+        if roll <= cumulative then
+            return entry[1]
+        end
     end
 
     return list[#list][1]
@@ -241,7 +269,9 @@ end
 ---@return boolean
 function Kora.util.tableContains(t, value)
     for _, v in pairs(t) do
-        if v == value then return true end
+        if v == value then
+            return true
+        end
     end
     return false
 end
@@ -250,19 +280,23 @@ end
 ---@param label? string
 ---@return number x, number y, number z
 local function xyz(v, label)
-    local z = v and (type(v) == "vector2" and 0.0 or v.z or 0.0)
-    assert(v and Kora.util.isFiniteNumber(v.x) and Kora.util.isFiniteNumber(v.y) and Kora.util.isFiniteNumber(z),
-        ("%s expects finite vector2/vector3/vector4 or coordinate-table values."):format(label or "Kora.util"))
+    local z = v and (type(v) == 'vector2' and 0.0 or v.z or 0.0)
+    assert(
+        v and Kora.util.isFiniteNumber(v.x) and Kora.util.isFiniteNumber(v.y) and Kora.util.isFiniteNumber(z),
+        ('%s expects finite vector2/vector3/vector4 or coordinate-table values.'):format(label or 'Kora.util')
+    )
 
     return v.x, v.y, z
 end
 
 local function magnitude(x, y, z, label)
     local scale = math.max(math.abs(x), math.abs(y), math.abs(z))
-    if scale == 0 then return 0 end
+    if scale == 0 then
+        return 0
+    end
 
     local value = scale * math.sqrt((x / scale) ^ 2 + (y / scale) ^ 2 + (z / scale) ^ 2)
-    assert(Kora.util.isFiniteNumber(value), ("%s result must be finite."):format(label))
+    assert(Kora.util.isFiniteNumber(value), ('%s result must be finite.'):format(label))
     return value
 end
 
@@ -270,7 +304,7 @@ end
 ---@return boolean
 local function hasZ(v)
     local kind = type(v)
-    return kind == "vector3" or kind == "vector4" or (kind == "table" and v.z ~= nil)
+    return kind == 'vector3' or kind == 'vector4' or (kind == 'table' and v.z ~= nil)
 end
 
 ---Linear interpolation. `t` is not clamped -- pass a clamped value if you need
@@ -280,12 +314,16 @@ end
 ---@param t number
 ---@return number
 function Kora.util.lerp(a, b, t)
-    assert(Kora.util.isFiniteNumber(a) and Kora.util.isFiniteNumber(b) and Kora.util.isFiniteNumber(t),
-        "Kora.util.lerp requires finite numbers.")
-    if t >= 0 and t <= 1 then return a * (1 - t) + b * t end
+    assert(
+        Kora.util.isFiniteNumber(a) and Kora.util.isFiniteNumber(b) and Kora.util.isFiniteNumber(t),
+        'Kora.util.lerp requires finite numbers.'
+    )
+    if t >= 0 and t <= 1 then
+        return a * (1 - t) + b * t
+    end
 
     local value = a + (b - a) * t
-    assert(Kora.util.isFiniteNumber(value), "Kora.util.lerp result must be finite.")
+    assert(Kora.util.isFiniteNumber(value), 'Kora.util.lerp result must be finite.')
     return value
 end
 
@@ -293,8 +331,8 @@ end
 ---@param b vector3 | {x: number, y: number, z: number}
 ---@return {x: number, y: number, z: number}
 function Kora.util.vecAdd(a, b)
-    local ax, ay, az = xyz(a, "Kora.util.vecAdd")
-    local bx, by, bz = xyz(b, "Kora.util.vecAdd")
+    local ax, ay, az = xyz(a, 'Kora.util.vecAdd')
+    local bx, by, bz = xyz(b, 'Kora.util.vecAdd')
     return { x = ax + bx, y = ay + by, z = az + bz }
 end
 
@@ -302,8 +340,8 @@ end
 ---@param b vector3 | {x: number, y: number, z: number}
 ---@return {x: number, y: number, z: number} a minus b
 function Kora.util.vecSub(a, b)
-    local ax, ay, az = xyz(a, "Kora.util.vecSub")
-    local bx, by, bz = xyz(b, "Kora.util.vecSub")
+    local ax, ay, az = xyz(a, 'Kora.util.vecSub')
+    local bx, by, bz = xyz(b, 'Kora.util.vecSub')
     return { x = ax - bx, y = ay - by, z = az - bz }
 end
 
@@ -311,16 +349,16 @@ end
 ---@param scalar number
 ---@return {x: number, y: number, z: number}
 function Kora.util.vecScale(v, scalar)
-    local x, y, z = xyz(v, "Kora.util.vecScale")
-    assert(Kora.util.isFiniteNumber(scalar), "Kora.util.vecScale requires a finite scalar.")
+    local x, y, z = xyz(v, 'Kora.util.vecScale')
+    assert(Kora.util.isFiniteNumber(scalar), 'Kora.util.vecScale requires a finite scalar.')
     return { x = x * scalar, y = y * scalar, z = z * scalar }
 end
 
 ---@param v vector3 | {x: number, y: number, z: number}
 ---@return number
 function Kora.util.vecLength(v)
-    local x, y, z = xyz(v, "Kora.util.vecLength")
-    return magnitude(x, y, z, "Kora.util.vecLength")
+    local x, y, z = xyz(v, 'Kora.util.vecLength')
+    return magnitude(x, y, z, 'Kora.util.vecLength')
 end
 
 ---Distance between two points using the dimensions available on both. This is
@@ -330,16 +368,16 @@ end
 ---@param b vector2 | vector3 | vector4 | {x: number, y: number, z?: number, w?: number}
 ---@return number
 function Kora.util.vecDistance(a, b)
-    local ax, ay, az = xyz(a, "Kora.util.vecDistance")
-    local bx, by, bz = xyz(b, "Kora.util.vecDistance")
+    local ax, ay, az = xyz(a, 'Kora.util.vecDistance')
+    local bx, by, bz = xyz(b, 'Kora.util.vecDistance')
     local dx, dy = ax - bx, ay - by
 
     if not hasZ(a) or not hasZ(b) then
-        return magnitude(dx, dy, 0, "Kora.util.vecDistance")
+        return magnitude(dx, dy, 0, 'Kora.util.vecDistance')
     end
 
     local dz = az - bz
-    return magnitude(dx, dy, dz, "Kora.util.vecDistance")
+    return magnitude(dx, dy, dz, 'Kora.util.vecDistance')
 end
 
 ---2D (ground-plane) distance, ignoring z: the right measure for "how far away is that dispatch call".
@@ -347,10 +385,10 @@ end
 ---@param b vector3 | {x: number, y: number, z: number}
 ---@return number
 function Kora.util.vecDistance2d(a, b)
-    local ax, ay = xyz(a, "Kora.util.vecDistance2d")
-    local bx, by = xyz(b, "Kora.util.vecDistance2d")
+    local ax, ay = xyz(a, 'Kora.util.vecDistance2d')
+    local bx, by = xyz(b, 'Kora.util.vecDistance2d')
     local dx, dy = ax - bx, ay - by
-    return magnitude(dx, dy, 0, "Kora.util.vecDistance2d")
+    return magnitude(dx, dy, 0, 'Kora.util.vecDistance2d')
 end
 
 ---Finds the entry in a plain-data `list` (not live entities -- see
@@ -362,16 +400,15 @@ end
 ---@param opts KoraNearestOptions
 ---@return any entry, number? distance
 function Kora.util.nearest(list, position, opts)
-    assertLocale(type(list) == "table", 'Modules.Util.util_nearest_list')
-    assertLocale(type(opts) == "table" and Kora.util.isCallable(opts.coordsOf), 'Modules.Util.util_nearest_opts')
+    assertLocale(type(list) == 'table', 'Modules.Util.util_nearest_list')
+    assertLocale(type(opts) == 'table' and Kora.util.isCallable(opts.coordsOf), 'Modules.Util.util_nearest_opts')
     assertLocale(opts.bucketOf == nil or Kora.util.isCallable(opts.bucketOf), 'Modules.Util.util_nearest_opts_2')
 
     local bestEntry, bestDistance
     for _, entry in pairs(list) do
         if opts.bucketOf == nil or opts.bucketOf(entry) == opts.bucket then
             local distance = Kora.util.vecDistance(position, opts.coordsOf(entry))
-            if (opts.radius == nil or distance <= opts.radius)
-                and (bestDistance == nil or distance < bestDistance) then
+            if (opts.radius == nil or distance <= opts.radius) and (bestDistance == nil or distance < bestDistance) then
                 bestEntry, bestDistance = entry, distance
             end
         end
@@ -386,7 +423,9 @@ end
 ---@return {x: number, y: number, z: number}
 function Kora.util.vecNormalize(v)
     local length = Kora.util.vecLength(v)
-    if length == 0 then return { x = 0.0, y = 0.0, z = 0.0 } end
+    if length == 0 then
+        return { x = 0.0, y = 0.0, z = 0.0 }
+    end
     return Kora.util.vecScale(v, 1 / length)
 end
 
@@ -405,7 +444,7 @@ end
 ---@param v vector3 | {x: number, y: number, z: number}
 ---@return number heading
 function Kora.util.directionToHeading(v)
-    local x, y = xyz(v, "Kora.util.directionToHeading")
+    local x, y = xyz(v, 'Kora.util.directionToHeading')
     local heading = math.deg(math.atan(-x, y))
     return (heading + 360) % 360
 end

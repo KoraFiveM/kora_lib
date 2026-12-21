@@ -7,11 +7,9 @@ function Kora.bridge.setFuel(vehicle, level)
 end
 
 function Kora.bridge.isElectricVehicle(vehicle)
-    -- ox_fuel does not provide a direct method to check if a vehicle is electric
-    return false -- Assume non-electric by defaults
-    --return exports.LegacyFuel:isElectricVehicle(vehicle)
+    return false
 end
 
-exports("bridge_getFuel", Kora.bridge.getFuel)
-exports("bridge_setFuel", Kora.bridge.setFuel)
-exports("bridge_isElectricVehicle", Kora.bridge.isElectricVehicle)
+exports('bridge_getFuel', Kora.bridge.getFuel)
+exports('bridge_setFuel', Kora.bridge.setFuel)
+exports('bridge_isElectricVehicle', Kora.bridge.isElectricVehicle)

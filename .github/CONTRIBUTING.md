@@ -8,7 +8,8 @@ For new and relevant changed code: use four spaces, camelCase and StyLua's singl
 style; keep transport handlers thin, server authority explicit, and compatibility adapters
 on the owning implementation. Reuse Kora Framework APIs and validators; place generic mechanics in
 kora_lib and domain rules with their owner. Document public APIs, yielding/failure behavior
-and cleanup. Keep unrelated reformats and restructuring separate.
+and cleanup. Keep comments brief and focused on public contracts or non-obvious behavior; do not
+repeat the code in prose. Keep unrelated reformats and restructuring separate.
 
 ## Diagnostic logging
 

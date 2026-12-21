@@ -3,8 +3,7 @@
 ---@param payload KoraNotifyPayload
 function Kora.notify.send(src, payload)
     local ok, err = pcall(function()
-        assert(src == -1 or (Kora.util.isInteger(src) and src >= 1),
-            KoraLang('Modules.Notify.target_invalid'))
+        assert(src == -1 or (Kora.util.isInteger(src) and src >= 1), KoraLang('Modules.Notify.target_invalid'))
         payload = Kora.notify.normalize(payload)
         Kora.notify.assert(payload)
 
@@ -17,7 +16,10 @@ function Kora.notify.send(src, payload)
     end)
 
     if not ok then
-        Kora.logging.error('lib.server.send_to_failed', ("[kora_lib:notify] send to %s failed: %s"):format(tostring(src), tostring(err)))
+        Kora.logging.error(
+            'lib.server.send_to_failed',
+            ('[kora_lib:notify] send to %s failed: %s'):format(tostring(src), tostring(err))
+        )
     end
 end
 

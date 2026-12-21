@@ -12,14 +12,9 @@ PolyZone = {}
 local DEFAULT_OUTLINE_COLOR = { 255, 0, 0 }
 local DEFAULT_WALL_COLOR = { 0, 255, 0 }
 
-
 local function ensureVec3(point)
     if point.x and point.y then
-        return vector3(
-            point.x,
-            point.y,
-            point.z or 0.0
-        )
+        return vector3(point.x, point.y, point.z or 0.0)
     end
 
     return point
@@ -40,10 +35,15 @@ local function assertPoints(points)
     local count = 0
     for index, point in pairs(points) do
         local pointType = type(point)
-        assert(Kora.util.isInteger(index) and index >= 1 and (pointType == 'table' or pointType == 'vector2' or pointType == 'vector3')
-            and Kora.util.isFiniteNumber(point.x) and Kora.util.isFiniteNumber(point.y)
-            and (point.z == nil or Kora.util.isFiniteNumber(point.z)),
-            'PolyZone points must be a dense array of finite 2D or 3D coordinates.')
+        assert(
+            Kora.util.isInteger(index)
+                and index >= 1
+                and (pointType == 'table' or pointType == 'vector2' or pointType == 'vector3')
+                and Kora.util.isFiniteNumber(point.x)
+                and Kora.util.isFiniteNumber(point.y)
+                and (point.z == nil or Kora.util.isFiniteNumber(point.z)),
+            'PolyZone points must be a dense array of finite 2D or 3D coordinates.'
+        )
         count = count + 1
     end
     assert(count >= 3 and count == #points, 'PolyZone requires at least 3 dense points.')
@@ -82,14 +82,22 @@ end
 
 function PolyZone.rotate(origin, point, theta)
     local originType, pointType = type(origin), type(point)
-    assert((originType == 'table' or originType == 'vector2' or originType == 'vector3')
-        and Kora.util.isFiniteNumber(origin.x) and Kora.util.isFiniteNumber(origin.y),
-        'origin must have finite x and y coordinates')
-    assert((pointType == 'table' or pointType == 'vector2' or pointType == 'vector3')
-        and Kora.util.isFiniteNumber(point.x) and Kora.util.isFiniteNumber(point.y),
-        'point must have finite x and y coordinates')
+    assert(
+        (originType == 'table' or originType == 'vector2' or originType == 'vector3')
+            and Kora.util.isFiniteNumber(origin.x)
+            and Kora.util.isFiniteNumber(origin.y),
+        'origin must have finite x and y coordinates'
+    )
+    assert(
+        (pointType == 'table' or pointType == 'vector2' or pointType == 'vector3')
+            and Kora.util.isFiniteNumber(point.x)
+            and Kora.util.isFiniteNumber(point.y),
+        'point must have finite x and y coordinates'
+    )
     assert(Kora.util.isFiniteNumber(theta), 'theta must be a finite number')
-    if theta == 0 then return point end
+    if theta == 0 then
+        return point
+    end
 
     local radians = math.rad(theta)
     local cosine, sine = math.cos(radians), math.sin(radians)
@@ -100,7 +108,9 @@ end
 
 function PolyZone:Create(points, options)
     assertPoints(points)
-    if options == nil then options = {} end
+    if options == nil then
+        options = {}
+    end
     assert(type(options) == 'table', 'PolyZone options must be a table.')
     assert(options.debugPoly == nil or type(options.debugPoly) == 'boolean', 'PolyZone debugPoly must be a boolean.')
     assert(options.debugGrid == nil or type(options.debugGrid) == 'boolean', 'PolyZone debugGrid must be a boolean.')
@@ -109,8 +119,10 @@ function PolyZone:Create(points, options)
     assert(options.maxZ == nil or Kora.util.isFiniteNumber(options.maxZ), 'PolyZone maxZ must be finite.')
     assert((options.minZ == nil) == (options.maxZ == nil), 'PolyZone minZ and maxZ must be supplied together.')
     assert(options.minZ == nil or options.maxZ > options.minZ, 'PolyZone maxZ must exceed minZ.')
-    assert(options.thickness == nil or (Kora.util.isFiniteNumber(options.thickness) and options.thickness > 0),
-        'PolyZone thickness must be a positive finite number.')
+    assert(
+        options.thickness == nil or (Kora.util.isFiniteNumber(options.thickness) and options.thickness > 0),
+        'PolyZone thickness must be a positive finite number.'
+    )
     local convertedPoints = ensurePoints(points)
     local minimum, maximum, size, center, area = calculateBounds(convertedPoints)
 
@@ -144,7 +156,7 @@ function PolyZone:Create(points, options)
         destroyed = false,
         paused = false,
     }, {
-        __index = PolyZone
+        __index = PolyZone,
     })
 
     local thickness = options.thickness
@@ -176,10 +188,7 @@ function PolyZone:Create(points, options)
             end
 
             if object._onPlayerInOut then
-                object._onPlayerInOut(
-                    true,
-                    GetEntityCoords(PlayerPedId())
-                )
+                object._onPlayerInOut(true, GetEntityCoords(PlayerPedId()))
             end
         end,
 
@@ -189,16 +198,15 @@ function PolyZone:Create(points, options)
             end
 
             if object._onPlayerInOut then
-                object._onPlayerInOut(
-                    false,
-                    GetEntityCoords(PlayerPedId())
-                )
+                object._onPlayerInOut(false, GetEntityCoords(PlayerPedId()))
             end
         end,
     }
 
     object._qbZone = Kora.zones.poly(qbOpts)
-    if options.debugBlip then object:addDebugBlip() end
+    if options.debugBlip then
+        object:addDebugBlip()
+    end
 
     return object
 end
@@ -221,8 +229,10 @@ end
 
 function PolyZone:onPlayerInOut(callback, waitInMS)
     assert(type(callback) == 'function', 'callback must be a function')
-    assert(waitInMS == nil or (Kora.util.isFiniteNumber(waitInMS) and waitInMS >= 0),
-        'waitInMS must be a non-negative number')
+    assert(
+        waitInMS == nil or (Kora.util.isFiniteNumber(waitInMS) and waitInMS >= 0),
+        'waitInMS must be a non-negative number'
+    )
 
     self._playerPollId = (self._playerPollId or 0) + 1
     if waitInMS == nil then
@@ -256,8 +266,10 @@ end
 function PolyZone:onPointInOut(getPointCb, onPointInOutCb, waitInMS)
     assert(type(getPointCb) == 'function', 'getPointCb must be a function')
     assert(type(onPointInOutCb) == 'function', 'onPointInOutCb must be a function')
-    assert(waitInMS == nil or (Kora.util.isFiniteNumber(waitInMS) and waitInMS >= 0),
-        'waitInMS must be a non-negative number')
+    assert(
+        waitInMS == nil or (Kora.util.isFiniteNumber(waitInMS) and waitInMS >= 0),
+        'waitInMS must be a non-negative number'
+    )
 
     local waitTime = waitInMS or 500
 
@@ -303,14 +315,38 @@ function PolyZone:TransformPoint(point)
 end
 
 local function drawWall(first, second, minZ, maxZ, color)
-    DrawPoly(first.x, first.y, minZ, first.x, first.y, maxZ, second.x, second.y, minZ,
-        color[1], color[2], color[3], 48)
-    DrawPoly(first.x, first.y, maxZ, second.x, second.y, maxZ, second.x, second.y, minZ,
-        color[1], color[2], color[3], 48)
-    DrawPoly(second.x, second.y, minZ, second.x, second.y, maxZ, first.x, first.y, maxZ,
-        color[1], color[2], color[3], 48)
-    DrawPoly(second.x, second.y, minZ, first.x, first.y, maxZ, first.x, first.y, minZ,
-        color[1], color[2], color[3], 48)
+    DrawPoly(first.x, first.y, minZ, first.x, first.y, maxZ, second.x, second.y, minZ, color[1], color[2], color[3], 48)
+    DrawPoly(
+        first.x,
+        first.y,
+        maxZ,
+        second.x,
+        second.y,
+        maxZ,
+        second.x,
+        second.y,
+        minZ,
+        color[1],
+        color[2],
+        color[3],
+        48
+    )
+    DrawPoly(
+        second.x,
+        second.y,
+        minZ,
+        second.x,
+        second.y,
+        maxZ,
+        first.x,
+        first.y,
+        maxZ,
+        color[1],
+        color[2],
+        color[3],
+        48
+    )
+    DrawPoly(second.x, second.y, minZ, first.x, first.y, maxZ, first.x, first.y, minZ, color[1], color[2], color[3], 48)
 end
 
 function PolyZone:draw(forceDraw)
@@ -365,7 +401,9 @@ function PolyZone:addDebugBlip()
 end
 
 function PolyZone:removeDebugBlip()
-    if not self.debugBlip then return end
+    if not self.debugBlip then
+        return
+    end
     RemoveBlip(self.debugBlip)
     self.debugBlip = nil
 end
@@ -403,7 +441,9 @@ function PolyZone.getPlayerHeadPosition()
 end
 
 function PolyZone.ensureMetatable(zone)
-    if type(zone) ~= 'table' then return zone end
+    if type(zone) ~= 'table' then
+        return zone
+    end
 
     local class = zone.isComboZone and ComboZone
         or zone.isEntityZone and EntityZone
@@ -420,20 +460,29 @@ end
 
 function PolyZone:addEvent(eventName, zoneName)
     assert(type(eventName) == 'string' and eventName ~= '', 'eventName must be a non-empty string')
-    assert(zoneName == nil or (type(zoneName) == 'string' and zoneName ~= ''), 'zoneName must be a non-empty string or nil')
+    assert(
+        zoneName == nil or (type(zoneName) == 'string' and zoneName ~= ''),
+        'zoneName must be a non-empty string or nil'
+    )
     self:removeEvent(eventName)
     self.events = self.events or {}
 
     local internalEvent = '__PolyZone__:' .. eventName
     RegisterNetEvent(internalEvent)
     self.events[eventName] = AddEventHandler(internalEvent, function(...)
-        if self:isPointInside(PolyZone.getPlayerPosition(), zoneName) then TriggerEvent(eventName, ...) end
+        if self:isPointInside(PolyZone.getPlayerPosition(), zoneName) then
+            TriggerEvent(eventName, ...)
+        end
     end)
 end
 
 function PolyZone:removeEvent(eventName)
     local handler = self.events and self.events[eventName]
-    if handler then RemoveEventHandler(handler) end
-    if self.events then self.events[eventName] = nil end
+    if handler then
+        RemoveEventHandler(handler)
+    end
+    if self.events then
+        self.events[eventName] = nil
+    end
 end
 return PolyZone

@@ -8,7 +8,9 @@ local F = {}
 
 local function try(fn)
     local ok, result = pcall(fn)
-    if ok then return result end
+    if ok then
+        return result
+    end
     return nil
 end
 
@@ -19,9 +21,15 @@ end
 -- Pull a QBCore.Shared namespace ('Items', 'Jobs', ...). Prefers the
 -- GetShared export; falls back to GetCoreObject({'Shared'}).
 function F.shared(namespace)
-    local data = try(function() return exports['qb-core']:GetShared(namespace) end)
-    if type(data) == 'table' then return data end
-    local core = try(function() return exports['qb-core']:GetCoreObject({ 'Shared' }) end)
+    local data = try(function()
+        return exports['qb-core']:GetShared(namespace)
+    end)
+    if type(data) == 'table' then
+        return data
+    end
+    local core = try(function()
+        return exports['qb-core']:GetCoreObject({ 'Shared' })
+    end)
     if type(core) == 'table' and type(core.Shared) == 'table' and type(core.Shared[namespace]) == 'table' then
         return core.Shared[namespace]
     end
@@ -31,8 +39,12 @@ end
 
 -- Pull QBCore.Config (what stock scripts see as QBConfig).
 function F.config()
-    local core = try(function() return exports['qb-core']:GetCoreObject({ 'Config' }) end)
-    if type(core) == 'table' and type(core.Config) == 'table' then return core.Config end
+    local core = try(function()
+        return exports['qb-core']:GetCoreObject({ 'Config' })
+    end)
+    if type(core) == 'table' and type(core.Config) == 'table' then
+        return core.Config
+    end
     warn('could not read Config from kora_core -- ensure kora_core before the consumer')
     return nil
 end

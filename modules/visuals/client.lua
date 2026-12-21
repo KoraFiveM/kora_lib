@@ -3,7 +3,9 @@ local FADE_TIMEOUT_BUFFER = 1000
 
 local function parseDuration(duration, default)
     duration = tonumber(duration)
-    if duration == nil then return default end
+    if duration == nil then
+        return default
+    end
 
     assert(Kora.util.isFiniteNumber(duration) and duration >= 0, KoraLang('Modules.Visuals.visual_effect_duration'))
     return duration
@@ -29,9 +31,11 @@ local function playDrugEffect(prefix, duration)
 end
 
 local function ragdollIfRunning(ped, minTime, maxTime)
-    if not IsPedRunning(ped) then return end
+    if not IsPedRunning(ped) then
+        return
+    end
 
-    SetPedToRagdoll(ped, math.random(minTime, maxTime), math.random(minTime, maxTime),  3,  false,  false,  false)
+    SetPedToRagdoll(ped, math.random(minTime, maxTime), math.random(minTime, maxTime), 3, false, false, false)
 end
 
 local function restoreStamina(chance)
@@ -60,13 +64,19 @@ end
 ---@param playerId integer
 ---@param token integer
 local function endSprintEffect(playerId, token)
-    if sprintEffects[token] == nil then return end
+    if sprintEffects[token] == nil then
+        return
+    end
     sprintEffects[token] = nil
-    if token ~= currentSprintToken then return end
+    if token ~= currentSprintToken then
+        return
+    end
 
     local newestToken = nil
     for candidate in pairs(sprintEffects) do
-        if not newestToken or candidate > newestToken then newestToken = candidate end
+        if not newestToken or candidate > newestToken then
+            newestToken = candidate
+        end
     end
 
     currentSprintToken = newestToken
@@ -126,7 +136,9 @@ function Kora.visuals.fade(duration, fn)
         local coords, legacyDuration = duration, fn
         return Kora.visuals.fade(legacyDuration, function()
             SetEntityCoords(Kora.cache.ped(), coords.x, coords.y, coords.z)
-            if type(coords.w) == 'number' then SetEntityHeading(Kora.cache.ped(), coords.w) end
+            if type(coords.w) == 'number' then
+                SetEntityHeading(Kora.cache.ped(), coords.w)
+            end
         end)
     end
 
@@ -138,10 +150,14 @@ function Kora.visuals.fade(duration, fn)
     end
 
     local ok, err = true
-    if isCallable(fn) then ok, err = pcall(fn) end
+    if isCallable(fn) then
+        ok, err = pcall(fn)
+    end
 
     DoScreenFadeIn(duration)
-    if not ok then error(err, 0) end
+    if not ok then
+        error(err, 0)
+    end
 end
 
 ---@param duration? number|string

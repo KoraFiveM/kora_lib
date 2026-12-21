@@ -5,14 +5,18 @@ local function validLanguage(language)
 end
 
 local savedLanguage = GetResourceKvpString(KVP_KEY)
-if validLanguage(savedLanguage) then Kora.locale._language = savedLanguage end
+if validLanguage(savedLanguage) then
+    Kora.locale._language = savedLanguage
+end
 
 ---Persists a language preference for this FiveM player. This is deliberately
 ---client KVP storage, so it is neither a character field nor sent to the DB.
 ---@param language string
 ---@return boolean, string|nil
 function Kora.locale.setLanguage(language)
-    if not validLanguage(language) then return false, KoraLang('Modules.Locales.language_invalid') end
+    if not validLanguage(language) then
+        return false, KoraLang('Modules.Locales.language_invalid')
+    end
 
     local allowed = false
     local languages = Kora.locale.getLanguages()
@@ -23,10 +27,14 @@ function Kora.locale.setLanguage(language)
             break
         end
     end
-    if not allowed then return false, KoraLang('Modules.Locales.language_disabled', language) end
+    if not allowed then
+        return false, KoraLang('Modules.Locales.language_disabled', language)
+    end
 
     local oldLanguage = Kora.locale.getLanguage()
-    if oldLanguage == language then return true end
+    if oldLanguage == language then
+        return true
+    end
 
     SetResourceKvp(KVP_KEY, language)
     Kora.locale._language = language

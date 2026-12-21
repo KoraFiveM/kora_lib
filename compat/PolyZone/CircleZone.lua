@@ -1,7 +1,7 @@
 CircleZone = {}
 
 setmetatable(CircleZone, {
-    __index = PolyZone
+    __index = PolyZone,
 })
 
 -- Vanilla PolyZone's CircleZone, when useZ is false (the default), is a pure
@@ -10,8 +10,13 @@ setmetatable(CircleZone, {
 
 local function assertCenter(center)
     local centerType = type(center)
-    assert((centerType == 'table' or centerType == 'vector3') and Kora.util.isFiniteNumber(center.x) and Kora.util.isFiniteNumber(center.y)
-        and Kora.util.isFiniteNumber(center.z), 'center must have finite x, y, and z coordinates')
+    assert(
+        (centerType == 'table' or centerType == 'vector3')
+            and Kora.util.isFiniteNumber(center.x)
+            and Kora.util.isFiniteNumber(center.y)
+            and Kora.util.isFiniteNumber(center.z),
+        'center must have finite x, y, and z coordinates'
+    )
 end
 
 local function sameCoords(left, right)
@@ -25,13 +30,21 @@ end
 -- setCenter so every rebuild goes through one place.
 local function buildQbZone(self)
     local onEnter = function()
-        if self.destroyed or self.paused then return end
-        if self._onPlayerInOut then self._onPlayerInOut(true) end
+        if self.destroyed or self.paused then
+            return
+        end
+        if self._onPlayerInOut then
+            self._onPlayerInOut(true)
+        end
     end
 
     local onExit = function()
-        if self.destroyed or self.paused then return end
-        if self._onPlayerInOut then self._onPlayerInOut(false) end
+        if self.destroyed or self.paused then
+            return
+        end
+        if self._onPlayerInOut then
+            self._onPlayerInOut(false)
+        end
     end
 
     if self.useZ then
@@ -68,7 +81,9 @@ end
 function CircleZone:Create(center, radius, options)
     assertCenter(center)
     assert(Kora.util.isFiniteNumber(radius) and radius > 0, 'radius must be a positive finite number')
-    if options == nil then options = {} end
+    if options == nil then
+        options = {}
+    end
     assert(type(options) == 'table', 'CircleZone options must be a table')
     assert(options.useZ == nil or type(options.useZ) == 'boolean', 'CircleZone useZ must be a boolean')
     assert(options.debugPoly == nil or type(options.debugPoly) == 'boolean', 'CircleZone debugPoly must be a boolean')
@@ -92,11 +107,13 @@ function CircleZone:Create(center, radius, options)
         destroyed = false,
         paused = false,
     }, {
-        __index = CircleZone
+        __index = CircleZone,
     })
 
     object._qbZone = buildQbZone(object)
-    if options.debugBlip then object:addDebugBlip() end
+    if options.debugBlip then
+        object:addDebugBlip()
+    end
 
     return object
 end
@@ -117,13 +134,59 @@ function CircleZone:draw(forceDraw)
     local color = self.debugColor
 
     if self.useZ then
-        DrawMarker(28, self.center.x, self.center.y, self.center.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-            self.radius, self.radius, self.radius, color[1], color[2], color[3], 48, false, false, 2, nil, nil, false)
+        DrawMarker(
+            28,
+            self.center.x,
+            self.center.y,
+            self.center.z,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            self.radius,
+            self.radius,
+            self.radius,
+            color[1],
+            color[2],
+            color[3],
+            48,
+            false,
+            false,
+            2,
+            nil,
+            nil,
+            false
+        )
         return
     end
 
-    DrawMarker(1, self.center.x, self.center.y, -500.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-        self.diameter, self.diameter, 1000.0, color[1], color[2], color[3], 96, false, false, 2, nil, nil, false)
+    DrawMarker(
+        1,
+        self.center.x,
+        self.center.y,
+        -500.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        self.diameter,
+        self.diameter,
+        1000.0,
+        color[1],
+        color[2],
+        color[3],
+        96,
+        false,
+        false,
+        2,
+        nil,
+        nil,
+        false
+    )
 end
 
 function CircleZone:isPointInside(point)
@@ -138,9 +201,11 @@ function CircleZone:getRadius()
 end
 
 function CircleZone:setRadius(radius)
-    assert(Kora.util.isFiniteNumber(radius) and radius > 0, "radius must be a positive finite number")
+    assert(Kora.util.isFiniteNumber(radius) and radius > 0, 'radius must be a positive finite number')
 
-    if self.destroyed or radius == self.radius then return self end
+    if self.destroyed or radius == self.radius then
+        return self
+    end
     self.radius = radius
     self.diameter = radius * 2.0
 
@@ -160,10 +225,14 @@ end
 
 function CircleZone:setCenter(center)
     assertCenter(center)
-    if self.destroyed then return self end
+    if self.destroyed then
+        return self
+    end
     local unchanged = sameCoords(center, self.center)
     self.center = center
-    if unchanged then return self end
+    if unchanged then
+        return self
+    end
 
     if self._qbZone then
         self._qbZone.remove()

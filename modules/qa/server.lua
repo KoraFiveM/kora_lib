@@ -1,7 +1,3 @@
--- Server half of Kora.qa. kora_qa marks players active while they run a test
--- scenario; marks, callbacks and commands used by those players are handed to
--- kora_qa's Kora.qa.onEvent handler. Client events are accepted only from
--- active players and are rate limited and sanitised here.
 
 local internal = Kora.compat.qa
 local FORWARD_EVENT = 'kora_lib:qa:client'
@@ -17,7 +13,9 @@ local function isPlayer(src)
 end
 
 local function emit(src, eventType, name, data, side)
-    if internal.handlerCount == 0 then return end
+    if internal.handlerCount == 0 then
+        return
+    end
     internal.dispatch(src, {
         type = eventType,
         name = type(name) == 'string' and name:sub(1, 128) or nil,
@@ -33,10 +31,14 @@ internal.emit = emit
 ---@param data? table
 ---@param target? integer
 function Kora.qa.mark(name, data, target)
-    if activeCount == 0 or internal.handlerCount == 0 then return end
+    if activeCount == 0 or internal.handlerCount == 0 then
+        return
+    end
     assert(internal.validName(name), KoraLang('Modules.Qa.validation_kora_qa_mark_name_must_be_1_64_characters_of'))
     if target ~= nil then
-        if not activePlayers[target] then return end
+        if not activePlayers[target] then
+            return
+        end
         emit(target, 'mark', name, data)
         return
     end
@@ -47,7 +49,9 @@ end
 ---@param src? integer
 ---@return boolean
 function Kora.qa.active(src)
-    if src == nil then return activeCount > 0 end
+    if src == nil then
+        return activeCount > 0
+    end
     return activePlayers[src] == true
 end
 
@@ -65,8 +69,12 @@ function Kora.qa.setActive(src, state)
         activePlayers[src] = now or nil
         activeCount = activeCount + (now and 1 or -1)
     end
-    if now then activeOwner = invoker or GetCurrentResourceName() end
-    if not now then buckets[src] = nil end
+    if now then
+        activeOwner = invoker or GetCurrentResourceName()
+    end
+    if not now then
+        buckets[src] = nil
+    end
     return now
 end
 
@@ -74,8 +82,12 @@ end
 -- said so": kora_qa records them in the timeline and as observer hints.
 RegisterNetEvent(FORWARD_EVENT, function(event)
     local src = source
-    if not isPlayer(src) or not activePlayers[src] or internal.handlerCount == 0 then return end
-    if type(event) ~= 'table' or not internal.EVENT_TYPES[event.type] then return end
+    if not isPlayer(src) or not activePlayers[src] or internal.handlerCount == 0 then
+        return
+    end
+    if type(event) ~= 'table' or not internal.EVENT_TYPES[event.type] then
+        return
+    end
 
     local now = GetGameTimer()
     local bucket = buckets[src]
@@ -83,12 +95,18 @@ RegisterNetEvent(FORWARD_EVENT, function(event)
         bucket = { start = now, count = 0 }
         buckets[src] = bucket
     end
-    if bucket.count >= MAX_CLIENT_PER_SECOND then return end
+    if bucket.count >= MAX_CLIENT_PER_SECOND then
+        return
+    end
     bucket.count = bucket.count + 1
 
     local name = event.name
-    if name ~= nil and type(name) ~= 'string' then return end
-    if event.type == 'mark' and not internal.validName(name) then return end
+    if name ~= nil and type(name) ~= 'string' then
+        return
+    end
+    if event.type == 'mark' and not internal.validName(name) then
+        return
+    end
     emit(src, event.type, name, event.data, 'client')
 end)
 
@@ -102,7 +120,9 @@ if type(originalCallbackRegister) == 'function' then
             return originalCallbackRegister(name, handler, ...)
         end
         local wrapped = function(src, ...)
-            if activeCount == 0 or not activePlayers[src] then return handler(src, ...) end
+            if activeCount == 0 or not activePlayers[src] then
+                return handler(src, ...)
+            end
             local results = table.pack(pcall(handler, src, ...))
             if not results[1] then
                 emit(src, 'callback', name, { ok = false, error = tostring(results[2]) })
@@ -110,9 +130,16 @@ if type(originalCallbackRegister) == 'function' then
             end
             local first = results[2]
             local summary = { ok = true, returned = type(first) }
-            if type(first) ~= 'table' then summary.value = first end
-            if type(first) == 'table' then summary.okField = first.ok; summary.error = first.error or first.reason end
-            if results.n > 2 and type(results[3]) ~= 'table' then summary.second = results[3] end
+            if type(first) ~= 'table' then
+                summary.value = first
+            end
+            if type(first) == 'table' then
+                summary.okField = first.ok
+                summary.error = first.error or first.reason
+            end
+            if results.n > 2 and type(results[3]) ~= 'table' then
+                summary.second = results[3]
+            end
             emit(src, 'callback', name, summary)
             return table.unpack(results, 2, results.n)
         end

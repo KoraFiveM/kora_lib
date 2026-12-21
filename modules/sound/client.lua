@@ -3,9 +3,13 @@ local bankRefs = {}
 local nextClaimGeneration = 0
 
 local function releaseBank(bank)
-    if not bank then return end
+    if not bank then
+        return
+    end
     local count = bankRefs[bank]
-    if not count then return end
+    if not count then
+        return
+    end
     if count > 1 then
         bankRefs[bank] = count - 1
     else
@@ -16,7 +20,9 @@ end
 
 local function disposeSound(soundId)
     local entry = live[soundId]
-    if not entry then return false end
+    if not entry then
+        return false
+    end
     live[soundId] = nil
     StopSound(soundId)
     ReleaseSoundId(soundId)
@@ -31,15 +37,27 @@ end)
 ---@param name any
 ---@param set any
 local function assertSound(name, set)
-    assert(type(name) == "string" and name ~= "", KoraLang('Modules.Sound.validation_kora_sound_requires_a_non_empty_sound_name'))
-    assert(type(set) == "string" and set ~= "", KoraLang('Modules.Sound.validation_kora_sound_requires_a_non_empty_sound_set_re'))
+    assert(
+        type(name) == 'string' and name ~= '',
+        KoraLang('Modules.Sound.validation_kora_sound_requires_a_non_empty_sound_name')
+    )
+    assert(
+        type(set) == 'string' and set ~= '',
+        KoraLang('Modules.Sound.validation_kora_sound_requires_a_non_empty_sound_set_re')
+    )
 end
 
 ---@param options any
 local function assertOptions(options)
-    assert(type(options) == "table", KoraLang('Modules.Sound.validation_sound_options_must_be_a_table'))
-    assert(options.network == nil or type(options.network) == "boolean", KoraLang('Modules.Sound.validation_sound_network_must_be_a_boolean'))
-    assert(options.bank == nil or (type(options.bank) == "string" and options.bank ~= ""), KoraLang('Modules.Sound.validation_sound_bank_must_be_a_non_empty_string'))
+    assert(type(options) == 'table', KoraLang('Modules.Sound.validation_sound_options_must_be_a_table'))
+    assert(
+        options.network == nil or type(options.network) == 'boolean',
+        KoraLang('Modules.Sound.validation_sound_network_must_be_a_boolean')
+    )
+    assert(
+        options.bank == nil or (type(options.bank) == 'string' and options.bank ~= ''),
+        KoraLang('Modules.Sound.validation_sound_bank_must_be_a_non_empty_string')
+    )
 end
 
 ---Claims a sound id, registers it against the caller and arms its auto-release.
@@ -49,15 +67,22 @@ end
 ---@return string? error
 local function claim(owner, options)
     local releaseAfter = options.releaseAfter
-    if releaseAfter == nil then releaseAfter = Config.sound.defaultReleaseAfter end
-    assert(Kora.util.isFiniteNumber(releaseAfter) and releaseAfter >= 0, KoraLang('Modules.Sound.validation_sound_releaseafter_must_be_a_finite_non_nega'))
+    if releaseAfter == nil then
+        releaseAfter = Config.sound.defaultReleaseAfter
+    end
+    assert(
+        Kora.util.isFiniteNumber(releaseAfter) and releaseAfter >= 0,
+        KoraLang('Modules.Sound.validation_sound_releaseafter_must_be_a_finite_non_nega')
+    )
 
     if options.bank then
         if bankRefs[options.bank] then
             bankRefs[options.bank] = bankRefs[options.bank] + 1
         else
             local loaded = Kora.stream.loadAudioBank(options.bank)
-            if not loaded then return false, ("Failed to load audio bank '%s'."):format(options.bank) end
+            if not loaded then
+                return false, ("Failed to load audio bank '%s'."):format(options.bank)
+            end
             bankRefs[options.bank] = 1
         end
     end
@@ -65,7 +90,7 @@ local function claim(owner, options)
     local soundId = GetSoundId()
     if not soundId or soundId == -1 then
         releaseBank(options.bank)
-        return false, "No free sound id available."
+        return false, 'No free sound id available.'
     end
 
     nextClaimGeneration = nextClaimGeneration + 1
@@ -76,7 +101,9 @@ local function claim(owner, options)
     if releaseAfter > 0 then
         Kora.timers.setTimeout(function()
             local current = live[soundId]
-            if current and current.generation == generation then Kora.sound.stop(soundId) end
+            if current and current.generation == generation then
+                Kora.sound.stop(soundId)
+            end
         end, releaseAfter)
     end
 
@@ -91,12 +118,16 @@ end
 ---@return string? error
 function Kora.sound.playFrontend(name, set, options)
     local owner = GetInvokingResource() or GetCurrentResourceName()
-    if options == nil then options = {} end
+    if options == nil then
+        options = {}
+    end
     assertSound(name, set)
     assertOptions(options)
 
     local soundId, err = claim(owner, options)
-    if not soundId then return false, err end
+    if not soundId then
+        return false, err
+    end
 
     PlaySoundFrontend(soundId, name, set, options.network == true)
 
@@ -112,19 +143,43 @@ end
 ---@return string? error
 function Kora.sound.playFromCoords(coords, name, set, options)
     local owner = GetInvokingResource() or GetCurrentResourceName()
-    if options == nil then options = {} end
+    if options == nil then
+        options = {}
+    end
     assertSound(name, set)
     assertOptions(options)
-    assert(coords and Kora.util.isFiniteNumber(coords.x) and Kora.util.isFiniteNumber(coords.y) and Kora.util.isFiniteNumber(coords.z), KoraLang('Modules.Sound.validation_invalid_coords_expected_a_vector3_or_x_y_z_t'))
+    assert(
+        coords
+            and Kora.util.isFiniteNumber(coords.x)
+            and Kora.util.isFiniteNumber(coords.y)
+            and Kora.util.isFiniteNumber(coords.z),
+        KoraLang('Modules.Sound.validation_invalid_coords_expected_a_vector3_or_x_y_z_t')
+    )
     local range = options.range
-    if range == nil then range = Config.sound.defaultRange end
-    assert(Kora.util.isFiniteNumber(range) and range >= 0, KoraLang('Modules.Sound.validation_sound_range_must_be_a_finite_non_negative_nu'))
+    if range == nil then
+        range = Config.sound.defaultRange
+    end
+    assert(
+        Kora.util.isFiniteNumber(range) and range >= 0,
+        KoraLang('Modules.Sound.validation_sound_range_must_be_a_finite_non_negative_nu')
+    )
 
     local soundId, err = claim(owner, options)
-    if not soundId then return false, err end
+    if not soundId then
+        return false, err
+    end
 
-    PlaySoundFromCoord(soundId, name, coords.x + 0.0, coords.y + 0.0, coords.z + 0.0, set,
-        options.network == true, math.floor(range), false)
+    PlaySoundFromCoord(
+        soundId,
+        name,
+        coords.x + 0.0,
+        coords.y + 0.0,
+        coords.z + 0.0,
+        set,
+        options.network == true,
+        math.floor(range),
+        false
+    )
 
     return soundId
 end
@@ -138,13 +193,20 @@ end
 ---@return string? error
 function Kora.sound.playFromEntity(entity, name, set, options)
     local owner = GetInvokingResource() or GetCurrentResourceName()
-    if options == nil then options = {} end
+    if options == nil then
+        options = {}
+    end
     assertSound(name, set)
     assertOptions(options)
-    assert(Kora.util.isInteger(entity) and entity ~= 0 and DoesEntityExist(entity), ("Invalid entity: %s"):format(entity))
+    assert(
+        Kora.util.isInteger(entity) and entity ~= 0 and DoesEntityExist(entity),
+        ('Invalid entity: %s'):format(entity)
+    )
 
     local soundId, err = claim(owner, options)
-    if not soundId then return false, err end
+    if not soundId then
+        return false, err
+    end
 
     PlaySoundFromEntity(soundId, name, entity, set, options.network == true, 0)
 
@@ -158,12 +220,12 @@ end
 ---@return string? error
 function Kora.sound.stop(soundId)
     if not Kora.util.isInteger(soundId) or not live[soundId] then
-        return false, "Sound id is not tracked by Kora.sound."
+        return false, 'Sound id is not tracked by Kora.sound.'
     end
 
     local caller = GetInvokingResource()
     if caller and soundRegistry.owner(soundId) ~= caller then
-        return false, "Sound id is owned by another resource."
+        return false, 'Sound id is owned by another resource.'
     end
 
     soundRegistry.untrack(soundId)

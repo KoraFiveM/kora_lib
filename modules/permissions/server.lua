@@ -8,28 +8,27 @@ local function resolveOptions(prefixOrOptions)
     assert(type(prefixOrOptions) == 'table', KoraLang('Modules.Permissions.options_invalid'))
     local prefix = prefixOrOptions.prefix
     local discordRoles = prefixOrOptions.discordRoles
-    assert(prefix == nil or (type(prefix) == 'string' and prefix ~= ''),
-        KoraLang('Modules.Permissions.prefix_invalid'))
-    assert(discordRoles == nil or type(discordRoles) == 'table',
-        KoraLang('Modules.Permissions.discord_roles_invalid'))
+    assert(prefix == nil or (type(prefix) == 'string' and prefix ~= ''), KoraLang('Modules.Permissions.prefix_invalid'))
+    assert(discordRoles == nil or type(discordRoles) == 'table', KoraLang('Modules.Permissions.discord_roles_invalid'))
     return prefix, discordRoles
 end
 
 local function assertPlayerSource(src)
-    assert(type(src) == 'number' and src >= 1 and src % 1 == 0 and src == src
-        and src ~= math.huge and src ~= -math.huge,
-        KoraLang('Modules.Permissions.source_invalid'))
+    assert(
+        type(src) == 'number' and src >= 1 and src % 1 == 0 and src == src and src ~= math.huge and src ~= -math.huge,
+        KoraLang('Modules.Permissions.source_invalid')
+    )
 end
 
 local function assertLevels(levels)
     assert(type(levels) == 'table' and #levels > 0, KoraLang('Modules.Permissions.levels_invalid'))
     local count = 0
     for index, level in pairs(levels) do
-        assert(type(index) == 'number' and index >= 1 and index % 1 == 0
-            and index == index and index < math.huge,
-            KoraLang('Modules.Permissions.levels_dense_invalid'))
-        assert(type(level) == 'string' and level ~= '',
-            KoraLang('Modules.Permissions.level_invalid'))
+        assert(
+            type(index) == 'number' and index >= 1 and index % 1 == 0 and index == index and index < math.huge,
+            KoraLang('Modules.Permissions.levels_dense_invalid')
+        )
+        assert(type(level) == 'string' and level ~= '', KoraLang('Modules.Permissions.level_invalid'))
         count = count + 1
         assert(count <= MAX_LEVELS, KoraLang('Modules.Permissions.levels_max', MAX_LEVELS))
     end
@@ -49,28 +48,42 @@ local function aceAllows(src, permission, prefix, includeCommand)
 end
 
 local function discordAllows(src, permission, discordRoles)
-    if not discordRoles then return false end
+    if not discordRoles then
+        return false
+    end
     local roles = discordRoles[permission]
-    if roles == nil then return false end
+    if roles == nil then
+        return false
+    end
 
-    assert(type(roles) == 'string' or type(roles) == 'table',
-        KoraLang('Modules.Permissions.discord_role_type', permission))
+    assert(
+        type(roles) == 'string' or type(roles) == 'table',
+        KoraLang('Modules.Permissions.discord_role_type', permission)
+    )
     if type(roles) == 'string' then
         assert(roles ~= '', KoraLang('Modules.Permissions.discord_role_empty', permission))
     else
         local count = 0
         for index, role in pairs(roles) do
-            assert(type(index) == 'number' and index >= 1 and index % 1 == 0
-                and index == index and index < math.huge and type(role) == 'string' and role ~= '',
-                KoraLang('Modules.Permissions.discord_roles_dense', permission))
+            assert(
+                type(index) == 'number'
+                    and index >= 1
+                    and index % 1 == 0
+                    and index == index
+                    and index < math.huge
+                    and type(role) == 'string'
+                    and role ~= '',
+                KoraLang('Modules.Permissions.discord_roles_dense', permission)
+            )
             count = count + 1
         end
-        assert(count > 0 and count == #roles,
-            KoraLang('Modules.Permissions.discord_roles_nonempty', permission))
+        assert(count > 0 and count == #roles, KoraLang('Modules.Permissions.discord_roles_nonempty', permission))
     end
 
     local hasAnyRole = Kora.discord and Kora.discord.hasAnyRole
-    if type(hasAnyRole) ~= 'function' then return false end
+    if type(hasAnyRole) ~= 'function' then
+        return false
+    end
     local ok, allowed = pcall(hasAnyRole, src, roles)
     return ok and allowed == true
 end
@@ -110,8 +123,12 @@ function Kora.permissions.hasLevel(src, required, levels, prefixOrOptions)
     local heldIndex, requiredIndex
     for index = 1, #levels do
         local level = levels[index]
-        if level == held then heldIndex = index end
-        if level == required then requiredIndex = index end
+        if level == held then
+            heldIndex = index
+        end
+        if level == required then
+            requiredIndex = index
+        end
     end
     return heldIndex ~= nil and requiredIndex ~= nil and heldIndex <= requiredIndex
 end
@@ -123,10 +140,11 @@ end
 function Kora.permissions.hasPermission(src, permission, prefixOrOptions)
     assertPlayerSource(src)
     assert(type(permission) == 'string' and permission ~= '', KoraLang('Modules.Permissions.permission_invalid'))
-    if permission == 'user' then return true end
+    if permission == 'user' then
+        return true
+    end
     local prefix, discordRoles = resolveOptions(prefixOrOptions)
-    return aceAllows(src, permission, prefix, true) == true
-        or discordAllows(src, permission, discordRoles) == true
+    return aceAllows(src, permission, prefix, true) == true or discordAllows(src, permission, discordRoles) == true
 end
 
 ---Explains how a level was resolved: each ACE object consulted, in order, with the native's raw value. Diagnostics only; nothing gates on it.
@@ -144,7 +162,9 @@ function Kora.permissions.explain(src, levels, prefixOrOptions)
     for levelIndex = 1, #levels do
         local level = levels[levelIndex]
         local objects = {}
-        if prefix ~= nil then objects[#objects + 1] = prefix .. '.' .. level end
+        if prefix ~= nil then
+            objects[#objects + 1] = prefix .. '.' .. level
+        end
         objects[#objects + 1] = 'group.' .. level
         for objectIndex = 1, #objects do
             local object = objects[objectIndex]

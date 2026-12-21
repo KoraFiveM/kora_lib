@@ -30,13 +30,19 @@ local creators = {
 ---@param modelHash number
 ---@return KoraEntitiesType
 local function detectEntityType(modelHash)
-    if IsModelAPed(modelHash) then return "ped" end
-    if IsModelAVehicle(modelHash) then return "vehicle" end
-    return "object"
+    if IsModelAPed(modelHash) then
+        return 'ped'
+    end
+    if IsModelAVehicle(modelHash) then
+        return 'vehicle'
+    end
+    return 'object'
 end
 
 local entityRegistry = Kora.resources.registry(function(entity)
-    if DoesEntityExist(entity) then DeleteEntity(entity) end
+    if DoesEntityExist(entity) then
+        DeleteEntity(entity)
+    end
 end)
 
 local nextScopeId = 0
@@ -49,7 +55,9 @@ local scopes = {}
 ---@param presetValue boolean?
 ---@return boolean
 local function resolveOverride(explicit, presetValue)
-    if explicit ~= nil then return explicit end
+    if explicit ~= nil then
+        return explicit
+    end
     return presetValue or false
 end
 
@@ -58,20 +66,33 @@ end
 ---@param coords vector3 | vector4 | {x: number, y: number, z: number, w?: number, heading?: number}
 ---@return number
 local function resolveHeading(options, coords)
-    if options.heading ~= nil then return options.heading end
-    if type(coords.w) == "number" then return coords.w end
-    if type(coords.heading) == "number" then return coords.heading end
+    if options.heading ~= nil then
+        return options.heading
+    end
+    if type(coords.w) == 'number' then
+        return coords.w
+    end
+    if type(coords.heading) == 'number' then
+        return coords.heading
+    end
     return 0.0
 end
 
 local function assertCreateOptions(options)
-    assert(type(options) == "table", KoraLang('Modules.Entities.options_invalid'))
-    assert(options.preset == nil or presets[options.preset] ~= nil,
-        KoraLang('Modules.Entities.preset_invalid', tostring(options.preset)))
-    assert(options.freeze == nil or type(options.freeze) == "boolean", KoraLang('Modules.Entities.freeze_invalid'))
-    assert(options.blockNonTempEvents == nil or type(options.blockNonTempEvents) == "boolean",
-        KoraLang('Modules.Entities.events_invalid'))
-    assert(options.invincible == nil or type(options.invincible) == "boolean", KoraLang('Modules.Entities.invincible_invalid'))
+    assert(type(options) == 'table', KoraLang('Modules.Entities.options_invalid'))
+    assert(
+        options.preset == nil or presets[options.preset] ~= nil,
+        KoraLang('Modules.Entities.preset_invalid', tostring(options.preset))
+    )
+    assert(options.freeze == nil or type(options.freeze) == 'boolean', KoraLang('Modules.Entities.freeze_invalid'))
+    assert(
+        options.blockNonTempEvents == nil or type(options.blockNonTempEvents) == 'boolean',
+        KoraLang('Modules.Entities.events_invalid')
+    )
+    assert(
+        options.invincible == nil or type(options.invincible) == 'boolean',
+        KoraLang('Modules.Entities.invincible_invalid')
+    )
 end
 
 ---Spawns a local, non-networked entity visible only to the calling client. Type (ped/vehicle/object)
@@ -82,12 +103,14 @@ end
 ---@return number | false entity The created entity handle, or false if the model never loaded or the entity failed to create.
 ---@return string? error
 local function createForResource(model, coords, options, invokingResource)
-    assert(options == nil or type(options) == "table", KoraLang('Modules.Entities.options_invalid'))
+    assert(options == nil or type(options) == 'table', KoraLang('Modules.Entities.options_invalid'))
     options = options or {}
     assertCreateOptions(options)
 
-    assert(coords and isFiniteNumber(coords.x) and isFiniteNumber(coords.y) and isFiniteNumber(coords.z),
-        KoraLang('Modules.Entities.coords_invalid'))
+    assert(
+        coords and isFiniteNumber(coords.x) and isFiniteNumber(coords.y) and isFiniteNumber(coords.z),
+        KoraLang('Modules.Entities.coords_invalid')
+    )
 
     local preset = options.preset and presets[options.preset]
 
@@ -102,13 +125,19 @@ local function createForResource(model, coords, options, invokingResource)
     local loadedModel, loadErr = Kora.stream.loadModel(model, function(loadedModelHash)
         local entityType = detectEntityType(loadedModelHash)
         local created = creators[entityType](loadedModelHash, coords.x, coords.y, coords.z, heading)
-        if created == 0 or not DoesEntityExist(created) then return end
+        if created == 0 or not DoesEntityExist(created) then
+            return
+        end
 
-        if freeze then FreezeEntityPosition(created, true) end
-        if blockNonTempEvents and entityType == "ped" then
+        if freeze then
+            FreezeEntityPosition(created, true)
+        end
+        if blockNonTempEvents and entityType == 'ped' then
             SetBlockingOfNonTemporaryEvents(created, true)
         end
-        if invincible then SetEntityInvincible(created, true) end
+        if invincible then
+            SetEntityInvincible(created, true)
+        end
 
         entityRegistry.track(invokingResource, created)
         entity = created
@@ -131,28 +160,38 @@ end
 
 local function removeScopedEntity(scope)
     local entity = scope.entity
-    if not entity then return end
+    if not entity then
+        return
+    end
 
     scope.entity = nil
     scope.handle.entity = nil
     entityRegistry.untrack(entity)
 
-    if DoesEntityExist(entity) then DeleteEntity(entity) end
+    if DoesEntityExist(entity) then
+        DeleteEntity(entity)
+    end
 end
 
 local function destroyScope(scope)
-    if scope.removed then return end
+    if scope.removed then
+        return
+    end
     scope.removed = true
     scopes[scope.id] = nil
 
     removeScopedEntity(scope)
 
-    if scope.zone then scope.zone.remove() end
+    if scope.zone then
+        scope.zone.remove()
+    end
 end
 
 local scopeRegistry = Kora.resources.registry(function(scopeId)
     local scope = scopes[scopeId]
-    if scope then destroyScope(scope) end
+    if scope then
+        destroyScope(scope)
+    end
 end)
 
 ---Registers a local entity that exists only while the player is inside its
@@ -166,14 +205,15 @@ end)
 ---@return KoraScopedEntityHandle scope A persistent scope handle. Read `scope.entity` for the current entity handle, or nil while outside the radius.
 function Kora.entities.createScoped(model, coords, options)
     local invokingResource = GetInvokingResource() or GetCurrentResourceName()
-    assert(options == nil or type(options) == "table", KoraLang('Modules.Entities.scoped_options_invalid'))
+    assert(options == nil or type(options) == 'table', KoraLang('Modules.Entities.scoped_options_invalid'))
     options = options or {}
     assertCreateOptions(options)
 
-    assert(isFiniteNumber(options.radius) and options.radius > 0,
-        KoraLang('Modules.Entities.radius_invalid'))
-    assert(coords and isFiniteNumber(coords.x) and isFiniteNumber(coords.y) and isFiniteNumber(coords.z),
-        KoraLang('Modules.Entities.coords_invalid'))
+    assert(isFiniteNumber(options.radius) and options.radius > 0, KoraLang('Modules.Entities.radius_invalid'))
+    assert(
+        coords and isFiniteNumber(coords.x) and isFiniteNumber(coords.y) and isFiniteNumber(coords.z),
+        KoraLang('Modules.Entities.coords_invalid')
+    )
     nextScopeId = nextScopeId + 1
 
     local scope = {
@@ -195,7 +235,9 @@ function Kora.entities.createScoped(model, coords, options)
 
     function handle.remove()
         local invoker = GetInvokingResource()
-        if scope.removed or (invoker and invoker ~= scope.resource) then return false end
+        if scope.removed or (invoker and invoker ~= scope.resource) then
+            return false
+        end
         scopeRegistry.untrack(scope.id)
         destroyScope(scope)
         return true
@@ -210,7 +252,9 @@ function Kora.entities.createScoped(model, coords, options)
         radius = options.radius,
         onEnter = function()
             scope.inside = true
-            if scope.removed or scope.entity or scope.spawning then return end
+            if scope.removed or scope.entity or scope.spawning then
+                return
+            end
             scope.spawning = true
 
             CreateThread(function()
@@ -218,17 +262,25 @@ function Kora.entities.createScoped(model, coords, options)
                 scope.spawning = false
 
                 if not ok then
-                    Kora.logging.error('lib.client.scoped_entity_failed_to_spawn', KoraLang('Modules.Entities.scoped_spawn_failed', scope.id, tostring(entity)))
+                    Kora.logging.error(
+                        'lib.client.scoped_entity_failed_to_spawn',
+                        KoraLang('Modules.Entities.scoped_spawn_failed', scope.id, tostring(entity))
+                    )
                     return
                 end
                 if not entity and createErr then
-                    Kora.logging.error('lib.client.scoped_entity_failed_to_spawn', KoraLang('Modules.Entities.scoped_spawn_failed', scope.id, tostring(createErr)))
+                    Kora.logging.error(
+                        'lib.client.scoped_entity_failed_to_spawn',
+                        KoraLang('Modules.Entities.scoped_spawn_failed', scope.id, tostring(createErr))
+                    )
                 end
 
                 if scope.removed or not scope.inside then
                     if entity then
                         entityRegistry.untrack(entity)
-                        if DoesEntityExist(entity) then DeleteEntity(entity) end
+                        if DoesEntityExist(entity) then
+                            DeleteEntity(entity)
+                        end
                     end
                     return
                 end
@@ -241,7 +293,9 @@ function Kora.entities.createScoped(model, coords, options)
         end,
         onExit = function()
             scope.inside = false
-            if not scope.removed then removeScopedEntity(scope) end
+            if not scope.removed then
+                removeScopedEntity(scope)
+            end
         end,
     })
 
@@ -257,7 +311,7 @@ end
 ---@return boolean success
 ---@return string? error
 function Kora.entities.remove(entity)
-    assert(type(entity) == "number", KoraLang('Modules.Entities.entity_invalid', entity))
+    assert(type(entity) == 'number', KoraLang('Modules.Entities.entity_invalid', entity))
 
     local owner = entityRegistry.owner(entity)
     if not owner then
@@ -287,10 +341,16 @@ end
 ---@return string? error
 function Kora.entities.requestControl(entity, timeout)
     assert(type(entity) == 'number' and entity ~= 0, KoraLang('Modules.Entities.entity_invalid', entity))
-    if timeout == nil then timeout = 1000 end
+    if timeout == nil then
+        timeout = 1000
+    end
     assert(Kora.util.isInteger(timeout) and timeout >= 0, KoraLang('Modules.Entities.control_timeout_invalid'))
-    if not DoesEntityExist(entity) then return false, KoraLang('Modules.Distancecheck.entity_missing') end
-    if NetworkHasControlOfEntity(entity) then return true end
+    if not DoesEntityExist(entity) then
+        return false, KoraLang('Modules.Distancecheck.entity_missing')
+    end
+    if NetworkHasControlOfEntity(entity) then
+        return true
+    end
 
     local controlled, err = Kora.loops.controlled(function()
         NetworkRequestControlOfEntity(entity)
@@ -308,7 +368,9 @@ end
 ---@return string? error
 function Kora.entities.delete(entity, timeout)
     local controlled, err = Kora.entities.requestControl(entity, timeout)
-    if not controlled then return false, err or KoraLang('Modules.Entities.control_failed') end
+    if not controlled then
+        return false, err or KoraLang('Modules.Entities.control_failed')
+    end
     SetEntityAsMissionEntity(entity, true, true)
     DeleteEntity(entity)
     return not DoesEntityExist(entity), DoesEntityExist(entity) and KoraLang('Modules.Entities.delete_failed') or nil

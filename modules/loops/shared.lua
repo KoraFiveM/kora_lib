@@ -9,15 +9,45 @@ local KoraLang = type((...)) == 'function' and (...) or KoraLang
 ---@return string? error Reason the loop gave up.
 function Kora.loops.controlled(call, tries, timeout, backoff)
     assert(Kora.compat.isCallable(call), KoraLang('Modules.Loops.predicate_invalid'))
-    assert(tries == nil or tries == false or (type(tries) == 'number' and tries >= 1 and tries % 1 == 0
-        and tries == tries and tries ~= math.huge and tries ~= -math.huge),
-        KoraLang('Modules.Loops.tries_invalid'))
-    assert(timeout == nil or timeout == false or (type(timeout) == 'number' and timeout >= 0 and timeout % 1 == 0
-        and timeout == timeout and timeout ~= math.huge and timeout ~= -math.huge),
-        KoraLang('Modules.Loops.timeout_invalid'))
-    assert(backoff == nil or type(backoff) == 'boolean' or (type(backoff) == 'number' and backoff >= 0
-        and backoff % 1 == 0 and backoff == backoff and backoff ~= math.huge and backoff ~= -math.huge),
-        KoraLang('Modules.Loops.backoff_invalid'))
+    assert(
+        tries == nil
+            or tries == false
+            or (
+                type(tries) == 'number'
+                and tries >= 1
+                and tries % 1 == 0
+                and tries == tries
+                and tries ~= math.huge
+                and tries ~= -math.huge
+            ),
+        KoraLang('Modules.Loops.tries_invalid')
+    )
+    assert(
+        timeout == nil
+            or timeout == false
+            or (
+                type(timeout) == 'number'
+                and timeout >= 0
+                and timeout % 1 == 0
+                and timeout == timeout
+                and timeout ~= math.huge
+                and timeout ~= -math.huge
+            ),
+        KoraLang('Modules.Loops.timeout_invalid')
+    )
+    assert(
+        backoff == nil
+            or type(backoff) == 'boolean'
+            or (
+                type(backoff) == 'number'
+                and backoff >= 0
+                and backoff % 1 == 0
+                and backoff == backoff
+                and backoff ~= math.huge
+                and backoff ~= -math.huge
+            ),
+        KoraLang('Modules.Loops.backoff_invalid')
+    )
 
     if timeout ~= false then
         timeout = timeout or 10000
@@ -28,7 +58,7 @@ function Kora.loops.controlled(call, tries, timeout, backoff)
     end
 
     local isExponential = backoff == true
-    local fixedInterval = type(backoff) == "number" and backoff or nil
+    local fixedInterval = type(backoff) == 'number' and backoff or nil
 
     local timer = GetGameTimer()
 
@@ -52,9 +82,7 @@ function Kora.loops.controlled(call, tries, timeout, backoff)
         end
 
         if isExponential or fixedInterval then
-            local delay = isExponential
-                and math.floor(math.min(1000, 2 ^ (attempt - 1) * 25))
-                or fixedInterval or 0
+            local delay = isExponential and math.floor(math.min(1000, 2 ^ (attempt - 1) * 25)) or fixedInterval or 0
 
             if timeout then
                 local remaining = timeout - (GetGameTimer() - timer)

@@ -18,7 +18,9 @@ local callbackOwnership = Kora.resources.registry(function(name)
 end)
 
 RegisterNetEvent(events.handshakeResponse, function(newToken)
-    if type(newToken) == "string" then token = newToken end
+    if type(newToken) == 'string' then
+        token = newToken
+    end
 end)
 
 CreateThread(function()
@@ -26,7 +28,9 @@ CreateThread(function()
 end)
 
 local function awaitToken()
-    if token ~= nil then return true end
+    if token ~= nil then
+        return true
+    end
 
     return Kora.loops.controlled(function()
         return token ~= nil
@@ -39,7 +43,9 @@ local function settleForExport(p, invoker)
     if invoker then
         Citizen.Await(p)
         local packed = p.koraLibCallbackResults
-        if packed == nil then return p.value end
+        if packed == nil then
+            return p.value
+        end
         return table.unpack(packed, 1, packed.n)
     end
     return p
@@ -64,8 +70,7 @@ function Kora.callback.register(name, handler)
 
     local previousOwner = callbackOwnership.owner(name)
     if previousOwner and previousOwner ~= owner then
-        Kora.logging.warn('lib.client.diagnostic', KoraLang(
-            'Local.Callback.overwritten', name, previousOwner, owner))
+        Kora.logging.warn('lib.client.diagnostic', KoraLang('Local.Callback.overwritten', name, previousOwner, owner))
     end
 
     registry[name] = handler
@@ -78,7 +83,9 @@ end
 function Kora.callback.unregister(name)
     Kora.callback.assertName(name)
     local invoker = GetInvokingResource()
-    if invoker and callbackOwnership.owner(name) ~= invoker then return false end
+    if invoker and callbackOwnership.owner(name) ~= invoker then
+        return false
+    end
     registry[name] = nil
     callbackOwnership.untrack(name)
     return true
@@ -100,7 +107,9 @@ local function request(name, ...)
     pending[requestId] = p
 
     SetTimeout(Config.callback.timeout, function()
-        if pending[requestId] == nil then return end
+        if pending[requestId] == nil then
+            return
+        end
 
         pending[requestId] = nil
         p:reject(KoraLang('Local.Callback.timed_out'))
@@ -137,13 +146,21 @@ function Kora.callback.triggerPacked(name, ...)
 end
 
 RegisterNetEvent(events.response, function(requestId, ok, ...)
-    if type(requestId) ~= "number" or requestId < 1 or requestId % 1 ~= 0 or requestId ~= requestId
-        or requestId == math.huge or requestId == -math.huge then
+    if
+        type(requestId) ~= 'number'
+        or requestId < 1
+        or requestId % 1 ~= 0
+        or requestId ~= requestId
+        or requestId == math.huge
+        or requestId == -math.huge
+    then
         return
     end
 
     local p = pending[requestId]
-    if p == nil then return end
+    if p == nil then
+        return
+    end
 
     pending[requestId] = nil
 
@@ -157,15 +174,27 @@ RegisterNetEvent(events.response, function(requestId, ok, ...)
 end)
 
 RegisterNetEvent(events.clientInvoke, function(requestId, name, ...)
-    if type(requestId) ~= "number" or requestId < 1 or requestId % 1 ~= 0 or requestId ~= requestId
-        or requestId == math.huge or requestId == -math.huge or type(name) ~= "string" or #name > 128 then
+    if
+        type(requestId) ~= 'number'
+        or requestId < 1
+        or requestId % 1 ~= 0
+        or requestId ~= requestId
+        or requestId == math.huge
+        or requestId == -math.huge
+        or type(name) ~= 'string'
+        or #name > 128
+    then
         return
     end
 
     local handler = registry[name]
     if handler == nil then
-        TriggerServerEvent(events.clientResponse, requestId, false,
-            ("Callback '%s' is not registered on the client."):format(tostring(name)))
+        TriggerServerEvent(
+            events.clientResponse,
+            requestId,
+            false,
+            ("Callback '%s' is not registered on the client."):format(tostring(name))
+        )
         return
     end
 

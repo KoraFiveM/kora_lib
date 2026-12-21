@@ -16,7 +16,9 @@ local listenerRegistry = Kora.resources.registry(function(listenerId)
 end)
 
 local function startMovementLoop()
-    if movementLoopRunning or movementMultiplier == 1.0 then return end
+    if movementLoopRunning or movementMultiplier == 1.0 then
+        return
+    end
 
     movementLoopRunning = true
     CreateThread(function()
@@ -49,11 +51,18 @@ end
 ---@param rendered table
 ---@param def KoraStatusEffectDef
 local function clearRender(rendered, def)
-    if rendered.screenHandle then Kora.fx.stopScreenEffect(rendered.screenHandle) end
-    if rendered.ptfxHandle then Kora.fx.stop(rendered.ptfxHandle) end
+    if rendered.screenHandle then
+        Kora.fx.stopScreenEffect(rendered.screenHandle)
+    end
+    if rendered.ptfxHandle then
+        Kora.fx.stop(rendered.ptfxHandle)
+    end
     if rendered.animHandle then
-        if Kora.anim.stopHandle then Kora.anim.stopHandle(rendered.animHandle)
-        else Kora.anim.stop(rendered.animHandle.entity) end
+        if Kora.anim.stopHandle then
+            Kora.anim.stopHandle(rendered.animHandle)
+        else
+            Kora.anim.stop(rendered.animHandle.entity)
+        end
     end
 end
 
@@ -75,21 +84,32 @@ local function renderEffect(def)
             if def.fx.ptfx then
                 local src = def.fx.ptfx
                 local ptfxCall = {
-                    dict = src.dict, name = src.name, bone = src.bone,
-                    entity = src.entity, coords = src.coords,
-                    offset = src.offset, rot = src.rot, scale = src.scale,
+                    dict = src.dict,
+                    name = src.name,
+                    bone = src.bone,
+                    entity = src.entity,
+                    coords = src.coords,
+                    offset = src.offset,
+                    rot = src.rot,
+                    scale = src.scale,
                     looped = true,
                 }
-                if not ptfxCall.entity and not ptfxCall.coords then ptfxCall.entity = ped end
+                if not ptfxCall.entity and not ptfxCall.coords then
+                    ptfxCall.entity = ped
+                end
 
                 local handle = Kora.fx.playPtfx(ptfxCall)
-                if handle then rendered.ptfxHandle = handle end
+                if handle then
+                    rendered.ptfxHandle = handle
+                end
             end
         end
 
         if def.anim then
             local handle = Kora.anim.play(ped, def.anim.dict, def.anim.clip)
-            if handle then rendered.animHandle = handle end
+            if handle then
+                rendered.animHandle = handle
+            end
         end
 
         if def.movement and def.movement.speedMultiplier then
@@ -117,7 +137,7 @@ end
 ---@return boolean success
 function Kora.status.apply(name, opts)
     Kora.status.assertName(name)
-    assert(opts == nil or type(opts) == "table", KoraLang('Modules.Status.status_apply_options'))
+    assert(opts == nil or type(opts) == 'table', KoraLang('Modules.Status.status_apply_options'))
     opts = opts or {}
     assert(
         opts.duration == nil or (isInteger(opts.duration) and opts.duration >= 0),
@@ -142,14 +162,18 @@ function Kora.status.apply(name, opts)
         statusRegistry.untrack(name)
         existing = nil
     end
-    if existing and invokingResource and statusRegistry.owner(name) ~= owner then return false end
-    if existing then clearRender(existing.rendered, existing.def) end
+    if existing and invokingResource and statusRegistry.owner(name) ~= owner then
+        return false
+    end
+    if existing then
+        clearRender(existing.rendered, existing.def)
+    end
 
-    local stacking = def.stacking or "replace"
+    local stacking = def.stacking or 'replace'
     local appliedDuration = opts.duration or def.duration
     local expiresAt
     if appliedDuration then
-        if stacking == "extend" and existing and existing.expiresAt then
+        if stacking == 'extend' and existing and existing.expiresAt then
             expiresAt = existing.expiresAt + appliedDuration
         else
             expiresAt = now + appliedDuration
@@ -158,8 +182,10 @@ function Kora.status.apply(name, opts)
     local remainingDuration = expiresAt and math.max(0, expiresAt - now) or nil
 
     local severity = def.severityLevels and opts.severity or nil
-    if severity == nil then severity = existing and existing.severity end
-    if severity ~= nil and stacking == "stack" and existing and existing.severity then
+    if severity == nil then
+        severity = existing and existing.severity
+    end
+    if severity ~= nil and stacking == 'stack' and existing and existing.severity then
         severity = math.min(def.severityLevels, existing.severity + severity)
     end
 
@@ -191,8 +217,12 @@ end
 ---@return boolean removed False if `name` wasn't active.
 local function removeStatus(name, owner)
     local entry = active[name]
-    if not entry then return false end
-    if owner and statusRegistry.owner(name) ~= owner then return false end
+    if not entry then
+        return false
+    end
+    if owner and statusRegistry.owner(name) ~= owner then
+        return false
+    end
 
     dropActive(name, entry)
     reconcileMovement()
@@ -213,7 +243,9 @@ end
 function Kora.status.isActive(name)
     Kora.status.assertName(name)
     local entry = active[name]
-    if not entry then return false end
+    if not entry then
+        return false
+    end
     if entry.expiresAt and entry.expiresAt <= GetGameTimer() then
         removeStatus(name)
         return false
@@ -239,7 +271,9 @@ function Kora.status.getActive()
     end
     if #expired > 0 then
         reconcileMovement()
-        for index = 1, #expired do notifyChange(expired[index].name, false) end
+        for index = 1, #expired do
+            notifyChange(expired[index].name, false)
+        end
     end
     return result
 end
@@ -260,17 +294,19 @@ end
 ---@return boolean removed
 function Kora.status.offChange(listenerId)
     local invoker = GetInvokingResource()
-    if invoker and listenerRegistry.owner(listenerId) ~= invoker then return false end
+    if invoker and listenerRegistry.owner(listenerId) ~= invoker then
+        return false
+    end
 
     changeListeners[listenerId] = nil
     listenerRegistry.untrack(listenerId)
     return true
 end
 
-Kora.events.onPush("kora_lib:status:apply", function(name, opts)
+Kora.events.onPush('kora_lib:status:apply', function(name, opts)
     Kora.status.apply(name, opts)
 end)
 
-Kora.events.onPush("kora_lib:status:remove", function(name)
+Kora.events.onPush('kora_lib:status:remove', function(name)
     Kora.status.remove(name)
 end)

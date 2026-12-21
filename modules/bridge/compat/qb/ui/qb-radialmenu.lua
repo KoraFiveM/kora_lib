@@ -1,6 +1,8 @@
 local warnedIcon = false
 local function warnIconOnce()
-    if warnedIcon then return end
+    if warnedIcon then
+        return
+    end
     warnedIcon = true
     Kora.logging.warn('lib.qb_radialmenu.warning_option', KoraLang('Compat.radial.warning_icons'))
 end
@@ -18,14 +20,18 @@ local function generateId(leafById)
 end
 
 local function translateOption(option, leafById)
-    if option.icon then warnIconOnce() end
+    if option.icon then
+        warnIconOnce()
+    end
 
-    if option.id == nil then option.id = generateId(leafById) end
+    if option.id == nil then
+        option.id = generateId(leafById)
+    end
     local id = tostring(option.id)
 
-    local translated = { id = id, label = option.title or option.label or "" }
+    local translated = { id = id, label = option.title or option.label or '' }
 
-    if type(option.items) == "table" and #option.items > 0 then
+    if type(option.items) == 'table' and #option.items > 0 then
         local children = {}
         for childIndex = 1, #option.items do
             children[#children + 1] = translateOption(option.items[childIndex], leafById)
@@ -58,43 +64,57 @@ local function translateItems(leafById)
 end
 
 local function dispatch(option)
-    if not option then return end
+    if not option then
+        return
+    end
 
     if option.onSelect then
         local ok, err = pcall(option.onSelect, option)
         if not ok then
-        Kora.logging.error('lib.qb_radialmenu.warning_onselect_for_option_errored', KoraLang(
-            'Compat.radial.on_select_error', tostring(option.id), tostring(err)))
+            Kora.logging.error(
+                'lib.qb_radialmenu.warning_onselect_for_option_errored',
+                KoraLang('Compat.radial.on_select_error', tostring(option.id), tostring(err))
+            )
         end
         return
     end
 
-    if not option.event then return end
+    if not option.event then
+        return
+    end
 
-    if option.type == "server" then
+    if option.type == 'server' then
         TriggerServerEvent(option.event, option)
-    elseif option.type == "command" then
+    elseif option.type == 'command' then
         ExecuteCommand(option.event)
-    elseif option.type == "qbcommand" then
-        TriggerServerEvent("QBCore:CallCommand", option.event, option)
+    elseif option.type == 'qbcommand' then
+        TriggerServerEvent('QBCore:CallCommand', option.event, option)
     else
         TriggerEvent(option.event, option)
     end
 end
 
 local function addOption(option, second)
-    assert(type(option) == "table", KoraLang('Compat.radial.add_option_required'))
+    assert(type(option) == 'table', KoraLang('Compat.radial.add_option_required'))
 
     local id
-    if type(second) == "boolean" then
-        if option.shouldClose == nil then option.shouldClose = second end
+    if type(second) == 'boolean' then
+        if option.shouldClose == nil then
+            option.shouldClose = second
+        end
         id = option.id
     else
         id = second
-        if id == nil then id = option.id end
+        if id == nil then
+            id = option.id
+        end
     end
-    if id == nil then id = generateId() end
-    if option.shouldClose == nil then option.shouldClose = true end
+    if id == nil then
+        id = generateId()
+    end
+    if option.shouldClose == nil then
+        option.shouldClose = true
+    end
 
     option.id = id
     option.__koraLibOwner = GetInvokingResource() or GetCurrentResourceName()
@@ -110,7 +130,9 @@ end
 
 local function removeOption(id)
     id = tostring(id)
-    if not byId[id] then return end
+    if not byId[id] then
+        return
+    end
 
     byId[id] = nil
     for i = 1, #order do
@@ -123,15 +145,25 @@ local function removeOption(id)
 end
 
 local function getPlayerDataPath(path)
-    local ok, value = pcall(function() return exports.kora_core:getPlayerData(path) end)
-    if ok and type(value) == "table" then return value end
+    local ok, value = pcall(function()
+        return exports.kora_core:getPlayerData(path)
+    end)
+    if ok and type(value) == 'table' then
+        return value
+    end
     return {}
 end
 
 local function getJobType(jobName)
-    if not jobName then return nil end
-    local ok, def = pcall(function() return exports.kora_core:getShared("jobs", jobName) end)
-    if ok and type(def) == "table" then return def.type end
+    if not jobName then
+        return nil
+    end
+    local ok, def = pcall(function()
+        return exports.kora_core:getShared('jobs', jobName)
+    end)
+    if ok and type(def) == 'table' then
+        return def.type
+    end
     return nil
 end
 
@@ -146,17 +178,19 @@ end
 
 local function getCurrentOrNearestVeh(ped)
     local current = GetVehiclePedIsIn(ped)
-    if current and current ~= 0 then return current end
+    if current and current ~= 0 then
+        return current
+    end
     return getNearestVeh()
 end
 
 local VEHICLE_DOOR_ITEMS = {
-    { id = "door0", title = KoraLang('Compat.radial.driver_door'), doorIndex = 0 },
-    { id = "door4", title = KoraLang('Compat.radial.hood'), doorIndex = 4 },
-    { id = "door1", title = KoraLang('Compat.radial.passenger_door'), doorIndex = 1 },
-    { id = "door3", title = KoraLang('Compat.radial.right_rear_door'), doorIndex = 3 },
-    { id = "door5", title = KoraLang('Compat.radial.trunk'), doorIndex = 5 },
-    { id = "door2", title = KoraLang('Compat.radial.left_rear_door'), doorIndex = 2 },
+    { id = 'door0', title = KoraLang('Compat.radial.driver_door'), doorIndex = 0 },
+    { id = 'door4', title = KoraLang('Compat.radial.hood'), doorIndex = 4 },
+    { id = 'door1', title = KoraLang('Compat.radial.passenger_door'), doorIndex = 1 },
+    { id = 'door3', title = KoraLang('Compat.radial.right_rear_door'), doorIndex = 3 },
+    { id = 'door5', title = KoraLang('Compat.radial.trunk'), doorIndex = 5 },
+    { id = 'door2', title = KoraLang('Compat.radial.left_rear_door'), doorIndex = 2 },
 }
 local VEHICLE_EXTRA_COUNT = 13
 local VEHICLE_SEAT_LABELS = {
@@ -166,10 +200,12 @@ local VEHICLE_SEAT_LABELS = {
     [4] = KoraLang('Compat.radial.rear_right_seat'),
 }
 
-RegisterNetEvent("kora_lib:radialmenuCompat:client:openDoor", function(data)
+RegisterNetEvent('kora_lib:radialmenuCompat:client:openDoor', function(data)
     local ped = PlayerPedId()
     local vehicle = getCurrentOrNearestVeh(ped)
-    if not vehicle or vehicle == 0 then return end
+    if not vehicle or vehicle == 0 then
+        return
+    end
 
     local door = data.doorIndex
     if GetVehicleDoorAngleRatio(vehicle, door) > 0.0 then
@@ -179,11 +215,15 @@ RegisterNetEvent("kora_lib:radialmenuCompat:client:openDoor", function(data)
     end
 end)
 
-RegisterNetEvent("kora_lib:radialmenuCompat:client:setExtra", function(data)
+RegisterNetEvent('kora_lib:radialmenuCompat:client:setExtra', function(data)
     local ped = PlayerPedId()
     local vehicle = GetVehiclePedIsIn(ped)
-    if vehicle == 0 or GetPedInVehicleSeat(vehicle, -1) ~= ped then return end
-    if not DoesExtraExist(vehicle, data.extraIndex) then return end
+    if vehicle == 0 or GetPedInVehicleSeat(vehicle, -1) ~= ped then
+        return
+    end
+    if not DoesExtraExist(vehicle, data.extraIndex) then
+        return
+    end
 
     SetVehicleAutoRepairDisabled(vehicle, true)
     if IsVehicleExtraTurnedOn(vehicle, data.extraIndex) then
@@ -193,33 +233,47 @@ RegisterNetEvent("kora_lib:radialmenuCompat:client:setExtra", function(data)
     end
 end)
 
-RegisterNetEvent("kora_lib:radialmenuCompat:client:changeSeat", function(data)
+RegisterNetEvent('kora_lib:radialmenuCompat:client:changeSeat', function(data)
     local ped = PlayerPedId()
     local vehicle = GetVehiclePedIsIn(ped)
-    if vehicle == 0 then return end
-    if not IsVehicleSeatFree(vehicle, data.seatIndex) then return end
-    local ok, harness = pcall(function() return exports['qb-smallresources']:HasHarness() end)
-    if ok and harness then return end
-    if (GetEntitySpeed(vehicle) * 3.6) > 100.0 then return end
+    if vehicle == 0 then
+        return
+    end
+    if not IsVehicleSeatFree(vehicle, data.seatIndex) then
+        return
+    end
+    local ok, harness = pcall(function()
+        return exports['qb-smallresources']:HasHarness()
+    end)
+    if ok and harness then
+        return
+    end
+    if (GetEntitySpeed(vehicle) * 3.6) > 100.0 then
+        return
+    end
 
     SetPedIntoVehicle(ped, vehicle, data.seatIndex)
 end)
 
-RegisterNetEvent("kora_lib:radialmenuCompat:client:flipVehicle", function()
+RegisterNetEvent('kora_lib:radialmenuCompat:client:flipVehicle', function()
     local completed = Kora.progressbar.start({
         label = KoraLang('Compat.radial.flipping_vehicle'),
         duration = Config.radialmenuCompat.flipVehicleTime,
         disable = { move = true, car = true, combat = true },
-        anim = { dict = "mini@repair", clip = "fixing_a_ped" },
+        anim = { dict = 'mini@repair', clip = 'fixing_a_ped' },
     })
-    if not completed then return end
+    if not completed then
+        return
+    end
 
     local ped = PlayerPedId()
     local vehicle = getCurrentOrNearestVeh(ped)
-    if vehicle and vehicle ~= 0 then SetVehicleOnGroundProperly(vehicle) end
+    if vehicle and vehicle ~= 0 then
+        SetVehicleOnGroundProperly(vehicle)
+    end
 end)
 
-local VEHICLE_SLOT_ID = "kora_lib_radialmenu_vehicle"
+local VEHICLE_SLOT_ID = 'kora_lib_radialmenu_vehicle'
 local vehicleMenuRegistered = false
 
 local function setupVehicleMenu()
@@ -238,27 +292,39 @@ local function setupVehicleMenu()
     for doorIndex = 1, #VEHICLE_DOOR_ITEMS do
         local door = VEHICLE_DOOR_ITEMS[doorIndex]
         doorItems[#doorItems + 1] = {
-            id = door.id, title = door.title, doorIndex = door.doorIndex,
-            type = "client", event = "kora_lib:radialmenuCompat:client:openDoor", shouldClose = false,
+            id = door.id,
+            title = door.title,
+            doorIndex = door.doorIndex,
+            type = 'client',
+            event = 'kora_lib:radialmenuCompat:client:openDoor',
+            shouldClose = false,
         }
     end
-    local items = { { id = "vehicledoors", title = KoraLang('Compat.radial.vehicle_doors'), items = doorItems } }
+    local items = { { id = 'vehicledoors', title = KoraLang('Compat.radial.vehicle_doors'), items = doorItems } }
 
     if Config.radialmenuCompat.enableVehicleExtras then
         local extraItems = {}
         for i = 1, VEHICLE_EXTRA_COUNT do
             extraItems[#extraItems + 1] = {
-                id = ("extra%d"):format(i), title = KoraLang('Compat.radial.extra', i), extraIndex = i,
-                type = "client", event = "kora_lib:radialmenuCompat:client:setExtra", shouldClose = false,
+                id = ('extra%d'):format(i),
+                title = KoraLang('Compat.radial.extra', i),
+                extraIndex = i,
+                type = 'client',
+                event = 'kora_lib:radialmenuCompat:client:setExtra',
+                shouldClose = false,
             }
         end
-        items[#items + 1] = { id = "vehicleextras", title = KoraLang('Compat.radial.vehicle_extras'), items = extraItems }
+        items[#items + 1] =
+            { id = 'vehicleextras', title = KoraLang('Compat.radial.vehicle_extras'), items = extraItems }
     end
 
     if not IsVehicleOnAllWheels(vehicle) then
         items[#items + 1] = {
-            id = "vehicle-flip", title = KoraLang('Compat.radial.flip_vehicle'),
-            type = "client", event = "kora_lib:radialmenuCompat:client:flipVehicle", shouldClose = true,
+            id = 'vehicle-flip',
+            title = KoraLang('Compat.radial.flip_vehicle'),
+            type = 'client',
+            event = 'kora_lib:radialmenuCompat:client:flipVehicle',
+            shouldClose = true,
         }
     end
 
@@ -268,12 +334,17 @@ local function setupVehicleMenu()
         for i = 1, seatCount do
             local seatIndex = i - 2
             seatItems[#seatItems + 1] = {
-                id = tostring(seatIndex), title = VEHICLE_SEAT_LABELS[i] or KoraLang('Compat.radial.other_seat'), seatIndex = seatIndex,
-                type = "client", event = "kora_lib:radialmenuCompat:client:changeSeat", shouldClose = false,
+                id = tostring(seatIndex),
+                title = VEHICLE_SEAT_LABELS[i] or KoraLang('Compat.radial.other_seat'),
+                seatIndex = seatIndex,
+                type = 'client',
+                event = 'kora_lib:radialmenuCompat:client:changeSeat',
+                shouldClose = false,
             }
         end
         if #seatItems > 0 then
-            items[#items + 1] = { id = "vehicleseats", title = KoraLang('Compat.radial.vehicle_seats'), items = seatItems }
+            items[#items + 1] =
+                { id = 'vehicleseats', title = KoraLang('Compat.radial.vehicle_seats'), items = seatItems }
         end
     end
 
@@ -281,11 +352,11 @@ local function setupVehicleMenu()
     vehicleMenuRegistered = true
 end
 
-local JOB_SLOT_ID = "kora_lib_radialmenu_job"
+local JOB_SLOT_ID = 'kora_lib_radialmenu_job'
 local jobMenuRegistered = false
 
 local function setupJobMenu(job, jobType)
-    local jobKey = jobType == "leo" and "police" or job.name
+    local jobKey = jobType == 'leo' and 'police' or job.name
     local entries = jobKey and Config.radialmenuCompat.jobInteractions[jobKey]
 
     if not entries or #entries == 0 or job.onduty ~= true then
@@ -303,19 +374,27 @@ end
 local isOpen = false
 
 local function openRegisteredRadial()
-    if isOpen then return end
+    if isOpen then
+        return
+    end
 
-    local metadata = getPlayerDataPath({ "metadata" })
+    local metadata = getPlayerDataPath({ 'metadata' })
     local downed = metadata.isdead == true or metadata.inlaststand == true
-    local job = getPlayerDataPath({ "job" })
+    local job = getPlayerDataPath({ 'job' })
     local jobType = getJobType(job.name)
-    local policeOrEms = jobType == "leo" or job.name == "ambulance"
+    local policeOrEms = jobType == 'leo' or job.name == 'ambulance'
 
-    if downed and not policeOrEms then return end
-    if metadata.ishandcuffed == true then return end
+    if downed and not policeOrEms then
+        return
+    end
+    if metadata.ishandcuffed == true then
+        return
+    end
     if IsPauseMenuActive then
         local ok, active = pcall(IsPauseMenuActive)
-        if ok and active then return end
+        if ok and active then
+            return
+        end
     end
 
     local leafById, items
@@ -323,33 +402,43 @@ local function openRegisteredRadial()
     if downed and policeOrEms then
         local emergency = Config.radialmenuCompat.jobInteractions.police
             and Config.radialmenuCompat.jobInteractions.police[1]
-        if not emergency then return end
+        if not emergency then
+            return
+        end
         leafById = { [emergency.id] = emergency }
         items = { { id = emergency.id, label = emergency.title } }
     else
         setupJobMenu(job, jobType)
         setupVehicleMenu()
 
-        if #order == 0 then return end
+        if #order == 0 then
+            return
+        end
 
         leafById = {}
         items = translateItems(leafById)
     end
 
-    if #items == 0 then return end
+    if #items == 0 then
+        return
+    end
 
     isOpen = true
-    TriggerEvent("qb-radialmenu:client:onRadialmenuOpen")
+    TriggerEvent('qb-radialmenu:client:onRadialmenuOpen')
     -- A failed await must not leave the wheel locked shut until the next restart.
-    local ok, result = pcall(function() return Citizen.Await(Kora.nui.openRadialMenu(items)) end)
+    local ok, result = pcall(function()
+        return Citizen.Await(Kora.nui.openRadialMenu(items))
+    end)
     isOpen = false
-    TriggerEvent("qb-radialmenu:client:onRadialmenuClose")
+    TriggerEvent('qb-radialmenu:client:onRadialmenuClose')
 
     if not ok then
         Kora.logging.warn('lib.client.diagnostic', ('[kora_lib:radialmenu] %s'):format(tostring(result)))
         return
     end
-    if not result or result.cancelled then return end
+    if not result or result.cancelled then
+        return
+    end
 
     local option = leafById[result.selectedId]
     dispatch(option)
@@ -359,18 +448,22 @@ local function openRegisteredRadial()
     end
 end
 
-Kora.compat.provideExport("qb-radialmenu", "AddOption", addOption)
-Kora.compat.provideExport("qb-radialmenu", "RemoveOption", removeOption)
+Kora.compat.provideExport('qb-radialmenu', 'AddOption', addOption)
+Kora.compat.provideExport('qb-radialmenu', 'RemoveOption', removeOption)
 
-RegisterNetEvent("qb-radialmenu:client:AddOption", addOption)
-RegisterNetEvent("qb-radialmenu:client:RemoveOption", removeOption)
+RegisterNetEvent('qb-radialmenu:client:AddOption', addOption)
+RegisterNetEvent('qb-radialmenu:client:RemoveOption', removeOption)
 
-AddEventHandler("onClientResourceStop", function(resource)
+AddEventHandler('onClientResourceStop', function(resource)
     local owned = {}
     for id, option in pairs(byId) do
-        if option.__koraLibOwner == resource then owned[#owned + 1] = id end
+        if option.__koraLibOwner == resource then
+            owned[#owned + 1] = id
+        end
     end
-    for i = 1, #owned do removeOption(owned[i]) end
+    for i = 1, #owned do
+        removeOption(owned[i])
+    end
 end)
 
 Kora.keybind.add({

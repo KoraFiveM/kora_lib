@@ -3,8 +3,10 @@ local function assertId(id)
 end
 
 local function assertResourceName(resource)
-    assert(type(resource) == 'string' and resource ~= '' and #resource <= 256,
-        KoraLang('Local.Resources.resource_name_invalid'))
+    assert(
+        type(resource) == 'string' and resource ~= '' and #resource <= 256,
+        KoraLang('Local.Resources.resource_name_invalid')
+    )
 end
 
 ---Creates an isolated ownership registry: a `resource -> {id set}` index for bulk cleanup plus an `id -> resource` reverse lookup.
@@ -25,7 +27,9 @@ function Kora.resources.registry(onDispose)
 
         if previousOwner and previousOwner ~= resource then
             local previouslyOwned = byResource[previousOwner]
-            if previouslyOwned then previouslyOwned[id] = nil end
+            if previouslyOwned then
+                previouslyOwned[id] = nil
+            end
         end
 
         local owned = byResource[resource]
@@ -45,7 +49,9 @@ function Kora.resources.registry(onDispose)
 
         if resource then
             local owned = byResource[resource]
-            if owned then owned[id] = nil end
+            if owned then
+                owned[id] = nil
+            end
             ownerOf[id] = nil
         end
 
@@ -57,9 +63,11 @@ function Kora.resources.registry(onDispose)
         return ownerOf[id]
     end
 
-    AddEventHandler("onClientResourceStop", function(resource)
+    AddEventHandler('onClientResourceStop', function(resource)
         local owned = byResource[resource]
-        if not owned then return end
+        if not owned then
+            return
+        end
 
         byResource[resource] = nil
         sweeping[resource] = true
@@ -68,8 +76,10 @@ function Kora.resources.registry(onDispose)
             ownerOf[id] = nil
             local ok, err = pcall(onDispose, id)
             if not ok then
-                Kora.logging.error('lib.client.cleanup_for_id_failed', KoraLang(
-                    'Local.Resources.client_cleanup_failed', resource, tostring(id), tostring(err)))
+                Kora.logging.error(
+                    'lib.client.cleanup_for_id_failed',
+                    KoraLang('Local.Resources.client_cleanup_failed', resource, tostring(id), tostring(err))
+                )
             end
         end
         sweeping[resource] = nil

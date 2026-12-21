@@ -122,27 +122,37 @@ local categoryTargetByItem = {}
 local viewerIsAdmin = false
 
 local function normaliseLookup(value)
-    if value == nil then return nil end
+    if value == nil then
+        return nil
+    end
     return tostring(value):lower():gsub('^%s+', ''):gsub('%s+$', '')
 end
 
 local function readArray(fn)
-    if type(fn) ~= 'function' then return {} end
+    if type(fn) ~= 'function' then
+        return {}
+    end
     local ok, result = pcall(fn)
     return ok and type(result) == 'table' and result or {}
 end
 
 local function colourMetadata(index)
     local colour = blipColours[index]
-    if colour then return KoraLang('Modules.Blips.ui.colour_value', colour.name, index, colour.hex) end
+    if colour then
+        return KoraLang('Modules.Blips.ui.colour_value', colour.name, index, colour.hex)
+    end
     return KoraLang('Modules.Blips.ui.unlisted_colour', tostring(index))
 end
 
 local function blipLabel(blip, category)
     local name = blip.name
     local categoryName = normaliseLookup(category.name or category.key)
-    if type(name) == 'string' and name ~= '' and normaliseLookup(name) ~= categoryName then return name end
-    if type(blip.label) == 'string' and blip.label ~= '' then return blip.label end
+    if type(name) == 'string' and name ~= '' and normaliseLookup(name) ~= categoryName then
+        return name
+    end
+    if type(blip.label) == 'string' and blip.label ~= '' then
+        return blip.label
+    end
     return KoraLang('Modules.Blips.ui.blip_label', tostring(blip.handle or '?'))
 end
 
@@ -157,7 +167,10 @@ local function blipItem(blip, category, sequence)
                 or KoraLang('Modules.Blips.ui.unlisted_sprite', sprite),
         },
         { label = KoraLang('Modules.Blips.ui.blip_colour'), value = colourMetadata(colourIndex) },
-        { label = KoraLang('Modules.Blips.ui.display_mode'), value = tonumber(blip.display) or KoraLang('Modules.Blips.ui.default') },
+        {
+            label = KoraLang('Modules.Blips.ui.display_mode'),
+            value = tonumber(blip.display) or KoraLang('Modules.Blips.ui.default'),
+        },
         { label = KoraLang('Modules.Blips.ui.docs'), value = BLIP_DOCS_URL },
     }
     if viewerIsAdmin and type(blip.resource) == 'string' and blip.resource ~= '' then
@@ -169,8 +182,7 @@ local function blipItem(blip, category, sequence)
         label = blipLabel(blip, category),
         description = blip.visible == false and KoraLang('Modules.Blips.ui.hidden_description')
             or KoraLang('Modules.Blips.ui.visible_description'),
-        badge = blip.visible == false and KoraLang('Modules.Blips.ui.hidden')
-            or KoraLang('Modules.Blips.ui.visible'),
+        badge = blip.visible == false and KoraLang('Modules.Blips.ui.hidden') or KoraLang('Modules.Blips.ui.visible'),
         tone = blip.visible == false and 'neutral' or 'success',
         metadata = metadata,
     }
@@ -183,8 +195,12 @@ local function blipItem(blip, category, sequence)
 end
 
 local function categoryVisible(category, target)
-    if type(category.visible) == 'boolean' then return category.visible end
-    if type(Kora.blips.isCategoryVisible) ~= 'function' then return true end
+    if type(category.visible) == 'boolean' then
+        return category.visible
+    end
+    if type(Kora.blips.isCategoryVisible) ~= 'function' then
+        return true
+    end
     local ok, visible = pcall(Kora.blips.isCategoryVisible, target)
     return not ok or visible ~= false
 end
@@ -200,11 +216,17 @@ local function buildNavigation()
         if type(category) == 'table' then
             local key = tostring(category.id or category.name or category.key or index)
             childrenByCategory[key] = {}
-            if category.id ~= nil then categoryById[tostring(category.id)] = key end
+            if category.id ~= nil then
+                categoryById[tostring(category.id)] = key
+            end
             local name = normaliseLookup(category.name)
             local catalogueKey = normaliseLookup(category.key)
-            if name then categoryByName[name] = key end
-            if catalogueKey then categoryByName[catalogueKey] = key end
+            if name then
+                categoryByName[name] = key
+            end
+            if catalogueKey then
+                categoryByName[catalogueKey] = key
+            end
         end
     end
 
@@ -249,17 +271,26 @@ local function buildNavigation()
                     or KoraLang('Modules.Blips.ui.category_count_many', count),
                 badge = visible and KoraLang('Modules.Blips.ui.visible') or KoraLang('Modules.Blips.ui.hidden'),
                 tone = visible and 'success' or 'neutral',
-                metadata = { { label = KoraLang('Modules.Blips.ui.category'), value = category.id or category.name or category.key or key } },
-                actions = { {
-                    id = TOGGLE_ACTION,
-                    label = visible and KoraLang('Modules.Blips.ui.hide_category')
-                        or KoraLang('Modules.Blips.ui.show_category'),
-                    icon = visible and 'X' or 'Check',
-                    variant = 'outline',
-                    state = visible,
-                } },
+                metadata = {
+                    {
+                        label = KoraLang('Modules.Blips.ui.category'),
+                        value = category.id or category.name or category.key or key,
+                    },
+                },
+                actions = {
+                    {
+                        id = TOGGLE_ACTION,
+                        label = visible and KoraLang('Modules.Blips.ui.hide_category')
+                            or KoraLang('Modules.Blips.ui.show_category'),
+                        icon = visible and 'X' or 'Check',
+                        variant = 'outline',
+                        state = visible,
+                    },
+                },
             }
-            if #children > 0 then item.children = children end
+            if #children > 0 then
+                item.children = children
+            end
             items[#items + 1] = item
         end
     end
@@ -267,7 +298,9 @@ local function buildNavigation()
     if #unmatched > 0 then
         local children = {}
         local fallbackCategory = { name = KoraLang('Modules.Blips.ui.uncategorised') }
-        for index = 1, #unmatched do children[#children + 1] = blipItem(unmatched[index], fallbackCategory, index) end
+        for index = 1, #unmatched do
+            children[#children + 1] = blipItem(unmatched[index], fallbackCategory, index)
+        end
         items[#items + 1] = {
             id = 'category:unmatched',
             label = KoraLang('Modules.Blips.ui.uncategorised'),
@@ -280,36 +313,46 @@ local function buildNavigation()
     end
 
     if #items == 0 then
-        return { {
+        return {
+            {
+                id = 'categories',
+                label = KoraLang('Modules.Blips.ui.categories'),
+                icon = 'MapPin',
+                content = {
+                    blocks = {
+                        {
+                            type = 'empty',
+                            title = KoraLang('Modules.Blips.ui.no_categories'),
+                            description = KoraLang('Modules.Blips.ui.no_categories_description'),
+                            icon = 'MapPin',
+                        },
+                    },
+                },
+            },
+        }
+    end
+
+    return {
+        {
             id = 'categories',
             label = KoraLang('Modules.Blips.ui.categories'),
             icon = 'MapPin',
-            content = { blocks = { {
-                type = 'empty',
-                title = KoraLang('Modules.Blips.ui.no_categories'),
-                description = KoraLang('Modules.Blips.ui.no_categories_description'),
-                icon = 'MapPin',
-            } } },
-        } }
-    end
-
-    return { {
-        id = 'categories',
-        label = KoraLang('Modules.Blips.ui.categories'),
-        icon = 'MapPin',
-        content = {
-            title = KoraLang('Modules.Blips.ui.map_blips'),
-            description = KoraLang('Modules.Blips.ui.map_description'),
-            blocks = { {
-                type = 'list',
-                id = 'blip-categories',
-                searchable = true,
-                searchPlaceholder = KoraLang('Modules.Blips.ui.search'),
-                pageSize = 12,
-                items = items,
-            } },
+            content = {
+                title = KoraLang('Modules.Blips.ui.map_blips'),
+                description = KoraLang('Modules.Blips.ui.map_description'),
+                blocks = {
+                    {
+                        type = 'list',
+                        id = 'blip-categories',
+                        searchable = true,
+                        searchPlaceholder = KoraLang('Modules.Blips.ui.search'),
+                        pageSize = 12,
+                        items = items,
+                    },
+                },
+            },
         },
-    } }
+    }
 end
 
 local function refreshApp()
@@ -321,18 +364,30 @@ local function actionError(message)
 end
 
 local function onAction(actionId, context)
-    if actionId ~= TOGGLE_ACTION then return actionError(KoraLang('Modules.Blips.ui.unavailable_action')) end
+    if actionId ~= TOGGLE_ACTION then
+        return actionError(KoraLang('Modules.Blips.ui.unavailable_action'))
+    end
     local target = type(context) == 'table' and categoryTargetByItem[context.itemId] or nil
-    if target == nil then return actionError(KoraLang('Modules.Blips.ui.unavailable_category')) end
+    if target == nil then
+        return actionError(KoraLang('Modules.Blips.ui.unavailable_category'))
+    end
 
     local visibleOk, visible = pcall(Kora.blips.isCategoryVisible, target)
-    if not visibleOk then return actionError(KoraLang('Modules.Blips.ui.state_read_failed')) end
+    if not visibleOk then
+        return actionError(KoraLang('Modules.Blips.ui.state_read_failed'))
+    end
     local operation = visible and Kora.blips.hideCategory or Kora.blips.showCategory
-    if type(operation) ~= 'function' then return actionError(KoraLang('Modules.Blips.ui.visibility_unavailable')) end
+    if type(operation) ~= 'function' then
+        return actionError(KoraLang('Modules.Blips.ui.visibility_unavailable'))
+    end
 
     local changedOk, _, err = pcall(operation, target)
-    if not changedOk then return actionError(KoraLang('Modules.Blips.ui.update_failed')) end
-    if err ~= nil then return actionError(tostring(err)) end
+    if not changedOk then
+        return actionError(KoraLang('Modules.Blips.ui.update_failed'))
+    end
+    if err ~= nil then
+        return actionError(tostring(err))
+    end
 
     refreshApp()
     local categoryOk, category = pcall(Kora.blips.getCategory, target)
@@ -340,8 +395,11 @@ local function onAction(actionId, context)
     return {
         notice = {
             tone = 'success',
-            message = KoraLang('Modules.Blips.ui.toggle_notice', tostring(label), KoraLang(
-                visible and 'Modules.Blips.ui.hidden_verb' or 'Modules.Blips.ui.shown_verb')),
+            message = KoraLang(
+                'Modules.Blips.ui.toggle_notice',
+                tostring(label),
+                KoraLang(visible and 'Modules.Blips.ui.hidden_verb' or 'Modules.Blips.ui.shown_verb')
+            ),
         },
     }
 end
@@ -366,7 +424,9 @@ RegisterCommand('blips', function()
         Kora.nui.closeApp(APP_ID)
         return
     end
-    if opening then return end
+    if opening then
+        return
+    end
     opening = true
 
     CreateThread(function()
@@ -378,7 +438,11 @@ RegisterCommand('blips', function()
 
         local opened, err = pcall(Kora.nui.openApp, APP_ID)
         opening = false
-        if not opened then Kora.logging.warn('lib.settings.settings_could_not_open', KoraLang(
-            'Modules.Blips.ui.open_failed', tostring(err))) end
+        if not opened then
+            Kora.logging.warn(
+                'lib.settings.settings_could_not_open',
+                KoraLang('Modules.Blips.ui.open_failed', tostring(err))
+            )
+        end
     end)
 end, false)

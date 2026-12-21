@@ -58,8 +58,8 @@ Config.cache = {
 Config.notify = {
     defaultDuration = 5000,
     maxDuration = 120000,
-    defaultType = "info",
-    defaultPosition = "top-right",
+    defaultType = 'info',
+    defaultPosition = 'top-right',
 }
 
 Config.sound = {
@@ -105,13 +105,43 @@ Config.radialmenuCompat = {
 
     jobInteractions = {
         ambulance = {
-            { id = 'statuscheck', title = 'Check Health Status', type = 'client', event = 'hospital:client:CheckStatus', shouldClose = true },
-            { id = 'revivep', title = 'Revive', type = 'client', event = 'hospital:client:RevivePlayer', shouldClose = true },
-            { id = 'treatwounds', title = 'Heal Wounds', type = 'client', event = 'hospital:client:TreatWounds', shouldClose = true },
-            { id = 'emergencybutton2', title = 'Request Backup', type = 'command', event = 'backup', shouldClose = true },
+            {
+                id = 'statuscheck',
+                title = 'Check Health Status',
+                type = 'client',
+                event = 'hospital:client:CheckStatus',
+                shouldClose = true,
+            },
+            {
+                id = 'revivep',
+                title = 'Revive',
+                type = 'client',
+                event = 'hospital:client:RevivePlayer',
+                shouldClose = true,
+            },
+            {
+                id = 'treatwounds',
+                title = 'Heal Wounds',
+                type = 'client',
+                event = 'hospital:client:TreatWounds',
+                shouldClose = true,
+            },
+            {
+                id = 'emergencybutton2',
+                title = 'Request Backup',
+                type = 'command',
+                event = 'backup',
+                shouldClose = true,
+            },
         },
         police = {
-            { id = 'emergencybutton', title = 'Request Backup', type = 'command', event = 'backup', shouldClose = true },
+            {
+                id = 'emergencybutton',
+                title = 'Request Backup',
+                type = 'command',
+                event = 'backup',
+                shouldClose = true,
+            },
         },
     },
 }

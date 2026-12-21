@@ -27,7 +27,9 @@ local function normalize(text, options)
     options = options or {}
 
     local position = options.position
-    if position == nil then position = 'right-center' end
+    if position == nil then
+        position = 'right-center'
+    end
     assert(POSITIONS[position], KoraLang('Modules.Textui.text_ui_position'))
     assert(
         options.key == nil or (type(options.key) == 'string' and #options.key > 0),
@@ -93,7 +95,9 @@ end
 local registry
 
 local function remove(id, untrack)
-    if not entries[id] then return false end
+    if not entries[id] then
+        return false
+    end
     local wasVisible = visibleId() == id
     entries[id] = nil
 
@@ -104,8 +108,12 @@ local function remove(id, untrack)
         end
     end
 
-    if untrack then registry.untrack(id) end
-    if wasVisible then render() end
+    if untrack then
+        registry.untrack(id)
+    end
+    if wasVisible then
+        render()
+    end
     return true
 end
 
@@ -138,12 +146,18 @@ end
 ---@return boolean updated
 function Kora.textui.update(id, text, opts)
     assert(type(id) == 'number' and id % 1 == 0, KoraLang('Modules.Textui.text_ui_id'))
-    if not entries[id] then return false end
+    if not entries[id] then
+        return false
+    end
     local caller = GetInvokingResource()
-    if caller and registry.owner(id) ~= caller then return false end
+    if caller and registry.owner(id) ~= caller then
+        return false
+    end
 
     entries[id] = normalize(text, opts)
-    if visibleId() == id then render() end
+    if visibleId() == id then
+        render()
+    end
     return true
 end
 
@@ -153,7 +167,9 @@ end
 function Kora.textui.hide(id)
     assert(type(id) == 'number' and id % 1 == 0, KoraLang('Modules.Textui.text_ui_id'))
     local caller = GetInvokingResource()
-    if caller and registry.owner(id) ~= caller then return false end
+    if caller and registry.owner(id) ~= caller then
+        return false
+    end
     return remove(id, true)
 end
 
@@ -161,7 +177,9 @@ end
 ---@param id? integer
 ---@return boolean open
 function Kora.textui.isOpen(id)
-    if id == nil then return #order > 0 end
+    if id == nil then
+        return #order > 0
+    end
     return entries[id] ~= nil
 end
 

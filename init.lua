@@ -3,7 +3,8 @@ local requireModule
 local configModule
 local compatModule
 local loggingFallbacks = 0
-local diagnosticMethods = { trace = true, debug = true, info = true, warn = true, error = true, fatal = true, isEnabled = true, nui = true }
+local diagnosticMethods =
+    { trace = true, debug = true, info = true, warn = true, error = true, fatal = true, isEnabled = true, nui = true }
 
 local consumerModuleFiles = {
     loops = { 'modules/loops/shared.lua' },
@@ -20,11 +21,17 @@ local consumerLabels = {}
 
 -- Only the bundled chunks that need Kora's validation text receive this helper.
 local function translateConsumerLabel(key, ...)
-    if select('#', ...) > 0 then return library:locale_translate('kora_lib', key, ...) end
+    if select('#', ...) > 0 then
+        return library:locale_translate('kora_lib', key, ...)
+    end
     local text = consumerLabels[key]
-    if text then return text end
+    if text then
+        return text
+    end
     text = library:locale_translate('kora_lib', key)
-    if type(text) == 'string' and text ~= key then consumerLabels[key] = text end
+    if type(text) == 'string' and text ~= key then
+        consumerLabels[key] = text
+    end
     return text
 end
 
@@ -58,7 +65,9 @@ local function loadConsumerModule(namespace, name, paths)
 end
 
 local function getRequireModule()
-    if requireModule then return requireModule end
+    if requireModule then
+        return requireModule
+    end
 
     local path = 'local/require/loader.lua'
     local createRequire = compileKoraFile(path)()
@@ -69,7 +78,9 @@ local function getRequireModule()
 end
 
 local function getConfigModule()
-    if configModule then return configModule end
+    if configModule then
+        return configModule
+    end
 
     local path = 'modules/config/consumer.lua'
     local createConfig = compileKoraFile(path)()
@@ -81,19 +92,29 @@ end
 -- initiate.lua owns isCallable inside kora_lib itself; a consumer gets its own copy of that
 -- check plus the shared provideExport implementation, run against a private `Kora.compat`.
 local function isCallable(value, seen)
-    if type(value) == 'function' then return true end
-    if type(value) ~= 'table' then return false end
-    if type(rawget(value, '__cfx_functionReference')) == 'string' then return true end
+    if type(value) == 'function' then
+        return true
+    end
+    if type(value) ~= 'table' then
+        return false
+    end
+    if type(rawget(value, '__cfx_functionReference')) == 'string' then
+        return true
+    end
 
     seen = seen or {}
-    if seen[value] then return false end
+    if seen[value] then
+        return false
+    end
     seen[value] = true
     local mt = getmetatable(value)
     return type(mt) == 'table' and isCallable(mt.__call, seen)
 end
 
 local function getCompatModule()
-    if compatModule then return compatModule end
+    if compatModule then
+        return compatModule
+    end
     local path = 'modules/bridge/compat/shared/provide_export.lua'
     local source = assert(LoadResourceFile('kora_lib', path), ('Unable to load @kora_lib/%s'):format(path))
     compatModule = { isCallable = isCallable }
@@ -105,9 +126,9 @@ local function getCompatModule()
 end
 
 local function makeColonCall(name)
-    assert(name:match("^[%a_][%w_]*$"), ("Invalid Kora export name: %s"):format(name))
+    assert(name:match('^[%a_][%w_]*$'), ('Invalid Kora export name: %s'):format(name))
 
-    local chunk = assert(load(("return (select(1, ...)):%s(select(2, ...))"):format(name)))
+    local chunk = assert(load(('return (select(1, ...)):%s(select(2, ...))'):format(name)))
 
     return function(...)
         return chunk(library, ...)
@@ -142,9 +163,11 @@ Kora = setmetatable({}, {
         local moduleCall = makeColonCall(k)
 
         local proxy = setmetatable({}, {
-            __call = function(_, ...) return moduleCall(...) end,
+            __call = function(_, ...)
+                return moduleCall(...)
+            end,
             __index = function(subProxy, k2)
-                local wrapper = makeColonCall(("%s_%s"):format(k, k2))
+                local wrapper = makeColonCall(('%s_%s'):format(k, k2))
                 if k == 'callback' and k2 == 'trigger' then
                     -- Multiple export return values lose everything after a
                     -- leading nil (`return nil, "reason"`), so ask for one
@@ -152,10 +175,14 @@ Kora = setmetatable({}, {
                     local packedCall = makeColonCall('callback_triggerPacked')
                     wrapper = function(...)
                         local packed = packedCall(...)
-                        if type(packed) ~= 'table' then return packed end
+                        if type(packed) ~= 'table' then
+                            return packed
+                        end
                         -- A rejected request is re-raised here, in the caller's VM,
                         -- so its message survives (see local/callback envelope()).
-                        if packed.__kora_lib_rejected then error(packed.error, 0) end
+                        if packed.__kora_lib_rejected then
+                            error(packed.error, 0)
+                        end
                         return table.unpack(packed, 1, tonumber(packed.n) or #packed)
                     end
                 elseif k == 'callback' and k2 == 'register' then
@@ -180,23 +207,35 @@ Kora = setmetatable({}, {
                                 end, ...))
                                 if not packed[1] then
                                     -- Reported on this resource's console as before.
-                                    print(('^1SCRIPT ERROR: %s^7\n%s'):format(tostring(packed[2]), tostring(trace or '')))
-                                    return { __kora_lib_callback_envelope = true, failed = true, error = tostring(packed[2]) }
+                                    print(
+                                        ('^1SCRIPT ERROR: %s^7\n%s'):format(tostring(packed[2]), tostring(trace or ''))
+                                    )
+                                    return {
+                                        __kora_lib_callback_envelope = true,
+                                        failed = true,
+                                        error = tostring(packed[2]),
+                                    }
                                 end
                                 local out = { __kora_lib_callback_envelope = true, n = packed.n - 1 }
-                                for index = 2, packed.n do out[index - 1] = packed[index] end
+                                for index = 2, packed.n do
+                                    out[index - 1] = packed[index]
+                                end
                                 return out
                             end
                         end
                         return registerCall(name, handler, ...)
                     end
-                elseif (k == 'logging' and diagnosticMethods[k2]) or (k == 'print' and (diagnosticMethods[k2] or k2 == 'success')) then
+                elseif
+                    (k == 'logging' and diagnosticMethods[k2])
+                    or (k == 'print' and (diagnosticMethods[k2] or k2 == 'success'))
+                then
                     local dispatch = wrapper
                     wrapper = function(...)
                         local ok, result = pcall(dispatch, ...)
-                        if ok then return result end
-                        if k2 ~= 'isEnabled' and loggingFallbacks < 3
-                            and GetResourceState('kora_lib') ~= 'started' then
+                        if ok then
+                            return result
+                        end
+                        if k2 ~= 'isEnabled' and loggingFallbacks < 3 and GetResourceState('kora_lib') ~= 'started' then
                             loggingFallbacks = loggingFallbacks + 1
                             print('[Kora/logging] shared logger unavailable; diagnostic dropped')
                         end
@@ -213,7 +252,6 @@ Kora = setmetatable({}, {
     end,
 })
 
-
 AddEventHandler('kora_lib:client:localeChanged', function()
     consumerLabels = {}
 end)
@@ -223,7 +261,9 @@ end)
 -- keeps the name it was included under (`@ox_lib/init.lua`, with one or two leading `@`), so
 -- that alone switches the ox loader on. No manifest edit, marker or grant is needed.
 local function includedAsOxLib()
-    if type(debug) ~= 'table' or type(debug.getinfo) ~= 'function' then return false end
+    if type(debug) ~= 'table' or type(debug.getinfo) ~= 'function' then
+        return false
+    end
     local info = debug.getinfo(2, 'S')
     local source = info and info.source
     return type(source) == 'string' and source:match('^@*ox_lib/init%.lua$') ~= nil
@@ -237,7 +277,9 @@ local consumerName = GetCurrentResourceName()
 local shims = GetResourceMetadata(consumerName, 'kora_compat', 0)
 if shims then
     local wanted = {}
-    for token in shims:gmatch('[^,%s]+') do wanted[token] = true end
+    for token in shims:gmatch('[^,%s]+') do
+        wanted[token] = true
+    end
     shims = wanted
 elseif GetResourceMetadata(consumerName, 'kora_ox_compat', 0) == 'yes' then
     shims = { ox = true }
@@ -248,8 +290,12 @@ if includedAsOxLib() then
 end
 
 if shims then
-    if shims.ox then compileKoraFile('compat/ox_lib/init.lua')() end
-    if shims.qb_locale and rawget(_G, 'Locale') == nil then compileKoraFile('compat/qb-core/shared/locale.lua')() end
+    if shims.ox then
+        compileKoraFile('compat/ox_lib/init.lua')()
+    end
+    if shims.qb_locale and rawget(_G, 'Locale') == nil then
+        compileKoraFile('compat/qb-core/shared/locale.lua')()
+    end
 end
 
 AddEventHandler(isServer and 'kora_lib:server:updated' or 'kora_lib:client:updated', function()
@@ -259,8 +305,12 @@ AddEventHandler(isServer and 'kora_lib:server:updated' or 'kora_lib:client:updat
         if current then
             local updated = loadConsumerModule(Kora, name, paths)
 
-            for key in pairs(current) do current[key] = nil end
-            for key, value in pairs(updated) do current[key] = value end
+            for key in pairs(current) do
+                current[key] = nil
+            end
+            for key, value in pairs(updated) do
+                current[key] = value
+            end
             rawset(Kora, name, current)
         end
     end

@@ -5,7 +5,10 @@ local function isStarted()
 end
 
 local function assertSkill(skill)
-    assert(type(skill) == 'string' and skill ~= '', KoraLang('Modules.Skills.validation_skill_must_be_a_non_empty_string'))
+    assert(
+        type(skill) == 'string' and skill ~= '',
+        KoraLang('Modules.Skills.validation_skill_must_be_a_non_empty_string')
+    )
 end
 
 ---@return boolean
@@ -16,14 +19,20 @@ end
 ---@param skill? string
 ---@return table|nil
 function Kora.skills.get(skill)
-    if skill ~= nil then assertSkill(skill) end
-    if not isStarted() then return nil end
+    if skill ~= nil then
+        assertSkill(skill)
+    end
+    if not isStarted() then
+        return nil
+    end
     return exports[RESOURCE]:getRep(skill)
 end
 
 ---@return table|nil
 function Kora.skills.getAll()
-    if not isStarted() then return nil end
+    if not isStarted() then
+        return nil
+    end
     return exports[RESOURCE]:getAllRep()
 end
 
@@ -32,8 +41,13 @@ end
 ---@return boolean
 function Kora.skills.hasLevel(skill, level)
     assertSkill(skill)
-    assert(Kora.util.isInteger(level) and level > 0, KoraLang('Modules.Skills.validation_level_must_be_a_positive_integer'))
-    if not isStarted() then return false end
+    assert(
+        Kora.util.isInteger(level) and level > 0,
+        KoraLang('Modules.Skills.validation_level_must_be_a_positive_integer')
+    )
+    if not isStarted() then
+        return false
+    end
     return exports[RESOURCE]:isLevel(skill, level) == true
 end
 
@@ -43,9 +57,14 @@ end
 ---@return table|nil
 function Kora.skills.adjustMinigame(skill, gameType, opts)
     assertSkill(skill)
-    assert(type(gameType) == 'string' and gameType ~= '', KoraLang('Modules.Skills.validation_gametype_must_be_a_non_empty_string'))
+    assert(
+        type(gameType) == 'string' and gameType ~= '',
+        KoraLang('Modules.Skills.validation_gametype_must_be_a_non_empty_string')
+    )
     assert(opts == nil or type(opts) == 'table', KoraLang('Modules.Skills.validation_opts_must_be_a_table'))
-    if not isStarted() then return opts end
+    if not isStarted() then
+        return opts
+    end
     local adjusted = exports[RESOURCE]:getSkillCheckOptions(skill, gameType, opts)
     return type(adjusted) == 'table' and adjusted or opts
 end

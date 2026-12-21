@@ -3,17 +3,17 @@ for key, value in pairs(Kora) do
     -- loaded into the shared Kora table so separate Lua chunks can reuse it,
     -- but it is not part of kora_lib's consumer-facing export API.
     -- Bridge provider files register their explicit `bridge_<method>` exports.
-    if key ~= "compat" and key ~= "bridge" then
+    if key ~= 'compat' and key ~= 'bridge' then
         local kind = type(value)
 
-        if kind == "function" then
+        if kind == 'function' then
             -- Bare function: Kora.foo(...) -> exports.kora_lib:foo(...)
             exports(key, value)
-        elseif kind == "table" then
+        elseif kind == 'table' then
             -- Kora.stream.loadModel(...) -> exports.kora_lib:stream_loadModel(...)
             for name, func in pairs(value) do
-                if type(func) == "function" then
-                    exports(key .. "_" .. name, func)
+                if type(func) == 'function' then
+                    exports(key .. '_' .. name, func)
                 end
             end
         end
